@@ -85,7 +85,7 @@ class _LoginForm extends StatelessWidget {
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () {
-                // Handle login logic
+                Navigator.pushNamed(context, '/old_adult_dashboard'); // Updated route
               },
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
@@ -111,7 +111,7 @@ class _LoginForm extends StatelessWidget {
                 const Text("Don't have an account? "),
                 TextButton(
                   onPressed: () {
-                    Navigator.pushNamed(context, '/register');
+                    Navigator.pushNamed(context, '/register'); // Ensure this navigates to the register page
                   },
                   child: const Text('Sign Up'),
                 ),
