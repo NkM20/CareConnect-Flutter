@@ -1,54 +1,12 @@
 import 'package:flutter/material.dart';
+import '../widgets/layout_wrapper.dart'; // Ensure this import is correct
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: const Color(0xFFD9D9D9),
-        title: RichText(
-          text: const TextSpan(
-            children: [
-              TextSpan(
-                text: 'Care',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.green,
-                ),
-              ),
-              TextSpan(
-                text: 'Connect',
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.blue,
-                ),
-              ),
-            ],
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          TextButton.icon(
-            onPressed: () {
-              Navigator.pushNamed(context, '/login'); // Ensure this navigates to the login page
-            },
-            icon: const Icon(Icons.login, color: Colors.blue),
-            label: const Text(
-              'Login',
-              style: TextStyle(
-                color: Colors.blue,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
-      backgroundColor: const Color(0xFFFAFEFF),
+    return LayoutWrapper(
       body: LayoutBuilder(
         builder: (context, constraints) {
           final isWide = constraints.maxWidth > 800;
@@ -224,16 +182,6 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-              ),
-              Container(
-                color: const Color(0xFFD9D9D9),
-                padding: const EdgeInsets.all(16.0),
-                child: const Center(
-                  child: Text(
-                    '© 2025 CareConnect. All rights reserved.',
-                    style: TextStyle(color: Colors.black),
-                  ),
-                ),
               ),
             ],
           );
