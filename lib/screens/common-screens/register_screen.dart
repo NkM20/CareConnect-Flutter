@@ -1,26 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
-class LoginScreen extends StatelessWidget {
-  const LoginScreen({super.key});
+class RegisterScreen extends StatelessWidget {
+  const RegisterScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     final isWide = MediaQuery.of(context).size.width > 800;
 
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: true,
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
       body: isWide
           ? Row(
               children: [
                 Expanded(
                   flex: 3,
                   child: Image.asset(
-                    'assets/images/login-image.png',
+                    'assets/images/register-image.png',
                     fit: BoxFit.cover,
                     height: double.infinity,
                   ),
@@ -29,7 +24,7 @@ class LoginScreen extends StatelessWidget {
                   flex: 2,
                   child: Padding(
                     padding: const EdgeInsets.all(32.0),
-                    child: _LoginForm(),
+                    child: _RegisterForm(),
                   ),
                 ),
               ],
@@ -38,12 +33,12 @@ class LoginScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Image.asset(
-                    'assets/images/login-image.png',
+                    'assets/images/register-image.png',
                     fit: BoxFit.cover,
                   ),
                   Padding(
                     padding: const EdgeInsets.all(24.0),
-                    child: _LoginForm(),
+                    child: _RegisterForm(),
                   ),
                 ],
               ),
@@ -52,7 +47,7 @@ class LoginScreen extends StatelessWidget {
   }
 }
 
-class _LoginForm extends StatelessWidget {
+class _RegisterForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
@@ -62,7 +57,7 @@ class _LoginForm extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Text(
-              'Log In',
+              'Sign Up',
               style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 24),
@@ -83,20 +78,29 @@ class _LoginForm extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            TextField(
+              obscureText: true,
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.lock_outline),
+                labelText: 'Repeat Password',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () {
-                Navigator.pushNamed(context, '/old_adult_dashboard'); // Updated route
+                // Handle sign-up logic
               },
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
               ),
-              child: const Text('Log In'),
+              child: const Text('Sign Up'),
             ),
             const SizedBox(height: 8),
             const Divider(height: 32),
             OutlinedButton.icon(
               onPressed: () {
-                // Handle Google login logic
+                // Handle Google sign-up logic
               },
               icon: const FaIcon(FontAwesomeIcons.google, color: Colors.red),
               label: const Text('Google'),
@@ -108,12 +112,12 @@ class _LoginForm extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text("Don't have an account? "),
+                const Text("Already have an account? "),
                 TextButton(
                   onPressed: () {
-                    Navigator.pushNamed(context, '/register'); // Ensure this navigates to the register page
+                    Navigator.pushNamed(context, '/login'); // Navigate to login screen
                   },
-                  child: const Text('Sign Up'),
+                  child: const Text('Log In'),
                 ),
               ],
             ),

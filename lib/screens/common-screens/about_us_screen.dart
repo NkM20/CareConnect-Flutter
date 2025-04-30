@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../widgets/layout_wrapper.dart';
+import '../../widgets/layout_wrapper.dart';
 
 class AboutUsScreen extends StatelessWidget {
   const AboutUsScreen({super.key});
@@ -34,7 +34,7 @@ class AboutUsScreen extends StatelessWidget {
                       const Text(
                         'CareConnect: Integrated Home Care Monitoring Platform',
                         style: TextStyle(
-                          fontSize: 24,
+                          fontSize: 24, 
                           fontWeight: FontWeight.bold,
                           color: Colors.black87,
                         ),

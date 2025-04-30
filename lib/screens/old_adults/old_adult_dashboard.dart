@@ -7,10 +7,12 @@ class OldAdultDashboard extends StatelessWidget {
     final hour = DateTime.now().hour;
     if (hour < 12) {
       return 'Good Morning';
-    } else if (hour < 18) {
+    } else if (hour < 17) {
       return 'Good Afternoon';
-    } else {
+    } else if (hour < 21) {
       return 'Good Evening';
+    } else {
+      return 'Good Night';
     }
   }
 
@@ -54,9 +56,21 @@ class OldAdultDashboard extends StatelessWidget {
         ),
         centerTitle: true,
         actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pushNamed(context, '/caregiver_dashboard'); // Navigate to Caregiver Dashboard
+            },
+            child: const Text(
+              'Caregiver Dashboard',
+              style: TextStyle(
+                color: Colors.blue,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
           TextButton.icon(
             onPressed: () {
-              Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false); // Navigate to the home page
+              Navigator.pushNamedAndRemoveUntil(context, '/', (route) => false);
             },
             icon: const Icon(Icons.logout, color: Colors.red),
             label: const Text(
@@ -87,7 +101,7 @@ class OldAdultDashboard extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.all(16.0),
               decoration: BoxDecoration(
-                color: Colors.black.withOpacity(0.5),
+                color: Colors.black.withAlpha(128),
                 borderRadius: const BorderRadius.only(
                   bottomLeft: Radius.circular(16),
                   bottomRight: Radius.circular(16),
