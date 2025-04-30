@@ -47,7 +47,36 @@ class RegisterScreen extends StatelessWidget {
   }
 }
 
-class _RegisterForm extends StatelessWidget {
+class _RegisterForm extends StatefulWidget {
+  @override
+  State<_RegisterForm> createState() => _RegisterFormState();
+}
+
+class _RegisterFormState extends State<_RegisterForm> {
+  final TextEditingController _dobController = TextEditingController();
+
+  @override
+  void dispose() {
+    _dobController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _selectDate(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(2000),
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+    );
+    if (picked != null) {
+      setState(() {
+        _dobController.text = '${picked.day.toString().padLeft(2, '0')}/'
+            '${picked.month.toString().padLeft(2, '0')}/'
+            '${picked.year}';
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Center(
@@ -61,6 +90,25 @@ class _RegisterForm extends StatelessWidget {
               style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 24),
+            TextField(
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.person),
+                labelText: 'Name',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _dobController,
+              readOnly: true,
+              onTap: () => _selectDate(context),
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.calendar_today),
+                labelText: 'Date of Birth',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 16),
             TextField(
               decoration: const InputDecoration(
                 prefixIcon: Icon(Icons.email),
@@ -115,7 +163,7 @@ class _RegisterForm extends StatelessWidget {
                 const Text("Already have an account? "),
                 TextButton(
                   onPressed: () {
-                    Navigator.pushNamed(context, '/login'); // Navigate to login screen
+                    Navigator.pushNamed(context, '/login');
                   },
                   child: const Text('Log In'),
                 ),
