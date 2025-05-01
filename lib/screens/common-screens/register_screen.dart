@@ -54,6 +54,7 @@ class _RegisterForm extends StatefulWidget {
 
 class _RegisterFormState extends State<_RegisterForm> {
   final TextEditingController _dobController = TextEditingController();
+  String? _selectedRole;
 
   @override
   void dispose() {
@@ -133,6 +134,52 @@ class _RegisterFormState extends State<_RegisterForm> {
                 labelText: 'Repeat Password',
                 border: OutlineInputBorder(),
               ),
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              value: _selectedRole,
+              onChanged: (value) {
+                setState(() {
+                  _selectedRole = value;
+                });
+              },
+              decoration: const InputDecoration(
+                prefixIcon: Icon(Icons.person_outline),
+                labelText: 'Select your role',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                DropdownMenuItem(
+                  value: 'Caregiver',
+                  child: Row(
+                    children: const [
+                      Icon(Icons.health_and_safety, color: Colors.blue),
+                      SizedBox(width: 8),
+                      Text('Caregiver'),
+                    ],
+                  ),
+                ),
+                DropdownMenuItem(
+                  value: 'Family Member',
+                  child: Row(
+                    children: const [
+                      Icon(Icons.family_restroom, color: Colors.green),
+                      SizedBox(width: 8),
+                      Text('Family Member'),
+                    ],
+                  ),
+                ),
+                DropdownMenuItem(
+                  value: 'Older Adult',
+                  child: Row(
+                    children: const [
+                      Icon(Icons.elderly, color: Colors.orange),
+                      SizedBox(width: 8),
+                      Text('Older Adult'),
+                    ],
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             ElevatedButton(
