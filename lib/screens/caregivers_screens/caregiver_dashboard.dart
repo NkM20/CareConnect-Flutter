@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'patient_list.dart'; // Add this import
 
 class CaregiverDashboard extends StatelessWidget {
   const CaregiverDashboard({super.key});
@@ -41,12 +40,12 @@ class CaregiverDashboard extends StatelessWidget {
               children: [
                 TextButton(
                   onPressed: () {
-                    // Navigate to Home
+                    Navigator.pushNamed(context, '/');
                   },
                   child: Text(
                     'Home',
                     style: TextStyle(
-                      color: ModalRoute.of(context)?.settings.name == '/home'
+                      color: ModalRoute.of(context)?.settings.name == '/'
                           ? Colors.blue
                           : Colors.black,
                     ),
@@ -55,12 +54,12 @@ class CaregiverDashboard extends StatelessWidget {
                 const SizedBox(width: 16),
                 TextButton(
                   onPressed: () {
-                    // Navigate to Dashboard
+                    Navigator.pushNamed(context, '/caregiver_dashboard');
                   },
                   child: Text(
                     'Dashboard',
                     style: TextStyle(
-                      color: ModalRoute.of(context)?.settings.name == '/dashboard'
+                      color: ModalRoute.of(context)?.settings.name == '/caregiver_dashboard'
                           ? Colors.blue
                           : Colors.black,
                     ),
@@ -69,12 +68,7 @@ class CaregiverDashboard extends StatelessWidget {
                 const SizedBox(width: 16),
                 TextButton(
                   onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const OldSeniorListScreen(),
-                      ),
-                    );
+                    Navigator.pushNamed(context, '/patients'); // Ensure this matches the route name
                   },
                   child: Text(
                     'Patients',

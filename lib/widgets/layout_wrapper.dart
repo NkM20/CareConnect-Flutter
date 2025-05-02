@@ -2,62 +2,14 @@ import 'package:flutter/material.dart';
 
 class LayoutWrapper extends StatelessWidget {
   final Widget body;
+  final PreferredSizeWidget? appBar; // Add an optional appBar parameter
 
-  const LayoutWrapper({super.key, required this.body});
+  const LayoutWrapper({super.key, required this.body, this.appBar}); // Update constructor
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: const Color(0xFFD9D9D9),
-        title: MouseRegion(
-          cursor: SystemMouseCursors.click, // Change the cursor to a pointer on hover
-          child: GestureDetector(
-            onTap: () {
-              Navigator.pushNamed(context, '/'); // Navigate to the home page
-            },
-            child: RichText(
-              text: const TextSpan(
-                children: [
-                  TextSpan(
-                    text: 'Care',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green,
-                    ),
-                  ),
-                  TextSpan(
-                    text: 'Connect',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.blue,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        centerTitle: true,
-        actions: [
-          TextButton.icon(
-            onPressed: () {
-              Navigator.pushNamed(context, '/login');
-            },
-            icon: const Icon(Icons.login, color: Colors.blue),
-            label: const Text(
-              'Login',
-              style: TextStyle(
-                color: Colors.blue,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-        ],
-      ),
+      appBar: appBar, // Use the appBar if provided
       backgroundColor: const Color(0xFFFAFEFF),
       body: Column(
         children: [

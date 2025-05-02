@@ -6,43 +6,47 @@ class RegisterScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isWide = MediaQuery.of(context).size.width > 800;
-
     return Scaffold(
-      body: isWide
-          ? Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: Image.asset(
-                    'assets/images/register-image.png',
-                    fit: BoxFit.cover,
-                    height: double.infinity,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth > 800;
+
+          return isWide
+              ? Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: Image.asset(
+                        'assets/images/register-image.png',
+                        fit: BoxFit.cover,
+                        height: double.infinity,
+                      ),
+                    ),
+                    Expanded(
+                      flex: 2,
+                      child: Padding(
+                        padding: const EdgeInsets.all(32.0),
+                        child: _RegisterForm(),
+                      ),
+                    ),
+                  ],
+                )
+              : SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      Image.asset(
+                        'assets/images/register-image.png',
+                        fit: BoxFit.cover,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(24.0),
+                        child: _RegisterForm(),
+                      ),
+                    ],
                   ),
-                ),
-                Expanded(
-                  flex: 2,
-                  child: Padding(
-                    padding: const EdgeInsets.all(32.0),
-                    child: _RegisterForm(),
-                  ),
-                ),
-              ],
-            )
-          : SingleChildScrollView(
-              child: Column(
-                children: [
-                  Image.asset(
-                    'assets/images/register-image.png',
-                    fit: BoxFit.cover,
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(24.0),
-                    child: _RegisterForm(),
-                  ),
-                ],
-              ),
-            ),
+                );
+        },
+      ),
     );
   }
 }
