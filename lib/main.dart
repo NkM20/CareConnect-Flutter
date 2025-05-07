@@ -7,7 +7,8 @@ import 'screens/shared_screens/register_screen.dart';
 import 'screens/shared_screens/about_us_screen.dart';
 import 'screens/caregivers_screens/patient_list.dart';
 import 'screens/shared_screens/profile_screen.dart';
-
+import 'screens/old_adults_screens/manage_caregivers.dart'; 
+import 'screens/old_adults_screens/medication_screen.dart';
 void main() {
   runApp(const MyApp());
 }
@@ -32,6 +33,8 @@ class MyApp extends StatelessWidget {
         '/about_us': (context) => const AboutUsScreen(),
         '/patients': (context) => const PatientListScreen(),
         '/profile': (context) => const ProfileScreen(),
+        '/manage_caregivers': (context) => const ManageCaregiversScreen(),
+        '/medication_screen': (context) => const MedicationScreen(),
       },
     );
   }

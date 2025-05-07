@@ -64,7 +64,7 @@ class OldAdultDashboard extends StatelessWidget {
             const SizedBox(width: 16),
             TextButton(
               onPressed: () {
-                Navigator.pushNamed(context, '/caregiver_dashboard');
+                Navigator.pushNamed(context, '/manage_caregivers');
               },
               child: Text(
                 'CareGivers',
@@ -138,7 +138,7 @@ class OldAdultDashboard extends StatelessWidget {
                         icon: Icons.medication,
                         label: 'Medication',
                         onPressed: () {
-                          // Handle Medication action
+                          Navigator.pushNamed(context, '/medication_screen');
                         },
                       ),
                       _buildDashboardButton(
