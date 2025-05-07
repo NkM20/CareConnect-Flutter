@@ -37,15 +37,31 @@ class HomeScreen extends StatelessWidget {
             const Spacer(),
             TextButton(
               onPressed: () {
-                Navigator.pushNamed(context, '/login'); // Navigate to login page
+                Navigator.pushNamed(context, '/about_us');
               },
               child: const Text(
-                'Login',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.blue,
-                ),
+                'About',
+                style: TextStyle(fontSize: 16, color: Colors.black),
+              ),
+            ),
+            const SizedBox(width: 16),
+            TextButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/login');
+              },
+              child: const Text(
+                'Sign In',
+                style: TextStyle(fontSize: 16, color: Colors.black),
+              ),
+            ),
+            const SizedBox(width: 16),
+            TextButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/register');
+              },
+              child: const Text(
+                'Register',
+                style: TextStyle(fontSize: 16, color: Colors.black),
               ),
             ),
           ],
@@ -141,92 +157,90 @@ class HomeScreen extends StatelessWidget {
                             ),
                             Expanded(
                               flex: 3,
-                              child: Image.asset(
-                                'assets/images/home-image.png',
-                                fit: BoxFit.cover,
-                                height: double.infinity,
+                              child: SizedBox(
+                                height: 600,
+                                width: 800,
+                                child: Image.asset(
+                                  'assets/images/home-image.png',
+                                  fit: BoxFit.cover,
+                                ),
                               ),
                             ),
                           ],
                         )
-                      : GridView.count(
-                          crossAxisCount: 2,
-                          crossAxisSpacing: 16,
-                          mainAxisSpacing: 16,
-                          padding: const EdgeInsets.all(16.0),
-                          children: [
-                            Image.asset(
-                              'assets/images/home-image.png',
-                              fit: BoxFit.cover,
-                            ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Welcome to CareConnect',
-                                  style: TextStyle(
-                                    fontSize: 28,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black87,
-                                  ),
+                      : SingleChildScrollView(
+                          child: Column(
+                            children: [
+                              SizedBox(
+                                height: 400,
+                                width: 600,
+                                child: Image.asset(
+                                  'assets/images/home-image.png',
+                                  fit: BoxFit.cover,
                                 ),
-                                const SizedBox(height: 16),
-                                const Text(
-                                  'CareConnect is your innovative solution for efficient home care management. '
-                                  'Track health metrics, set reminders, and ensure the safety of your loved ones.',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    color: Colors.black54,
-                                  ),
-                                ),
-                                const SizedBox(height: 24),
-                                const Text(
-                                  'Why Choose Us?',
-                                  style: TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black87,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                const _FeatureRow(
-                                  icon: Icons.check_circle,
-                                  text: 'Medication reminders and health tracking.',
-                                ),
-                                const SizedBox(height: 8),
-                                const _FeatureRow(
-                                  icon: Icons.check_circle,
-                                  text: 'Secure communication and emergency alerts.',
-                                ),
-                                const SizedBox(height: 8),
-                                const _FeatureRow(
-                                  icon: Icons.check_circle,
-                                  text: 'Family-based access control and reports.',
-                                ),
-                                const SizedBox(height: 24),
-                                ElevatedButton(
-                                  onPressed: () {
-                                    Navigator.pushNamed(context, '/login');
-                                  },
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.green,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 24,
-                                      vertical: 12,
+                              ),
+                              Padding(
+                                padding: const EdgeInsets.all(24.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Welcome to CareConnect',
+                                      style: TextStyle(
+                                        fontSize: 28,
+                                        fontWeight: FontWeight.bold,
+                                        color: Colors.black87,
+                                      ),
                                     ),
-                                  ),
-                                  child: const Text(
-                                    'Get Started',
-                                    style: TextStyle(
-                                      fontSize: 16,
-                                      color: Colors.white,
+                                    const SizedBox(height: 16),
+                                    const Text(
+                                      'CareConnect is your innovative solution for efficient home care management. '
+                                      'Track health metrics, set reminders, and ensure the safety of your loved ones.',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        color: Colors.black54,
+                                      ),
                                     ),
-                                  ),
+                                    const SizedBox(height: 24),
+                                    ElevatedButton(
+                                      onPressed: () {
+                                        Navigator.pushNamed(context, '/login');
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.green,
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 24,
+                                          vertical: 12,
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Get Started',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          color: Colors.white,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                              ],
-                            ),
-                          ],
+                              ),
+                            ],
+                          ),
                         ),
+                ),
+                Container(
+                  width: double.infinity,
+                  color: const Color(0xFFFAFEFF),
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: const Center(
+                    child: Text(
+                      '© 2025 CareConnect. All rights reserved',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.black54,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             );
