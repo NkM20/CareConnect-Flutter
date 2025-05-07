@@ -36,20 +36,6 @@ class OldAdultDashboard extends StatelessWidget {
             const Spacer(),
             TextButton(
               onPressed: () {
-                Navigator.pushNamed(context, '/');
-              },
-              child: Text(
-                'Home',
-                style: TextStyle(
-                  color: ModalRoute.of(context)?.settings.name == '/'
-                      ? Colors.blue
-                      : Colors.black,
-                ),
-              ),
-            ),
-            const SizedBox(width: 16),
-            TextButton(
-              onPressed: () {
                 Navigator.pushNamed(context, '/old_adult_dashboard');
               },
               child: Text(
@@ -67,7 +53,7 @@ class OldAdultDashboard extends StatelessWidget {
                 Navigator.pushNamed(context, '/manage_caregivers');
               },
               child: Text(
-                'CareGivers',
+                'Caregivers',
                 style: TextStyle(
                   color: ModalRoute.of(context)?.settings.name == '/caregiver_dashboard'
                       ? Colors.blue
@@ -159,8 +145,8 @@ class OldAdultDashboard extends StatelessWidget {
                       ),
                       _buildDashboardButton(
                         color: Colors.red.shade200,
-                        icon: Icons.warning,
-                        label: 'Emergency',
+                        icon: Icons.format_list_bulleted, // Updated icon for Tasks
+                        label: 'Tasks',
                         onPressed: () {
                           // Handle Emergency action
                         },
@@ -197,17 +183,17 @@ class OldAdultDashboard extends StatelessWidget {
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(8.0),
         ),
-        padding: const EdgeInsets.all(6.0), // Reduce padding for smaller buttons
+        padding: const EdgeInsets.all(12.0), // Adjust padding for horizontal layout
       ),
-      child: Column(
+      child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 24, color: Colors.black), // Reduce icon size
-          const SizedBox(height: 4), // Adjust spacing
+          Icon(icon, size: 20, color: Colors.black), // Icon on the left
+          const SizedBox(width: 8), // Spacing between icon and text
           Text(
             label,
             style: const TextStyle(
-              fontSize: 12, // Reduce font size
+              fontSize: 14, // Adjust font size
               fontWeight: FontWeight.bold,
               color: Colors.black,
             ),

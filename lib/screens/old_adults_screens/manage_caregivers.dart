@@ -35,20 +35,6 @@ class ManageCaregiversScreen extends StatelessWidget {
             const Spacer(),
             TextButton(
               onPressed: () {
-                Navigator.pushNamed(context, '/');
-              },
-              child: Text(
-                'Home',
-                style: TextStyle(
-                  color: ModalRoute.of(context)?.settings.name == '/'
-                      ? Colors.blue
-                      : Colors.black,
-                ),
-              ),
-            ),
-            const SizedBox(width: 16),
-            TextButton(
-              onPressed: () {
                 Navigator.pushNamed(context, '/old_adult_dashboard');
               },
               child: Text(
@@ -66,7 +52,7 @@ class ManageCaregiversScreen extends StatelessWidget {
                 Navigator.pushNamed(context, '/manage_caregivers');
               },
               child: Text(
-                'CareGivers',
+                'Caregivers',
                 style: TextStyle(
                   color: ModalRoute.of(context)?.settings.name == '/manage_caregivers'
                       ? Colors.blue
