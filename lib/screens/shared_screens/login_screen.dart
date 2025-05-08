@@ -83,7 +83,7 @@ class _LoginForm extends StatelessWidget {
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () {
-                Navigator.pushNamed(context, '/old_adult_dashboard'); // Navigate to the dashboard
+                // Do nothing
               },
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),

@@ -197,16 +197,6 @@ class _RegisterFormState extends State<_RegisterForm> {
             ),
             const SizedBox(height: 8),
             const Divider(height: 32),
-            OutlinedButton.icon(
-              onPressed: () {
-                // Handle Google sign-up logic
-              },
-              icon: const FaIcon(FontAwesomeIcons.google, color: Colors.red),
-              label: const Text('Google'),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
-            ),
             const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,

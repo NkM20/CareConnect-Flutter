@@ -8,8 +8,55 @@ class AboutUsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutWrapper(
       appBar: AppBar(
-        title: const Text('About Us', style: TextStyle(color: Colors.black)),
-        backgroundColor: Colors.white,
+        automaticallyImplyLeading: false,
+        backgroundColor: const Color(0xFFD9D9D9),
+        title: Row(
+          children: [
+            RichText(
+              text: const TextSpan(
+                children: [
+                  TextSpan(
+                    text: 'Care',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.green,
+                    ),
+                  ),
+                  TextSpan(
+                    text: 'Connect',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blue,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/home_screen');
+              },
+              child: const Text(
+                'Home',
+                style: TextStyle(color: Colors.blue),
+              ),
+            ),
+            const SizedBox(width: 16),
+            TextButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/about_us');
+              },
+              child: const Text(
+                'About Us',
+                style: TextStyle(color: Colors.black),
+              ),
+            ),
+            const Spacer(),
+          ],
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications, color: Colors.black),
