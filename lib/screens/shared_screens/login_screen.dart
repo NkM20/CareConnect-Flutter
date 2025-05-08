@@ -103,8 +103,69 @@ class _LoginForm extends StatelessWidget {
                 ),
               ],
             ),
+            const SizedBox(height: 24), // Add spacing before the new buttons
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _buildRoleButton(
+                  context: context,
+                  icon: Icons.person,
+                  label: 'Old Adult',
+                  onPressed: () {
+                    Navigator.pushNamed(context, '/old_adult_dashboard'); // Simulate Old Adult login
+                  },
+                ),
+                _buildRoleButton(
+                  context: context,
+                  icon: Icons.family_restroom,
+                  label: 'Family Member',
+                  onPressed: () {
+                    Navigator.pushNamed(context, '/family_member_dashboard'); // Simulate Family Member login
+                  },
+                ),
+                _buildRoleButton(
+                  context: context,
+                  icon: Icons.health_and_safety,
+                  label: 'Caregiver',
+                  onPressed: () {
+                    Navigator.pushNamed(context, '/caregiver_dashboard'); // Simulate Caregiver login
+                  },
+                ),
+              ],
+            ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildRoleButton({
+    required BuildContext context,
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    return ElevatedButton(
+      onPressed: onPressed,
+      style: ElevatedButton.styleFrom(
+        backgroundColor: Colors.grey[200],
+        foregroundColor: Colors.black,
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        minimumSize: const Size(120, 80), // Increased width and height
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 32, color: Colors.black), // Centered icon
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+          ), // Centered text
+        ],
       ),
     );
   }

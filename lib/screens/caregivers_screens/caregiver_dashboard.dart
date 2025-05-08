@@ -40,20 +40,6 @@ class CaregiverDashboard extends StatelessWidget {
               children: [
                 TextButton(
                   onPressed: () {
-                    Navigator.pushNamed(context, '/');
-                  },
-                  child: Text(
-                    'Home',
-                    style: TextStyle(
-                      color: ModalRoute.of(context)?.settings.name == '/'
-                          ? Colors.blue
-                          : Colors.black,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                TextButton(
-                  onPressed: () {
                     Navigator.pushNamed(context, '/caregiver_dashboard');
                   },
                   child: Text(
@@ -81,7 +67,7 @@ class CaregiverDashboard extends StatelessWidget {
                 ),
               ],
             ),
-            const Spacer(), // Ensure links stay centered
+            const Spacer(),
           ],
         ),
         actions: [
@@ -95,6 +81,12 @@ class CaregiverDashboard extends StatelessWidget {
             icon: const Icon(Icons.account_circle, color: Colors.black),
             onPressed: () {
               // Handle profile
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.black), // Logout button
+            onPressed: () {
+              Navigator.pushNamed(context, '/home_screen'); // Navigate to home_screen
             },
           ),
         ],

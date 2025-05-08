@@ -39,23 +39,7 @@ class PatientListScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 TextButton(
-                  onPressed: () {
-                    // Navigate to Home
-                  },
-                  child: Text(
-                    'Home',
-                    style: TextStyle(
-                      color: ModalRoute.of(context)?.settings.name == '/home'
-                          ? Colors.blue
-                          : Colors.black,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                TextButton(
-                  onPressed: () {
-                    // Navigate to Dashboard
-                  },
+                  onPressed: () {},
                   child: Text(
                     'Dashboard',
                     style: TextStyle(
@@ -67,9 +51,7 @@ class PatientListScreen extends StatelessWidget {
                 ),
                 const SizedBox(width: 16),
                 TextButton(
-                  onPressed: () {
-                    // Navigate to Patients
-                  },
+                  onPressed: () {},
                   child: Text(
                     'Patients',
                     style: TextStyle(
@@ -87,14 +69,18 @@ class PatientListScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications, color: Colors.black),
-            onPressed: () {
-              // Handle notifications
-            },
+            onPressed: () {},
           ),
           IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
             onPressed: () {
-              Navigator.pushNamed(context, '/profile'); // Navigate to profile
+              Navigator.pushNamed(context, '/profile');
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.black),
+            onPressed: () {
+              Navigator.pushNamed(context, '/home_screen');
             },
           ),
         ],
@@ -119,12 +105,12 @@ class PatientListScreen extends StatelessWidget {
                 final isSmallScreen = constraints.maxWidth < 600;
 
                 return Wrap(
-                  spacing: 8.0, // Add spacing between elements
-                  runSpacing: 8.0, // Add spacing between rows when wrapping
-                  alignment: WrapAlignment.start, // Align elements to the start
+                  spacing: 8.0,
+                  runSpacing: 8.0,
+                  alignment: WrapAlignment.start,
                   children: [
                     SizedBox(
-                      width: isSmallScreen ? constraints.maxWidth * 0.9 : constraints.maxWidth * 0.7, // Dynamically adjust width
+                      width: isSmallScreen ? constraints.maxWidth * 0.8 : constraints.maxWidth * 0.5,
                       child: TextField(
                         decoration: InputDecoration(
                           prefixIcon: const Icon(Icons.search),
@@ -137,11 +123,9 @@ class PatientListScreen extends StatelessWidget {
                       ),
                     ),
                     SizedBox(
-                      width: isSmallScreen ? constraints.maxWidth * 0.9 : null, // Adjust button width for small screens
+                      width: isSmallScreen ? constraints.maxWidth * 0.9 : null,
                       child: ElevatedButton.icon(
-                        onPressed: () {
-                          // Handle add patient action
-                        },
+                        onPressed: () {},
                         icon: const Icon(Icons.add, color: Colors.white),
                         label: const Text(
                           'Add patient',
@@ -173,8 +157,27 @@ class PatientListScreen extends StatelessWidget {
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
                     ),
-                    itemCount: 25,
+                    itemCount: 14, // Update to display 14 cards
                     itemBuilder: (context, index) {
+                      final List<Map<String, dynamic>> persons = [
+                        {'name': 'Manuel Matos', 'age': 97, 'image': 'assets/images/old-adult-image.png'},
+                        {'name': 'Joao Tomas', 'age': 67, 'image': 'assets/images/default-profile-picture.png'},
+                        {'name': 'Maria Silva', 'age': 85, 'image': 'assets/images/old-adult-female-image.png'},
+                        {'name': 'Ana Costa', 'age': 72, 'image': 'assets/images/old-adult-female-image.png'},
+                        {'name': 'Carlos Santos', 'age': 90, 'image': 'assets/images/old-adult-image.png'},
+                        {'name': 'Isabel Ferreira', 'age': 78, 'image': 'assets/images/old-adult-female-image.png'},
+                        {'name': 'Pedro Oliveira', 'age': 88, 'image': 'assets/images/old-adult-image.png'},
+                        {'name': 'Sofia Martins', 'age': 70, 'image': 'assets/images/default-profile-picture.png'},
+                        {'name': 'Luis Almeida', 'age': 82, 'image': 'assets/images/old-adult-image.png'},
+                        {'name': 'Helena Rocha', 'age': 75, 'image': 'assets/images/default-profile-picture.png'},
+                        {'name': 'Ricardo Lopes', 'age': 89, 'image': 'assets/images/old-adult-image.png'},
+                        {'name': 'Teresa Carvalho', 'age': 73, 'image': 'assets/images/default-profile-picture.png'},
+                        {'name': 'Miguel Pinto', 'age': 80, 'image': 'assets/images/old-adult-image.png'},
+                        {'name': 'Clara Nunes', 'age': 76, 'image': 'assets/images/old-adult-female-image.png'},
+                      ];
+
+                      final person = persons[index];
+
                       return Card(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -188,7 +191,7 @@ class PatientListScreen extends StatelessWidget {
                               child: ClipRRect(
                                 borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
                                 child: Image.asset(
-                                  'assets/images/old-adult-image.png',
+                                  person['image'],
                                   width: double.infinity,
                                   fit: BoxFit.cover,
                                 ),
@@ -200,9 +203,9 @@ class PatientListScreen extends StatelessWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   RichText(
-                                    text: const TextSpan(
+                                    text: TextSpan(
                                       children: [
-                                        TextSpan(
+                                        const TextSpan(
                                           text: 'Name: ',
                                           style: TextStyle(
                                             fontSize: 14,
@@ -211,8 +214,8 @@ class PatientListScreen extends StatelessWidget {
                                           ),
                                         ),
                                         TextSpan(
-                                          text: 'Manuel Matos',
-                                          style: TextStyle(
+                                          text: person['name'],
+                                          style: const TextStyle(
                                             fontSize: 14,
                                             color: Colors.black87,
                                           ),
@@ -222,9 +225,9 @@ class PatientListScreen extends StatelessWidget {
                                   ),
                                   const SizedBox(height: 4),
                                   RichText(
-                                    text: const TextSpan(
+                                    text: TextSpan(
                                       children: [
-                                        TextSpan(
+                                        const TextSpan(
                                           text: 'Age: ',
                                           style: TextStyle(
                                             fontSize: 14,
@@ -233,8 +236,8 @@ class PatientListScreen extends StatelessWidget {
                                           ),
                                         ),
                                         TextSpan(
-                                          text: '97',
-                                          style: TextStyle(
+                                          text: '${person['age']}',
+                                          style: const TextStyle(
                                             fontSize: 14,
                                             color: Colors.black87,
                                           ),
@@ -247,14 +250,12 @@ class PatientListScreen extends StatelessWidget {
                                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                                     children: [
                                       ElevatedButton(
-                                        onPressed: () {
-                                          // Handle view action
-                                        },
+                                        onPressed: () {},
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: Colors.blue,
-                                          minimumSize: const Size(60, 30),
-                                          shape: const RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.zero,
+                                          minimumSize: const Size(140, 30),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(4),
                                           ),
                                         ),
                                         child: const Text(
@@ -263,27 +264,13 @@ class PatientListScreen extends StatelessWidget {
                                         ),
                                       ),
                                       OutlinedButton(
-                                        onPressed: () {
-                                          // Handle edit action
-                                        },
-                                        style: OutlinedButton.styleFrom(
-                                          minimumSize: const Size(60, 30),
-                                          shape: const RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.zero,
-                                          ),
-                                        ),
-                                        child: const Text('Edit'),
-                                      ),
-                                      OutlinedButton(
-                                        onPressed: () {
-                                          // Handle remove action
-                                        },
+                                        onPressed: () {},
                                         style: OutlinedButton.styleFrom(
                                           foregroundColor: Colors.red,
                                           side: const BorderSide(color: Colors.red),
                                           minimumSize: const Size(60, 30),
-                                          shape: const RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.zero,
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(4),
                                           ),
                                         ),
                                         child: const Text('Remove'),

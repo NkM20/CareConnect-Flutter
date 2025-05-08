@@ -35,6 +35,7 @@ class MyApp extends StatelessWidget {
         '/profile': (context) => const ProfileScreen(),
         '/manage_caregivers': (context) => const ManageCaregiversScreen(),
         '/medication_screen': (context) => const MedicationScreen(),
+        '/home_screen': (context) => const HomeScreen(), // Add this route
       },
     );
   }

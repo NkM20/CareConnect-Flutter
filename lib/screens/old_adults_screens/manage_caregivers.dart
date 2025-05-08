@@ -76,6 +76,12 @@ class ManageCaregiversScreen extends StatelessWidget {
               Navigator.pushNamed(context, '/profile'); // Navigate to profile
             },
           ),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.black), // Logout button
+            onPressed: () {
+              Navigator.pushNamed(context, '/home_screen'); // Navigate to home_screen
+            },
+          ),
         ],
       ),
       body: Padding(
