@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:country_code_picker/country_code_picker.dart';
+import 'package:team9_project/screens/old_adults_screens/help.dart';
 
 import 'screens/caregivers_screens/caregiver_dashboard.dart';
 import 'screens/old_adults_screens/old_adult_dashboard.dart';
@@ -49,6 +50,7 @@ class MyApp extends StatelessWidget {
         '/caregiver_dashboard': (context) => const CaregiverDashboard(),
         '/nutrition': (context) => const NutritionScreen(),
         '/hydration': (context) => const HydrationScreen(),
+        '/help': (context) => const HelpScreen(),
         '/family_dashboard': (context) => const FamilyDashboard(),
         '/about_us': (context) => const AboutUsScreen(),
         '/patients': (context) => const PatientListScreen(),
