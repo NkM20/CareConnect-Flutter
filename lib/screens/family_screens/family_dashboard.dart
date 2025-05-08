@@ -50,22 +50,6 @@ class FamilyDashboard extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            TextButton(
-              onPressed: () {
-                Navigator.pushNamed(context, '/patient_profile_family');
-              },
-              child: Text(
-                'Patient Profile',
-                style: TextStyle(
-                  color:
-                      ModalRoute.of(context)?.settings.name ==
-                              '/patient_profile'
-                          ? Colors.blue
-                          : Colors.black,
-                ),
-              ),
-            ),
-            const Spacer(),
           ],
         ),
         actions: [
@@ -112,9 +96,7 @@ class FamilyDashboard extends StatelessWidget {
                       'Tuesday, April 23',
                       style: TextStyle(fontSize: 16, color: Colors.grey[600]),
                     ),
-                    const SizedBox(
-                      height: 30,
-                    ), // Added a larger gap below the date
+                    const SizedBox(height: 30),
                   ],
                 ),
                 Row(
@@ -135,9 +117,7 @@ class FamilyDashboard extends StatelessWidget {
                               title: const Text('Add Task'),
                               content: SingleChildScrollView(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment
-                                          .start, // Align content to the left
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     const Text(
@@ -149,9 +129,7 @@ class FamilyDashboard extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 8),
                                     DropdownButtonFormField<String>(
-                                      hint: const Text(
-                                        'Select Patient Name',
-                                      ), // Add placeholder
+                                      hint: const Text('Select Family Member'),
                                       items:
                                           [
                                                 'Manuel Matos',
@@ -308,9 +286,7 @@ class FamilyDashboard extends StatelessWidget {
                               actions: [
                                 TextButton(
                                   onPressed: () {
-                                    Navigator.of(
-                                      context,
-                                    ).pop(); // Close the dialog
+                                    Navigator.of(context).pop();
                                   },
                                   style: TextButton.styleFrom(
                                     backgroundColor: Colors.grey[600],
@@ -322,9 +298,7 @@ class FamilyDashboard extends StatelessWidget {
                                 ),
                                 ElevatedButton(
                                   onPressed: () {
-                                    Navigator.of(
-                                      context,
-                                    ).pop(); // Close the dialog
+                                    Navigator.of(context).pop();
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
                                         content: Text('Task added!'),
@@ -389,25 +363,19 @@ class FamilyDashboard extends StatelessWidget {
                               actions: [
                                 TextButton(
                                   onPressed: () {
-                                    Navigator.of(
-                                      context,
-                                    ).pop(); // Close the dialog
+                                    Navigator.of(context).pop();
                                   },
                                   style: TextButton.styleFrom(
                                     backgroundColor: Colors.grey[600],
                                   ),
                                   child: const Text(
                                     'Cancel',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                    ), // Ensure white text
+                                    style: TextStyle(color: Colors.white),
                                   ),
                                 ),
                                 ElevatedButton(
                                   onPressed: () {
-                                    Navigator.of(
-                                      context,
-                                    ).pop(); // Close the dialog
+                                    Navigator.of(context).pop();
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
                                         content: Text('Patient added!'),
@@ -420,9 +388,7 @@ class FamilyDashboard extends StatelessWidget {
                                   ),
                                   child: const Text(
                                     'Link Patient',
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                    ), // Ensure white text
+                                    style: TextStyle(color: Colors.white),
                                   ),
                                 ),
                               ],
@@ -433,9 +399,7 @@ class FamilyDashboard extends StatelessWidget {
                       icon: const Icon(Icons.add, color: Colors.white),
                       label: const Text(
                         'Add Family Member',
-                        style: TextStyle(
-                          color: Colors.white,
-                        ), // Ensure white text
+                        style: TextStyle(color: Colors.white),
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.blue,
@@ -471,15 +435,31 @@ class FamilyDashboard extends StatelessWidget {
                         child: ListView(
                           scrollDirection: Axis.horizontal,
                           children: [
-                            _buildPatientCard(
-                              'Manuel Matos',
-                              79,
-                              'assets/images/old-adult-image.png',
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.pushNamed(
+                                  context,
+                                  '/patient_profile_family',
+                                );
+                              },
+                              child: _buildPatientCard(
+                                'Manuel Matos',
+                                79,
+                                'assets/images/old-adult-image.png',
+                              ),
                             ),
-                            _buildPatientCard(
-                              'José Pedro',
-                              79,
-                              'assets/images/default-profile-picture.png',
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.pushNamed(
+                                  context,
+                                  '/patient_profile_family',
+                                );
+                              },
+                              child: _buildPatientCard(
+                                'José Pedro',
+                                79,
+                                'assets/images/default-profile-picture.png',
+                              ),
                             ),
                           ],
                         ),

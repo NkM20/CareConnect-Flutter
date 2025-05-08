@@ -40,9 +40,11 @@ class ManageCaregiversScreen extends StatelessWidget {
               child: Text(
                 'Dashboard',
                 style: TextStyle(
-                  color: ModalRoute.of(context)?.settings.name == '/old_adult_dashboard'
-                      ? Colors.blue
-                      : Colors.black,
+                  color:
+                      ModalRoute.of(context)?.settings.name ==
+                              '/old_adult_dashboard'
+                          ? Colors.blue
+                          : Colors.black,
                 ),
               ),
             ),
@@ -54,9 +56,11 @@ class ManageCaregiversScreen extends StatelessWidget {
               child: Text(
                 'Caregivers',
                 style: TextStyle(
-                  color: ModalRoute.of(context)?.settings.name == '/manage_caregivers'
-                      ? Colors.blue
-                      : Colors.black,
+                  color:
+                      ModalRoute.of(context)?.settings.name ==
+                              '/manage_caregivers'
+                          ? Colors.blue
+                          : Colors.black,
                 ),
               ),
             ),
@@ -77,9 +81,15 @@ class ManageCaregiversScreen extends StatelessWidget {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.logout, color: Colors.black), // Logout button
+            icon: const Icon(
+              Icons.logout,
+              color: Colors.black,
+            ), // Logout button
             onPressed: () {
-              Navigator.pushNamed(context, '/home_screen'); // Navigate to home_screen
+              Navigator.pushNamed(
+                context,
+                '/home_screen',
+              ); // Navigate to home_screen
             },
           ),
         ],
@@ -155,23 +165,35 @@ class ManageCaregiversScreen extends StatelessWidget {
     return Card(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: Padding(
-        padding: const EdgeInsets.all(8.0), // Reduce padding for smaller container
+        padding: const EdgeInsets.all(
+          8.0,
+        ), // Reduce padding for smaller container
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const CircleAvatar(
               radius: 30, // Reduce avatar size
               backgroundColor: Colors.grey,
-              child: Icon(Icons.person, size: 30, color: Colors.white), // Reduce icon size
+              child: Icon(
+                Icons.person,
+                size: 30,
+                color: Colors.white,
+              ), // Reduce icon size
             ),
             const SizedBox(height: 8),
             Text(
               name,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold), // Reduce font size
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+              ), // Reduce font size
             ),
             Text(
               'Age: $age',
-              style: const TextStyle(fontSize: 12, color: Colors.grey), // Reduce font size
+              style: const TextStyle(
+                fontSize: 12,
+                color: Colors.grey,
+              ), // Reduce font size
             ),
             const SizedBox(height: 8),
             Row(
@@ -179,17 +201,13 @@ class ManageCaregiversScreen extends StatelessWidget {
               children: [
                 ElevatedButton(
                   onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue,
-                  ),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
                   child: const Text('View'),
                 ),
                 const SizedBox(width: 8),
                 ElevatedButton(
                   onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red,
-                  ),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
                   child: const Text('Remove'),
                 ),
               ],
@@ -200,4 +218,3 @@ class ManageCaregiversScreen extends StatelessWidget {
     );
   }
 }
-

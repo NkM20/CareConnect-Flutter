@@ -18,6 +18,7 @@ import 'screens/old_adults_screens/nutrition.dart';
 import 'screens/family_screens/patient_profile_family.dart';
 import 'screens/family_screens/reports.dart';
 import 'screens/family_screens/manage_caregivers_family.dart';
+import 'screens/old_adults_screens/check_in.dart';
 
 void main() {
   runApp(const MyApp());
@@ -31,10 +32,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'CareConnect',
       theme: ThemeData(primarySwatch: Colors.blue),
-      supportedLocales: const [
-        Locale("en"),
-        Locale("pt"),
-      ],
+      supportedLocales: const [Locale("en"), Locale("pt")],
       localizationsDelegates: const [
         CountryLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -58,7 +56,9 @@ class MyApp extends StatelessWidget {
         '/patient_profile': (context) => const PatientProfileCaregiver(),
         '/patient_profile_family': (context) => FamilyPatientProfileScreen(),
         '/reports': (context) => ReportsScreen(),
-        '/manage_caregivers_family': (context) => const ManageCaregiversFamilyScreen(),
+        '/manage_caregivers_family':
+            (context) => const ManageCaregiversFamilyScreen(),
+        '/checkin': (context) => const CheckInScreen(),
       },
     );
   }
