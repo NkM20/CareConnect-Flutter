@@ -1,4 +1,5 @@
 {
   "cmake.sourceDirectory": "C:/Users/jtoma/Desktop/app/linux/runner",
-  "dart.flutterSdkPath": "~/dev/flutter"
+  "dart.flutterSdkPath": "~/dev/flutter",
+  "cmake.ignoreCMakeListsMissing": true
 }
