@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:country_code_picker/country_code_picker.dart';
+
 import 'screens/caregivers_screens/caregiver_dashboard.dart';
 import 'screens/old_adults_screens/old_adult_dashboard.dart';
 import 'screens/shared_screens/home_screen.dart';
@@ -28,6 +31,15 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       title: 'CareConnect',
       theme: ThemeData(primarySwatch: Colors.blue),
+      supportedLocales: const [
+        Locale("en"),
+        Locale("pt"),
+      ],
+      localizationsDelegates: const [
+        CountryLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
       initialRoute: '/',
       routes: {
         '/': (context) => const HomeScreen(),

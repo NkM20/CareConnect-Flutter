@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:country_code_picker/country_code_picker.dart';
 
 class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key});
@@ -57,11 +58,14 @@ class _RegisterForm extends StatefulWidget {
 
 class _RegisterFormState extends State<_RegisterForm> {
   final TextEditingController _dobController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
   String? _selectedRole;
+  String _selectedDialCode = '+351';
 
   @override
   void dispose() {
     _dobController.dispose();
+    _phoneController.dispose();
     super.dispose();
   }
 
@@ -119,6 +123,34 @@ class _RegisterFormState extends State<_RegisterForm> {
                 labelText: 'Your email',
                 border: OutlineInputBorder(),
               ),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                CountryCodePicker(
+                  onChanged: (country) {
+                    setState(() {
+                      _selectedDialCode = country.dialCode!;
+                    });
+                  },
+                  initialSelection: 'PT',
+                  favorite: const ['+351', 'PT'],
+                  showCountryOnly: false,
+                  showOnlyCountryWhenClosed: false,
+                  showFlag: true,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: TextField(
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      labelText: 'Phone Number',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             TextField(
@@ -187,7 +219,9 @@ class _RegisterFormState extends State<_RegisterForm> {
             const SizedBox(height: 16),
             ElevatedButton(
               onPressed: () {
-                // Handle sign-up logic
+                final fullNumber = '$_selectedDialCode ${_phoneController.text}';
+                print('Número completo: $fullNumber');
+                // Aqui podes continuar a lógica de registo
               },
               style: ElevatedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
