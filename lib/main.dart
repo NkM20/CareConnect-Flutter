@@ -20,6 +20,8 @@ import 'screens/family_screens/patient_profile_family.dart';
 import 'screens/family_screens/reports.dart';
 import 'screens/family_screens/manage_caregivers_family.dart';
 import 'screens/old_adults_screens/tasks.dart';
+import 'screens/old_adults_screens/check_in.dart';
+
 void main() {
   runApp(const MyApp());
 }
@@ -59,6 +61,7 @@ class MyApp extends StatelessWidget {
         '/reports': (context) => ReportsScreen(),
         '/manage_caregivers_family': (context) => const ManageCaregiversFamilyScreen(),
         '/tasks': (context) => const TasksScreen(),
+        '/check_in': (context) => const CheckInScreen(),
       },
     );
   }
