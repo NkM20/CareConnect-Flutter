@@ -40,9 +40,11 @@ class ManageCaregiversScreen extends StatelessWidget {
               child: Text(
                 'Dashboard',
                 style: TextStyle(
-                  color: ModalRoute.of(context)?.settings.name == '/old_adult_dashboard'
-                      ? Colors.blue
-                      : Colors.black,
+                  color:
+                      ModalRoute.of(context)?.settings.name ==
+                              '/old_adult_dashboard'
+                          ? Colors.blue
+                          : Colors.black,
                 ),
               ),
             ),
@@ -54,9 +56,11 @@ class ManageCaregiversScreen extends StatelessWidget {
               child: Text(
                 'Caregivers',
                 style: TextStyle(
-                  color: ModalRoute.of(context)?.settings.name == '/manage_caregivers'
-                      ? Colors.blue
-                      : Colors.black,
+                  color:
+                      ModalRoute.of(context)?.settings.name ==
+                              '/manage_caregivers'
+                          ? Colors.blue
+                          : Colors.black,
                 ),
               ),
             ),
@@ -77,9 +81,15 @@ class ManageCaregiversScreen extends StatelessWidget {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.logout, color: Colors.black), // Logout button
+            icon: const Icon(
+              Icons.logout,
+              color: Colors.black,
+            ), // Logout button
             onPressed: () {
-              Navigator.pushNamed(context, '/home_screen'); // Navigate to home_screen
+              Navigator.pushNamed(
+                context,
+                '/home_screen',
+              ); // Navigate to home_screen
             },
           ),
         ],

@@ -41,9 +41,11 @@ class OldAdultDashboard extends StatelessWidget {
               child: Text(
                 'Dashboard',
                 style: TextStyle(
-                  color: ModalRoute.of(context)?.settings.name == '/old_adult_dashboard'
-                      ? Colors.blue
-                      : Colors.black,
+                  color:
+                      ModalRoute.of(context)?.settings.name ==
+                              '/old_adult_dashboard'
+                          ? Colors.blue
+                          : Colors.black,
                 ),
               ),
             ),
@@ -55,9 +57,11 @@ class OldAdultDashboard extends StatelessWidget {
               child: Text(
                 'Caregivers',
                 style: TextStyle(
-                  color: ModalRoute.of(context)?.settings.name == '/caregiver_dashboard'
-                      ? Colors.blue
-                      : Colors.black,
+                  color:
+                      ModalRoute.of(context)?.settings.name ==
+                              '/caregiver_dashboard'
+                          ? Colors.blue
+                          : Colors.black,
                 ),
               ),
             ),
@@ -78,51 +82,55 @@ class OldAdultDashboard extends StatelessWidget {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.logout, color: Colors.black), // Logout button
+            icon: const Icon(
+              Icons.logout,
+              color: Colors.black,
+            ), // Logout button
             onPressed: () {
-              Navigator.pushNamed(context, '/home_screen'); // Navigate to home_screen
+              Navigator.pushNamed(
+                context,
+                '/home_screen',
+              ); // Navigate to home_screen
             },
           ),
         ],
       ),
       body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0), // Add left and right margins
+        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
               width: double.infinity,
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.all(12.0),
               decoration: BoxDecoration(
                 color: Colors.brown.shade300,
                 borderRadius: BorderRadius.circular(8.0),
               ),
               child: const Text(
                 'Good Morning, John!',
-                style: TextStyle(
-                  fontSize: 18,
-                  color: Colors.white,
-                ),
+                style: TextStyle(fontSize: 16, color: Colors.white),
               ),
             ),
             const SizedBox(height: 16),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  int crossAxisCount = constraints.maxWidth > 600 ? 3 : 2;
-                  double spacing = constraints.maxWidth > 600 ? 16.0 : 12.0;
+                  int crossAxisCount = constraints.maxWidth > 600 ? 4 : 3;
+                  double spacing = 8.0;
 
                   return GridView.count(
                     crossAxisCount: crossAxisCount,
                     crossAxisSpacing: spacing,
                     mainAxisSpacing: spacing,
+                    childAspectRatio: 1.3, // Adjust for smaller, wider buttons
                     children: [
                       _buildDashboardButton(
                         color: Colors.green.shade200,
                         icon: Icons.check_circle,
                         label: 'Check-In',
                         onPressed: () {
-                          // Handle Check-In action
+                          Navigator.pushNamed(context, '/checkin');
                         },
                       ),
                       _buildDashboardButton(
@@ -138,7 +146,7 @@ class OldAdultDashboard extends StatelessWidget {
                         icon: Icons.water_drop,
                         label: 'Hydration',
                         onPressed: () {
-                          // Handle Hydration action
+                          Navigator.pushNamed(context, '/hydration');
                         },
                       ),
                       _buildDashboardButton(
@@ -146,12 +154,15 @@ class OldAdultDashboard extends StatelessWidget {
                         icon: Icons.restaurant,
                         label: 'Nutrition',
                         onPressed: () {
-                          Navigator.pushNamed(context, '/nutrition'); // Navigate to Nutrition page
+                          Navigator.pushNamed(
+                            context,
+                            '/nutrition',
+                          ); // Navigate to Nutrition page
                         },
                       ),
                       _buildDashboardButton(
                         color: Colors.red.shade200,
-                        icon: Icons.format_list_bulleted, // Updated icon for Tasks
+                        icon: Icons.format_list_bulleted,
                         label: 'Tasks',
                         onPressed: () {
                           Navigator.pushNamed(context, '/tasks'); // Navigate to Tasks page
@@ -186,20 +197,19 @@ class OldAdultDashboard extends StatelessWidget {
       onPressed: onPressed,
       style: ElevatedButton.styleFrom(
         backgroundColor: color,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8.0),
-        ),
-        padding: const EdgeInsets.all(12.0), // Adjust padding for horizontal layout
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8.0)),
+        padding: const EdgeInsets.all(8.0), // Smaller padding
       ),
-      child: Row(
+      child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 20, color: Colors.black), // Icon on the left
-          const SizedBox(width: 8), // Spacing between icon and text
+          Icon(icon, size: 24, color: Colors.black), // Slightly larger icon
+          const SizedBox(height: 4),
           Text(
             label,
+            textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 14, // Adjust font size
+              fontSize: 12, // Smaller font size
               fontWeight: FontWeight.bold,
               color: Colors.black,
             ),
