@@ -157,7 +157,7 @@ class PatientListScreen extends StatelessWidget {
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
                     ),
-                    itemCount: 14, // Update to display 14 cards
+                    itemCount: 14,
                     itemBuilder: (context, index) {
                       final List<Map<String, dynamic>> persons = [
                         {'name': 'Manuel Matos', 'age': 97, 'image': 'assets/images/old-adult-image.png'},
