@@ -154,7 +154,7 @@ class OldAdultDashboard extends StatelessWidget {
                         icon: Icons.format_list_bulleted, // Updated icon for Tasks
                         label: 'Tasks',
                         onPressed: () {
-                          // Handle Emergency action
+                          Navigator.pushNamed(context, '/tasks'); // Navigate to Tasks page
                         },
                       ),
                       _buildDashboardButton(
