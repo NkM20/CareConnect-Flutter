@@ -138,7 +138,7 @@ class OldAdultDashboard extends StatelessWidget {
                         icon: Icons.water_drop,
                         label: 'Hydration',
                         onPressed: () {
-                          // Handle Hydration action
+                          Navigator.pushNamed(context, '/hydration');
                         },
                       ),
                       _buildDashboardButton(
