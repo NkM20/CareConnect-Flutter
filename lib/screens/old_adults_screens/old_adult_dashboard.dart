@@ -148,7 +148,7 @@ class OldAdultDashboard extends StatelessWidget {
                     ),
                     _buildDashboardButton(
                       color: Colors.blue.shade100,
-                      icon: Icons.water_drop,
+                      icon: Icons.local_drink,
                       label: 'Hydration',
                       iconColor: Colors.blue,
                       textColor: Colors.blue,
@@ -164,7 +164,7 @@ class OldAdultDashboard extends StatelessWidget {
                     ),
                     _buildDashboardButton(
                       color: Colors.red.shade200,
-                      icon: Icons.task,
+                      icon: Icons.checklist,
                       label: 'Tasks',
                       iconColor: Colors.red,
                       textColor: Colors.red,
