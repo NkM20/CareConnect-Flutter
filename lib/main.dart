@@ -9,6 +9,10 @@ import 'screens/caregivers_screens/manage_patients.dart';
 import 'screens/shared_screens/profile_screen.dart';
 import 'screens/old_adults_screens/manage_caregivers.dart'; 
 import 'screens/old_adults_screens/medication_screen.dart';
+import 'screens/caregivers_screens/patient_profile_caregiver.dart';
+import 'screens/family_screens/family_dashboard.dart';
+import 'screens/old_adults_screens/nutrition.dart'; // Import the NutritionScreen
+
 void main() {
   runApp(const MyApp());
 }
@@ -30,12 +34,15 @@ class MyApp extends StatelessWidget {
         '/register': (context) => const RegisterScreen(),
         '/old_adult_dashboard': (context) => const OldAdultDashboard(),
         '/caregiver_dashboard': (context) => const CaregiverDashboard(),
+        '/nutrition': (context) => const NutritionScreen(), // Add this route
+        '/family_dashboard': (context) => const FamilyDashboard(),
         '/about_us': (context) => const AboutUsScreen(),
         '/patients': (context) => const PatientListScreen(),
         '/profile': (context) => const ProfileScreen(),
         '/manage_caregivers': (context) => const ManageCaregiversScreen(),
         '/medication_screen': (context) => const MedicationScreen(),
-        '/home_screen': (context) => const HomeScreen(), // Add this route
+        '/home_screen': (context) => const HomeScreen(),
+        '/patient_profile': (context) => const PatientProfileCaregiver(),
       },
     );
   }

@@ -146,7 +146,7 @@ class OldAdultDashboard extends StatelessWidget {
                         icon: Icons.restaurant,
                         label: 'Nutrition',
                         onPressed: () {
-                          // Handle Nutrition action
+                          Navigator.pushNamed(context, '/nutrition'); // Navigate to Nutrition page
                         },
                       ),
                       _buildDashboardButton(

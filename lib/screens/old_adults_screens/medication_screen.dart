@@ -38,13 +38,9 @@ class MedicationScreen extends StatelessWidget {
               onPressed: () {
                 Navigator.pushNamed(context, '/old_adult_dashboard');
               },
-              child: Text(
+              child: const Text(
                 'Dashboard',
-                style: TextStyle(
-                  color: ModalRoute.of(context)?.settings.name == '/old_adult_dashboard'
-                      ? Colors.blue
-                      : Colors.black,
-                ),
+                style: TextStyle(color: Colors.blue),
               ),
             ),
             const SizedBox(width: 16),
@@ -52,13 +48,9 @@ class MedicationScreen extends StatelessWidget {
               onPressed: () {
                 Navigator.pushNamed(context, '/manage_caregivers');
               },
-              child: Text(
+              child: const Text(
                 'Caregivers',
-                style: TextStyle(
-                  color: ModalRoute.of(context)?.settings.name == '/manage_caregivers'
-                      ? Colors.blue
-                      : Colors.black,
-                ),
+                style: TextStyle(color: Colors.black),
               ),
             ),
             const Spacer(),
@@ -67,44 +59,58 @@ class MedicationScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications, color: Colors.red),
-            onPressed: () {
-              // Handle notifications
-            },
+            onPressed: () {},
           ),
           IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
             onPressed: () {
-              Navigator.pushNamed(context, '/profile'); // Navigate to profile
+              Navigator.pushNamed(context, '/profile');
             },
           ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              "Today's Medication",
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: GridView.count(
-                crossAxisCount: 3,
-                crossAxisSpacing: 16,
-                mainAxisSpacing: 16,
-                children: [
-                  _buildMedicationCard('Amlodipine', '10 mg', '8:00 am', true),
-                  _buildMedicationCard('Lisinopril', '10 mg', '10:00 am', false),
-                  _buildMedicationCard('Omeprazole', '20 mg', '12:00 am', false),
-                  _buildMedicationCard('Metformin', '500 mg', '5:00 pm', false),
-                  _buildMedicationCard('Amlodipine', '10 mg', '8:00 pm', false),
-                  _buildMedicationCard('Amlodipine', '10 mg', '8:00 pm', false),
-                ],
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const Text(
+                "Today's Medication",
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
               ),
-            ),
-          ],
+              const SizedBox(height: 32),
+              Expanded(
+                child: GridView.builder(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    crossAxisSpacing: 16,
+                    mainAxisSpacing: 16,
+                    childAspectRatio: 2.5,
+                  ),
+                  itemCount: 6,
+                  itemBuilder: (context, index) {
+                    final medications = [
+                      {'name': 'Amlodipine', 'dosage': '10 mg', 'time': '8:00 am', 'taken': true},
+                      {'name': 'Lisinopril', 'dosage': '10 mg', 'time': '10:00 am', 'taken': false},
+                      {'name': 'Omeprazole', 'dosage': '20 mg', 'time': '12:00 pm', 'taken': false},
+                      {'name': 'Metformin', 'dosage': '500 mg', 'time': '5:00 pm', 'taken': false},
+                      {'name': 'Amlodipine', 'dosage': '10 mg', 'time': '8:00 pm', 'taken': false},
+                      {'name': 'Amlodipine', 'dosage': '10 mg', 'time': '8:00 pm', 'taken': false},
+                    ];
+                    final medication = medications[index];
+                    return _buildMedicationCard(
+                      medication['name'] as String,
+                      medication['dosage'] as String,
+                      medication['time'] as String,
+                      medication['taken'] as bool,
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -112,55 +118,50 @@ class MedicationScreen extends StatelessWidget {
 
   Widget _buildMedicationCard(String name, String dosage, String time, bool taken) {
     return Card(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Colors.grey.shade300),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(8.0),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               name,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 8),
             Text(
               dosage,
-              style: const TextStyle(fontSize: 14, color: Colors.grey),
+              style: const TextStyle(fontSize: 16, color: Colors.grey),
             ),
-            const SizedBox(height: 4),
-            Text(
-              time,
-              style: const TextStyle(fontSize: 14, color: Colors.grey),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  time,
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                taken
+                    ? const Icon(Icons.check_circle, color: Color(0xFF2F8369), size: 24)
+                    : ElevatedButton(
+                        onPressed: () {},
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2F8369),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        ),
+                        child: const Text(
+                          'Confirm',
+                          style: TextStyle(fontSize: 16, color: Colors.white),
+                        ),
+                      ),
+              ],
             ),
-            const Spacer(),
-            taken
-                ? Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: const [
-                      Icon(Icons.check_circle, color: Color(0xFF2F8369), size: 16),
-                      SizedBox(width: 4),
-                      Text(
-                        'Taken',
-                        style: TextStyle(fontSize: 14, color: Color(0xFF2F8369)),
-                      ),
-                    ],
-                  )
-                : Align(
-                    alignment: Alignment.bottomRight,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        // Handle confirm action
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2F8369),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      ),
-                      child: const Text(
-                        'Confirm',
-                        style: TextStyle(fontSize: 14, color: Colors.white),
-                      ),
-                    ),
-                  ),
           ],
         ),
       ),

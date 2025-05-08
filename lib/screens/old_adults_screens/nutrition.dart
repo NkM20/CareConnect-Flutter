@@ -1,0 +1,174 @@
+import 'package:flutter/material.dart';
+
+class NutritionScreen extends StatelessWidget {
+  const NutritionScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        automaticallyImplyLeading: false,
+        backgroundColor: const Color(0xFFD9D9D9),
+        title: Row(
+          children: [
+            RichText(
+              text: const TextSpan(
+                children: [
+                  TextSpan(
+                    text: 'Care',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.green,
+                    ),
+                  ),
+                  TextSpan(
+                    text: 'Connect',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blue,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/old_adult_dashboard');
+              },
+              child: const Text(
+                'Dashboard',
+                style: TextStyle(color: Colors.blue),
+              ),
+            ),
+            const SizedBox(width: 16),
+            TextButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/manage_caregivers');
+              },
+              child: const Text(
+                'Caregivers',
+                style: TextStyle(color: Colors.black),
+              ),
+            ),
+            const Spacer(),
+          ],
+        ),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications, color: Colors.black),
+            onPressed: () {},
+          ),
+          IconButton(
+            icon: const Icon(Icons.account_circle, color: Colors.black),
+            onPressed: () {
+              Navigator.pushNamed(context, '/profile');
+            },
+          ),
+        ],
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              const Text(
+                "Today's Meals",
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 32),
+              _buildMealCard(
+                context,
+                icon: Icons.bakery_dining,
+                title: 'Breakfast',
+                time: 'until 10:00 am',
+                isConfirmed: true,
+              ),
+              const SizedBox(height: 16),
+              _buildMealCard(
+                context,
+                icon: Icons.lunch_dining,
+                title: 'Lunch',
+                time: 'until 14:00 pm',
+                isConfirmed: false,
+              ),
+              const SizedBox(height: 16),
+              _buildMealCard(
+                context,
+                icon: Icons.dinner_dining,
+                title: 'Dinner',
+                time: 'until 08:00 pm',
+                isConfirmed: false,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMealCard(BuildContext context,
+      {required IconData icon,
+      required String title,
+      required String time,
+      required bool isConfirmed}) {
+    return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: Colors.green.shade200),
+      ),
+      child: Container(
+        width: MediaQuery.of(context).size.width * 0.9,
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.green.shade100,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, size: 48, color: Colors.green.shade700),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    time,
+                    style: const TextStyle(fontSize: 18, color: Colors.grey),
+                  ),
+                ],
+              ),
+            ),
+            isConfirmed
+                ? const Icon(Icons.check_circle, color: Colors.green, size: 32)
+                : ElevatedButton(
+                    onPressed: () {},
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: const Text(
+                      'Confirm',
+                      style: TextStyle(fontSize: 18),
+                    ),
+                  ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -39,11 +39,13 @@ class PatientListScreen extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 TextButton(
-                  onPressed: () {},
+                  onPressed: () {
+                    Navigator.pushNamed(context, '/caregiver_dashboard'); // Corrected navigation to caregiver_dashboard
+                  },
                   child: Text(
                     'Dashboard',
                     style: TextStyle(
-                      color: ModalRoute.of(context)?.settings.name == '/dashboard'
+                      color: ModalRoute.of(context)?.settings.name == '/caregiver_dashboard'
                           ? Colors.blue
                           : Colors.black,
                     ),
@@ -125,11 +127,68 @@ class PatientListScreen extends StatelessWidget {
                     SizedBox(
                       width: isSmallScreen ? constraints.maxWidth * 0.9 : null,
                       child: ElevatedButton.icon(
-                        onPressed: () {},
+                        onPressed: () {
+                          showDialog(
+                            context: context,
+                            builder: (BuildContext context) {
+                              return AlertDialog(
+                                title: const Text('Add Patient'),
+                                content: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Text(
+                                      'Email of older adult',
+                                      style: TextStyle(fontSize: 16),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    TextField(
+                                      decoration: InputDecoration(
+                                        hintText: 'Enter email',
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(8.0),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () {
+                                      Navigator.of(context).pop(); // Close the dialog
+                                    },
+                                    child: const Text(
+                                      'Cancel',
+                                      style: TextStyle(color: Colors.white), // Ensure white text
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      backgroundColor: Colors.grey[600],
+                                    ),
+                                  ),
+                                  ElevatedButton(
+                                    onPressed: () {
+                                      Navigator.of(context).pop(); // Close the dialog
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('Patient added!'),
+                                          duration: Duration(seconds: 2),
+                                        ),
+                                      );
+                                    },
+                                    style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                                    child: const Text(
+                                      'Link Patient',
+                                      style: TextStyle(color: Colors.white), // Ensure white text
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          );
+                        },
                         icon: const Icon(Icons.add, color: Colors.white),
                         label: const Text(
                           'Add patient',
-                          style: TextStyle(color: Colors.white),
+                          style: TextStyle(color: Colors.white), // Ensure white text
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.green,
@@ -157,7 +216,7 @@ class PatientListScreen extends StatelessWidget {
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
                     ),
-                    itemCount: 14,
+                    itemCount: 14, // Update to display 14 cards
                     itemBuilder: (context, index) {
                       final List<Map<String, dynamic>> persons = [
                         {'name': 'Manuel Matos', 'age': 97, 'image': 'assets/images/old-adult-image.png'},
@@ -250,7 +309,13 @@ class PatientListScreen extends StatelessWidget {
                                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                                     children: [
                                       ElevatedButton(
-                                        onPressed: () {},
+                                        onPressed: () {
+                                          Navigator.pushNamed(
+                                            context,
+                                            '/patient_profile',
+                                            arguments: person, // Pass the patient data to the profile page
+                                          );
+                                        },
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: Colors.blue,
                                           minimumSize: const Size(140, 30),
@@ -260,11 +325,69 @@ class PatientListScreen extends StatelessWidget {
                                         ),
                                         child: const Text(
                                           'View',
-                                          style: TextStyle(color: Colors.white),
+                                          style: TextStyle(color: Colors.white), // Ensure white text
                                         ),
                                       ),
                                       OutlinedButton(
-                                        onPressed: () {},
+                                        onPressed: () {
+                                          showDialog(
+                                            context: context,
+                                            builder: (BuildContext context) {
+                                              return AlertDialog(
+                                                title: const Text('Remove Patient'),
+                                                content: Column(
+                                                  mainAxisSize: MainAxisSize.min,
+                                                  children: [
+                                                    const Icon(Icons.warning, color: Colors.orange, size: 48),
+                                                    const SizedBox(height: 16),
+                                                    const Text(
+                                                      'Are you sure you want to remove this patient from your care list?',
+                                                      textAlign: TextAlign.center,
+                                                      style: TextStyle(fontSize: 16),
+                                                    ),
+                                                    const SizedBox(height: 8),
+                                                    const Text(
+                                                      'You will no longer have access to this patient’s information.',
+                                                      textAlign: TextAlign.center,
+                                                      style: TextStyle(fontSize: 14, color: Colors.grey),
+                                                    ),
+                                                  ],
+                                                ),
+                                                actions: [
+                                                  TextButton(
+                                                    onPressed: () {
+                                                      Navigator.of(context).pop(); // Close the dialog
+                                                    },
+                                                    style: TextButton.styleFrom(
+                                                      foregroundColor: Colors.black,
+                                                      backgroundColor: Colors.grey[300],
+                                                    ),
+                                                    child: const Text('Cancel'),
+                                                  ),
+                                                  ElevatedButton(
+                                                    onPressed: () {
+                                                      // Handle patient removal logic here
+                                                      Navigator.of(context).pop(); // Close the dialog
+                                                      ScaffoldMessenger.of(context).showSnackBar(
+                                                        const SnackBar(
+                                                          content: Text('Patient removed!'),
+                                                          duration: Duration(seconds: 2),
+                                                        ),
+                                                      );
+                                                    },
+                                                    style: ElevatedButton.styleFrom(
+                                                      backgroundColor: Colors.red,
+                                                    ),
+                                                    child: const Text(
+                                                      'Remove',
+                                                      style: TextStyle(color: Colors.white), // Ensure white text
+                                                    ),
+                                                  ),
+                                                ],
+                                              );
+                                            },
+                                          );
+                                        },
                                         style: OutlinedButton.styleFrom(
                                           foregroundColor: Colors.red,
                                           side: const BorderSide(color: Colors.red),

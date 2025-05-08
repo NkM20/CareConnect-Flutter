@@ -120,7 +120,7 @@ class _LoginForm extends StatelessWidget {
                   icon: Icons.family_restroom,
                   label: 'Family Member',
                   onPressed: () {
-                    Navigator.pushNamed(context, '/family_member_dashboard'); // Simulate Family Member login
+                    Navigator.pushNamed(context, '/family_dashboard'); // Navigate to Family Dashboard
                   },
                 ),
                 _buildRoleButton(
