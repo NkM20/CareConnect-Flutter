@@ -156,12 +156,12 @@ class PatientListScreen extends StatelessWidget {
                                     onPressed: () {
                                       Navigator.of(context).pop(); // Close the dialog
                                     },
+                                    style: TextButton.styleFrom(
+                                      backgroundColor: Colors.grey[600],
+                                    ),
                                     child: const Text(
                                       'Cancel',
                                       style: TextStyle(color: Colors.white), // Ensure white text
-                                    ),
-                                    style: TextButton.styleFrom(
-                                      backgroundColor: Colors.grey[600],
                                     ),
                                   ),
                                   ElevatedButton(

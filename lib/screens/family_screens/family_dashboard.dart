@@ -41,9 +41,27 @@ class FamilyDashboard extends StatelessWidget {
               child: Text(
                 'Dashboard',
                 style: TextStyle(
-                  color: ModalRoute.of(context)?.settings.name == '/family_dashboard'
-                      ? Colors.blue
-                      : Colors.black,
+                  color:
+                      ModalRoute.of(context)?.settings.name ==
+                              '/family_dashboard'
+                          ? Colors.blue
+                          : Colors.black,
+                ),
+              ),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: () {
+                Navigator.pushNamed(context, '/patient_profile_family');
+              },
+              child: Text(
+                'Patient Profile',
+                style: TextStyle(
+                  color:
+                      ModalRoute.of(context)?.settings.name ==
+                              '/patient_profile'
+                          ? Colors.blue
+                          : Colors.black,
                 ),
               ),
             ),
@@ -84,14 +102,19 @@ class FamilyDashboard extends StatelessWidget {
                   children: [
                     const Text(
                       'Good Morning, Maria!',
-                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     Text(
                       'Tuesday, April 23',
                       style: TextStyle(fontSize: 16, color: Colors.grey[600]),
                     ),
-                    const SizedBox(height: 30), // Added a larger gap below the date
+                    const SizedBox(
+                      height: 30,
+                    ), // Added a larger gap below the date
                   ],
                 ),
                 Row(
@@ -103,40 +126,62 @@ class FamilyDashboard extends StatelessWidget {
                           builder: (BuildContext context) {
                             DateTime? selectedDate;
                             TimeOfDay? selectedTime;
-                            final TextEditingController dateController = TextEditingController();
-                            final TextEditingController timeController = TextEditingController();
+                            final TextEditingController dateController =
+                                TextEditingController();
+                            final TextEditingController timeController =
+                                TextEditingController();
 
                             return AlertDialog(
                               title: const Text('Add Task'),
                               content: SingleChildScrollView(
                                 child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start, // Align content to the left
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment
+                                          .start, // Align content to the left
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     const Text(
                                       'Patient*',
-                                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                     const SizedBox(height: 8),
                                     DropdownButtonFormField<String>(
-                                      hint: const Text('Select Patient Name'), // Add placeholder
-                                      items: ['Manuel Matos', 'José Pedro', 'Ana Costa']
-                                          .map((String patient) => DropdownMenuItem<String>(
-                                                value: patient,
-                                                child: Text(patient),
-                                              ))
-                                          .toList(),
+                                      hint: const Text(
+                                        'Select Patient Name',
+                                      ), // Add placeholder
+                                      items:
+                                          [
+                                                'Manuel Matos',
+                                                'José Pedro',
+                                                'Ana Costa',
+                                              ]
+                                              .map(
+                                                (String patient) =>
+                                                    DropdownMenuItem<String>(
+                                                      value: patient,
+                                                      child: Text(patient),
+                                                    ),
+                                              )
+                                              .toList(),
                                       onChanged: (String? value) {},
                                       decoration: InputDecoration(
                                         border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8.0),
+                                          borderRadius: BorderRadius.circular(
+                                            8.0,
+                                          ),
                                         ),
                                       ),
                                     ),
                                     const SizedBox(height: 16),
                                     const Text(
                                       'Task Name*',
-                                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                     const SizedBox(height: 8),
                                     const TextField(
@@ -149,7 +194,10 @@ class FamilyDashboard extends StatelessWidget {
                                     const SizedBox(height: 16),
                                     const Text(
                                       'Description',
-                                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                     const SizedBox(height: 8),
                                     const TextField(
@@ -166,27 +214,39 @@ class FamilyDashboard extends StatelessWidget {
                                       children: [
                                         Expanded(
                                           child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
                                             children: [
                                               const Text(
                                                 'Date*',
-                                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                                style: TextStyle(
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
                                               ),
                                               const SizedBox(height: 8),
                                               TextField(
                                                 controller: dateController,
                                                 readOnly: true,
-                                                decoration: const InputDecoration(
-                                                  hintText: 'Select Date',
-                                                  border: OutlineInputBorder(),
-                                                ),
+                                                decoration:
+                                                    const InputDecoration(
+                                                      hintText: 'Select Date',
+                                                      border:
+                                                          OutlineInputBorder(),
+                                                    ),
                                                 onTap: () async {
-                                                  final DateTime? pickedDate = await showDatePicker(
-                                                    context: context,
-                                                    initialDate: DateTime.now(),
-                                                    firstDate: DateTime(2000),
-                                                    lastDate: DateTime(2100),
-                                                  );
+                                                  final DateTime? pickedDate =
+                                                      await showDatePicker(
+                                                        context: context,
+                                                        initialDate:
+                                                            DateTime.now(),
+                                                        firstDate: DateTime(
+                                                          2000,
+                                                        ),
+                                                        lastDate: DateTime(
+                                                          2100,
+                                                        ),
+                                                      );
                                                   if (pickedDate != null) {
                                                     selectedDate = pickedDate;
                                                     dateController.text =
@@ -200,26 +260,36 @@ class FamilyDashboard extends StatelessWidget {
                                         const SizedBox(width: 8),
                                         Expanded(
                                           child: Column(
-                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
                                             children: [
                                               const Text(
                                                 'Hour*',
-                                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                                style: TextStyle(
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
                                               ),
                                               const SizedBox(height: 8),
                                               TextField(
                                                 controller: timeController,
                                                 readOnly: true,
-                                                decoration: const InputDecoration(
-                                                  hintText: 'Select Hour',
-                                                  suffixIcon: Icon(Icons.access_time),
-                                                  border: OutlineInputBorder(),
-                                                ),
+                                                decoration:
+                                                    const InputDecoration(
+                                                      hintText: 'Select Hour',
+                                                      suffixIcon: Icon(
+                                                        Icons.access_time,
+                                                      ),
+                                                      border:
+                                                          OutlineInputBorder(),
+                                                    ),
                                                 onTap: () async {
-                                                  final TimeOfDay? pickedTime = await showTimePicker(
-                                                    context: context,
-                                                    initialTime: TimeOfDay.now(),
-                                                  );
+                                                  final TimeOfDay? pickedTime =
+                                                      await showTimePicker(
+                                                        context: context,
+                                                        initialTime:
+                                                            TimeOfDay.now(),
+                                                      );
                                                   if (pickedTime != null) {
                                                     selectedTime = pickedTime;
                                                     timeController.text =
@@ -238,19 +308,23 @@ class FamilyDashboard extends StatelessWidget {
                               actions: [
                                 TextButton(
                                   onPressed: () {
-                                    Navigator.of(context).pop(); // Close the dialog
+                                    Navigator.of(
+                                      context,
+                                    ).pop(); // Close the dialog
                                   },
+                                  style: TextButton.styleFrom(
+                                    backgroundColor: Colors.grey[600],
+                                  ),
                                   child: const Text(
                                     'Cancel',
                                     style: TextStyle(color: Colors.white),
                                   ),
-                                  style: TextButton.styleFrom(
-                                    backgroundColor: Colors.grey[600],
-                                  ),
                                 ),
                                 ElevatedButton(
                                   onPressed: () {
-                                    Navigator.of(context).pop(); // Close the dialog
+                                    Navigator.of(
+                                      context,
+                                    ).pop(); // Close the dialog
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
                                         content: Text('Task added!'),
@@ -258,7 +332,9 @@ class FamilyDashboard extends StatelessWidget {
                                       ),
                                     );
                                   },
-                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.green,
+                                  ),
                                   child: const Text(
                                     'Add Task',
                                     style: TextStyle(color: Colors.white),
@@ -276,7 +352,10 @@ class FamilyDashboard extends StatelessWidget {
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -299,7 +378,9 @@ class FamilyDashboard extends StatelessWidget {
                                     decoration: InputDecoration(
                                       hintText: 'Enter email',
                                       border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(8.0),
+                                        borderRadius: BorderRadius.circular(
+                                          8.0,
+                                        ),
                                       ),
                                     ),
                                   ),
@@ -308,19 +389,25 @@ class FamilyDashboard extends StatelessWidget {
                               actions: [
                                 TextButton(
                                   onPressed: () {
-                                    Navigator.of(context).pop(); // Close the dialog
+                                    Navigator.of(
+                                      context,
+                                    ).pop(); // Close the dialog
                                   },
-                                  child: const Text(
-                                    'Cancel',
-                                    style: TextStyle(color: Colors.white), // Ensure white text
-                                  ),
                                   style: TextButton.styleFrom(
                                     backgroundColor: Colors.grey[600],
+                                  ),
+                                  child: const Text(
+                                    'Cancel',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                    ), // Ensure white text
                                   ),
                                 ),
                                 ElevatedButton(
                                   onPressed: () {
-                                    Navigator.of(context).pop(); // Close the dialog
+                                    Navigator.of(
+                                      context,
+                                    ).pop(); // Close the dialog
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
                                         content: Text('Patient added!'),
@@ -328,10 +415,14 @@ class FamilyDashboard extends StatelessWidget {
                                       ),
                                     );
                                   },
-                                  style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.green,
+                                  ),
                                   child: const Text(
                                     'Link Patient',
-                                    style: TextStyle(color: Colors.white), // Ensure white text
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                    ), // Ensure white text
                                   ),
                                 ),
                               ],
@@ -342,11 +433,16 @@ class FamilyDashboard extends StatelessWidget {
                       icon: const Icon(Icons.add, color: Colors.white),
                       label: const Text(
                         'Add Family Member',
-                        style: TextStyle(color: Colors.white), // Ensure white text
+                        style: TextStyle(
+                          color: Colors.white,
+                        ), // Ensure white text
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.blue,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
                       ),
                     ),
                   ],
@@ -364,7 +460,10 @@ class FamilyDashboard extends StatelessWidget {
                     children: [
                       const Text(
                         'Family Members:',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       SizedBox(
@@ -372,8 +471,16 @@ class FamilyDashboard extends StatelessWidget {
                         child: ListView(
                           scrollDirection: Axis.horizontal,
                           children: [
-                            _buildPatientCard('Manuel Matos', 79, 'assets/images/old-adult-image.png'),
-                            _buildPatientCard('José Pedro', 79, 'assets/images/default-profile-picture.png'),
+                            _buildPatientCard(
+                              'Manuel Matos',
+                              79,
+                              'assets/images/old-adult-image.png',
+                            ),
+                            _buildPatientCard(
+                              'José Pedro',
+                              79,
+                              'assets/images/default-profile-picture.png',
+                            ),
                           ],
                         ),
                       ),
@@ -388,11 +495,18 @@ class FamilyDashboard extends StatelessWidget {
                     children: [
                       const Text(
                         'Recent Alerts',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: 8),
-                      const Text('● José Pedro missed his 09:00 AM medication.'),
-                      const Text('● Manuel Matos missed his 01:00 AM medication.'),
+                      const Text(
+                        '● José Pedro missed his 09:00 AM medication.',
+                      ),
+                      const Text(
+                        '● Manuel Matos missed his 01:00 AM medication.',
+                      ),
                     ],
                   ),
                 ),
@@ -411,7 +525,10 @@ class FamilyDashboard extends StatelessWidget {
                     children: [
                       const Text(
                         "Today's Tasks",
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Table(
@@ -426,10 +543,34 @@ class FamilyDashboard extends StatelessWidget {
                         ),
                         children: [
                           _buildTableHeader(),
-                          _buildTableRow('Check-in', 'Manuel Matos', '09:00 AM', 'Failed', Colors.red),
-                          _buildTableRow('Medication', 'José Pedro', '09:30 AM', 'Completed', Colors.green),
-                          _buildTableRow('Hydration', 'José Pedro', '11:00 AM', 'Pending', Colors.orange),
-                          _buildTableRow('Hydration', 'Manuel Matos', '11:20 AM', 'Pending', Colors.orange),
+                          _buildTableRow(
+                            'Check-in',
+                            'Manuel Matos',
+                            '09:00 AM',
+                            'Failed',
+                            Colors.red,
+                          ),
+                          _buildTableRow(
+                            'Medication',
+                            'José Pedro',
+                            '09:30 AM',
+                            'Completed',
+                            Colors.green,
+                          ),
+                          _buildTableRow(
+                            'Hydration',
+                            'José Pedro',
+                            '11:00 AM',
+                            'Pending',
+                            Colors.orange,
+                          ),
+                          _buildTableRow(
+                            'Hydration',
+                            'Manuel Matos',
+                            '11:20 AM',
+                            'Pending',
+                            Colors.orange,
+                          ),
                         ],
                       ),
                     ],
@@ -443,7 +584,10 @@ class FamilyDashboard extends StatelessWidget {
                     children: [
                       const Text(
                         'Summary',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Row(
@@ -511,7 +655,9 @@ class FamilyDashboard extends StatelessWidget {
             Expanded(
               flex: 60,
               child: ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(12),
+                ),
                 child: Image.asset(
                   imagePath,
                   width: double.infinity,
@@ -526,7 +672,10 @@ class FamilyDashboard extends StatelessWidget {
                 children: [
                   Text(
                     name,
-                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 4),
@@ -554,7 +703,10 @@ class FamilyDashboard extends StatelessWidget {
         ),
         Padding(
           padding: EdgeInsets.all(8.0),
-          child: Text('Family Member', style: TextStyle(fontWeight: FontWeight.bold)),
+          child: Text(
+            'Family Member',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
         ),
         Padding(
           padding: EdgeInsets.all(8.0),
@@ -568,21 +720,18 @@ class FamilyDashboard extends StatelessWidget {
     );
   }
 
-  TableRow _buildTableRow(String task, String patient, String time, String status, Color statusColor) {
+  TableRow _buildTableRow(
+    String task,
+    String patient,
+    String time,
+    String status,
+    Color statusColor,
+  ) {
     return TableRow(
       children: [
-        Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Text(task),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Text(patient),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Text(time),
-        ),
+        Padding(padding: const EdgeInsets.all(8.0), child: Text(task)),
+        Padding(padding: const EdgeInsets.all(8.0), child: Text(patient)),
+        Padding(padding: const EdgeInsets.all(8.0), child: Text(time)),
         Padding(
           padding: const EdgeInsets.all(8.0),
           child: Container(
