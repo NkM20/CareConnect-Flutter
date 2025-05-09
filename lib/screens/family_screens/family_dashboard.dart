@@ -62,7 +62,7 @@ class FamilyDashboard extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
             onPressed: () {
-              // Handle profile
+              Navigator.pushNamed(context, '/profile'); // Navigate to profile_page
             },
           ),
           IconButton(

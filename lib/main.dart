@@ -72,6 +72,7 @@ class MyApp extends StatelessWidget {
         '/admin_dashboard': (context) => const AdminDashboardScreen(),
         '/users_list': (context) => const UsersListScreen(), // Register the Users List route
         '/landing_page': (context) => LandingPageScreen(), // Add this route
+        '/caregiver_dashboard': (context) => const CaregiverDashboard(), // Add this route
       },
     );
   }
