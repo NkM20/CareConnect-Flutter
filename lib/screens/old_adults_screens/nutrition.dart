@@ -1,7 +1,18 @@
 import 'package:flutter/material.dart';
 
-class NutritionScreen extends StatelessWidget {
+class NutritionScreen extends StatefulWidget {
   const NutritionScreen({super.key});
+
+  @override
+  State<NutritionScreen> createState() => _NutritionScreenState();
+}
+
+class _NutritionScreenState extends State<NutritionScreen> {
+  final Map<String, bool> _mealConfirmed = {
+    'Breakfast': false,
+    'Lunch': false,
+    'Dinner': false,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -143,7 +154,6 @@ class NutritionScreen extends StatelessWidget {
                 icon: Icons.bakery_dining,
                 title: 'Breakfast',
                 time: 'until 10:00 am',
-                isConfirmed: true,
               ),
               const SizedBox(height: 16),
               _buildMealCard(
@@ -151,7 +161,6 @@ class NutritionScreen extends StatelessWidget {
                 icon: Icons.lunch_dining,
                 title: 'Lunch',
                 time: 'until 14:00 pm',
-                isConfirmed: false,
               ),
               const SizedBox(height: 16),
               _buildMealCard(
@@ -159,7 +168,6 @@ class NutritionScreen extends StatelessWidget {
                 icon: Icons.dinner_dining,
                 title: 'Dinner',
                 time: 'until 08:00 pm',
-                isConfirmed: false,
               ),
             ],
           ),
@@ -169,10 +177,9 @@ class NutritionScreen extends StatelessWidget {
   }
 
   Widget _buildMealCard(BuildContext context,
-      {required IconData icon,
-      required String title,
-      required String time,
-      required bool isConfirmed}) {
+      {required IconData icon, required String title, required String time}) {
+    final isConfirmed = _mealConfirmed[title] ?? false;
+
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
@@ -208,21 +215,29 @@ class NutritionScreen extends StatelessWidget {
                 ],
               ),
             ),
-            isConfirmed
-                ? const Icon(Icons.check_circle, color: Colors.green, size: 32)
-                : ElevatedButton(
-                    onPressed: () {},
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+            SizedBox(
+              height: 50,
+              child: isConfirmed
+                  ? const Icon(Icons.check_circle, color: Colors.green, size: 32)
+                  : ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          _mealConfirmed[title] = true;
+                        });
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      ),
+                      child: const Text(
+                        'Confirm',
+                        style: TextStyle(fontSize: 18, color: Colors.white),
                       ),
                     ),
-                    child: const Text(
-                      'Confirm',
-                      style: TextStyle(fontSize: 18),
-                    ),
-                  ),
+            ),
           ],
         ),
       ),

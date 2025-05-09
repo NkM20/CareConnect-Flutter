@@ -199,14 +199,14 @@ class _MedicationScreenState extends State<MedicationScreen> {
           children: [
             Text(
               name,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold), // Increased font size
             ),
             const SizedBox(height: 8),
             Text(
               dosage,
-              style: const TextStyle(fontSize: 16, color: Colors.grey),
+              style: const TextStyle(fontSize: 18, color: Colors.grey), // Increased font size
             ),
-            const SizedBox(height: 16),
+            const Spacer(), // Pushes the time and button to the bottom
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -214,26 +214,29 @@ class _MedicationScreenState extends State<MedicationScreen> {
                   time,
                   style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
-                taken
-                    ? const Icon(Icons.check_circle, color: Color(0xFF2F8369), size: 24)
-                    : ElevatedButton(
-                        onPressed: () {
-                          setState(() {
-                            _medications[index]['taken'] = true;
-                          });
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2F8369),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8),
+                SizedBox(
+                  height: 40, // Maintain consistent height for the button/icon area
+                  child: taken
+                      ? const Icon(Icons.check_circle, color: Color(0xFF2F8369), size: 24)
+                      : ElevatedButton(
+                          onPressed: () {
+                            setState(() {
+                              _medications[index]['taken'] = true;
+                            });
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF2F8369),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          child: const Text(
+                            'Confirm',
+                            style: TextStyle(fontSize: 16, color: Colors.white),
+                          ),
                         ),
-                        child: const Text(
-                          'Confirm',
-                          style: TextStyle(fontSize: 16, color: Colors.white),
-                        ),
-                      ),
+                ),
               ],
             ),
           ],
