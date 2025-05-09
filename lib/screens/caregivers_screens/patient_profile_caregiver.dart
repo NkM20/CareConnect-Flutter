@@ -324,8 +324,13 @@ class PatientProfileCaregiver extends StatelessWidget {
                                           ),
                                           ElevatedButton(
                                             onPressed: validateAndSubmit,
-                                            style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-                                            child: const Text('Add Medication', style: TextStyle(color: Colors.white)),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.white, // Changed to white
+                                            ),
+                                            child: const Text(
+                                              'Add Medication',
+                                              style: TextStyle(color: Color.fromARGB(255, 255, 255, 255)), // Black text for contrast
+                                            ),
                                           ),
                                         ],
                                       );
@@ -335,7 +340,10 @@ class PatientProfileCaregiver extends StatelessWidget {
                               );
                             },
                             icon: const Icon(Icons.add, color: Colors.white),
-                            label: const Text('Add Medication'),
+                            label: const Text(
+                              'Add Medication',
+                              style: TextStyle(color: Color.fromARGB(255, 255, 255, 255)), // Changed text color to black
+                            ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.blue,
                               minimumSize: const Size(double.infinity, 40),
@@ -469,7 +477,10 @@ class PatientProfileCaregiver extends StatelessWidget {
                               );
                             },
                             icon: const Icon(Icons.add, color: Colors.white),
-                            label: const Text('Add Task'),
+                            label: const Text(
+                              'Add Task',
+                              style: TextStyle(color: Colors.white), // White text
+                            ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.green,
                               minimumSize: const Size(double.infinity, 40),
@@ -576,12 +587,23 @@ class PatientProfileCaregiver extends StatelessWidget {
                               const Text('Last Alert: 2 days ago'),
                               const SizedBox(height: 16),
                               ElevatedButton(
-                                onPressed: () {},
+                                onPressed: () {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('Downloading report...'),
+                                      backgroundColor: Colors.green,
+                                    ),
+                                  );
+                                  // Add logic to download the report here
+                                },
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.blue,
                                   minimumSize: const Size(double.infinity, 40),
                                 ),
-                                child: const Text('View Full Report'),
+                                child: const Text(
+                                  'Download Report', // Renamed from "View Full Report"
+                                  style: TextStyle(color: Colors.white), // White text
+                                ),
                               ),
                             ],
                           ),
