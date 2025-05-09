@@ -39,6 +39,8 @@ dependencies:
   badges: ^2.0.3
   flutter_localizations:
     sdk: flutter
+  pie_chart: ^5.4.0
+  fl_chart: ^1.0.0
 
 dev_dependencies:
   flutter_test:

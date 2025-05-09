@@ -163,8 +163,13 @@ class _LoginForm extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 24), // Add spacing before the new buttons
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              mainAxisSpacing: 16,
+              crossAxisSpacing: 16,
+              childAspectRatio: 2,
+              physics: const NeverScrollableScrollPhysics(),
               children: [
                 _buildRoleButton(
                   context: context,
@@ -188,6 +193,14 @@ class _LoginForm extends StatelessWidget {
                   label: 'Caregiver',
                   onPressed: () {
                     Navigator.pushNamed(context, '/caregiver_dashboard'); // Simulate Caregiver login
+                  },
+                ),
+                _buildRoleButton(
+                  context: context,
+                  icon: Icons.admin_panel_settings,
+                  label: 'Admin',
+                  onPressed: () {
+                    Navigator.pushNamed(context, '/admin_dashboard'); // Navigate to Admin Dashboard
                   },
                 ),
               ],

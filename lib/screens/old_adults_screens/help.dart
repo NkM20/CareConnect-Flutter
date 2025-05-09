@@ -71,7 +71,7 @@ class HelpScreen extends StatelessWidget {
             onPressed: () {},
           ),
           IconButton(
-            icon: const Icon(Icons.warning, color: Colors.red),
+            icon: const Icon(Icons.emergency, color: Colors.red),
             onPressed: () {
               showDialog(
                 context: context,
@@ -79,7 +79,7 @@ class HelpScreen extends StatelessWidget {
                   return AlertDialog(
                     title: Column(
                       children: [
-                        Icon(Icons.warning, size: 48, color: Colors.red),
+                        Icon(Icons.emergency, size: 48, color: Colors.red),
                         const SizedBox(height: 8),
                         const Text(
                           'Activate Emergency',

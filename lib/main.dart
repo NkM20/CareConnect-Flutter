@@ -23,6 +23,8 @@ import 'screens/family_screens/manage_caregivers_family.dart';
 import 'screens/old_adults_screens/tasks.dart';
 import 'screens/old_adults_screens/check_in.dart';
 import 'screens/old_adults_screens/help.dart';
+import 'screens/admin_screens/admin_dashboard.dart'; // Import the AdminDashboardScreen
+import 'screens/admin_screens/users_list.dart'; // Import the UsersListScreen
 
 void main() {
   runApp(const MyApp());
@@ -35,7 +37,9 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'CareConnect',
-      theme: ThemeData(primarySwatch: Colors.blue),
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
       supportedLocales: const [Locale("en"), Locale("pt")],
       localizationsDelegates: const [
         CountryLocalizations.delegate,
@@ -48,7 +52,7 @@ class MyApp extends StatelessWidget {
         '/login': (context) => const LoginScreen(),
         '/register': (context) => const RegisterScreen(),
         '/old_adult_dashboard': (context) => const OldAdultDashboard(),
-        '/caregiver_dashboard': (context) => const CaregiverDashboard(),
+        '/home_screen': (context) => const HomeScreen(), // Ensure this points to the correct HomeScreen
         '/nutrition': (context) => const NutritionScreen(),
         '/hydration': (context) => const HydrationScreen(),
         '/help': (context) => const HelpScreen(),
@@ -58,7 +62,6 @@ class MyApp extends StatelessWidget {
         '/profile': (context) => const ProfileScreen(),
         '/manage_caregivers': (context) => const ManageCaregiversScreen(),
         '/medication_screen': (context) => const MedicationScreen(),
-        '/home_screen': (context) => const HomeScreen(),
         '/patient_profile': (context) => const PatientProfileCaregiver(),
         '/patient_profile_family': (context) => FamilyPatientProfileScreen(),
         '/reports': (context) => ReportsScreen(),
@@ -66,6 +69,9 @@ class MyApp extends StatelessWidget {
         '/tasks': (context) => const TasksScreen(),
         '/check_in': (context) => const CheckInScreen(),
         '/help': (context) => HelpScreen(),
+        '/admin_dashboard': (context) => const AdminDashboardScreen(),
+        '/users_list': (context) => const UsersListScreen(), // Register the Users List route
+        '/landing_page': (context) => LandingPageScreen(), // Add this route
       },
     );
   }

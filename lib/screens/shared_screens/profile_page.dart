@@ -67,7 +67,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             IconButton(
               icon: const Icon(Icons.logout, color: Colors.black),
               onPressed: () {
-                Navigator.pushNamed(context, '/landing_page'); // Navigate to landing_page
+                Navigator.pushReplacementNamed(context, '/home_screen'); // Navigate to the main screen
               },
             ),
           ],
@@ -141,7 +141,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const Spacer(), // Pushes the buttons to the bottom
             TextButton(
               onPressed: () {
-                Navigator.pushNamed(context, '/home_screen'); // Navigate to a valid route
+                Navigator.pushReplacementNamed(context, '/home_screen'); // Navigate to the main screen
               },
               style: TextButton.styleFrom(foregroundColor: Colors.red),
               child: const Text('Logout'),
@@ -171,7 +171,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       actions: [
                         TextButton(
                           onPressed: () {
-                            Navigator.of(context).pop(); // Close the dialog
+                            Navigator.of(context).pop();
                           },
                           style: TextButton.styleFrom(
                             foregroundColor: Colors.black,
