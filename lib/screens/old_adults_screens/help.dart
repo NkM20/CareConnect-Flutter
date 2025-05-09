@@ -5,6 +5,21 @@ class HelpScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final helpItems = [
+      _HelpItem(Icons.check_circle, Colors.green, 'Check-In',
+          'Tap ‘Check-in’ to confirm you are doing well.'),
+      _HelpItem(Icons.medication, Colors.blue, 'Medication',
+          'Tap ‘Medication’ to see your medications and mark them as taken.'),
+      _HelpItem(Icons.water_drop, Colors.blue, 'Hydration',
+          'Tap ‘Hydration’ to confirm you’ve hydrated yourself.'),
+      _HelpItem(Icons.restaurant, Colors.green, 'Nutrition',
+          'Tap ‘Nutrition’ to confirm you’ve eaten your meals.'),
+      _HelpItem(Icons.checklist, Colors.red, 'Tasks',
+          'Tap ‘Tasks’ to see and check off your tasks for the day.'),
+      _HelpItem(Icons.emergency, Colors.red, 'Emergency',
+          'In case of emergency, tap the ‘Emergency’ button to get help.'),
+    ];
+
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -38,20 +53,14 @@ class HelpScreen extends StatelessWidget {
               onPressed: () {
                 Navigator.pushNamed(context, '/old_adult_dashboard');
               },
-              child: const Text(
-                'Dashboard',
-                style: TextStyle(color: Colors.blue),
-              ),
+              child: const Text('Dashboard', style: TextStyle(color: Colors.blue)),
             ),
             const SizedBox(width: 16),
             TextButton(
               onPressed: () {
                 Navigator.pushNamed(context, '/manage_caregivers');
               },
-              child: const Text(
-                'Caregivers',
-                style: TextStyle(color: Colors.black),
-              ),
+              child: const Text('Caregivers', style: TextStyle(color: Colors.black)),
             ),
             const Spacer(),
           ],
@@ -62,139 +71,121 @@ class HelpScreen extends StatelessWidget {
             onPressed: () {},
           ),
           IconButton(
+            icon: const Icon(Icons.warning, color: Colors.red),
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (context) {
+                  return AlertDialog(
+                    title: Column(
+                      children: [
+                        Icon(Icons.warning, size: 48, color: Colors.red),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Activate Emergency',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    content: const Text(
+                      'Are you sure you want to activate the emergency button?',
+                      textAlign: TextAlign.center,
+                    ),
+                    actionsAlignment: MainAxisAlignment.spaceEvenly,
+                    actions: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(context).pop(); // Close the dialog
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.black,
+                          backgroundColor: Colors.grey.shade300,
+                        ),
+                        child: const Text('Cancel'),
+                      ),
+                      ElevatedButton(
+                        onPressed: () {
+                          Navigator.of(context).pop(); // Close the dialog
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Emergency activated! Help is on the way.'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: const Text('Activate'),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
             onPressed: () {
               Navigator.pushNamed(context, '/profile');
             },
           ),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.black),
+            onPressed: () {
+              Navigator.pushNamed(context, '/home_screen');
+            },
+          ),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32.0),
-        child: Column(
-          children: [
-            const SizedBox(height: 24),
-            // Centraliza verticalmente o título usando Expanded
-            Expanded(
-              flex: 1,
-              child: Center(
-                child: Text(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 1000),
+          child: Padding(
+            padding: const EdgeInsets.all(32.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                const Text(
                   'Help',
-                  style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold),
                 ),
-              ),
+                const SizedBox(height: 48),
+                Wrap(
+                  spacing: 48,
+                  runSpacing: 48,
+                  alignment: WrapAlignment.center,
+                  children: helpItems.map((item) => _buildHelpBlock(item)).toList(),
+                ),
+              ],
             ),
-            // Bloco dos itens
-            Expanded(
-              flex: 4,
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: const [
-                      HelpItem(
-                        icon: Icons.check_circle,
-                        color: Colors.green,
-                        title: 'Check-In',
-                        description:
-                            'Tap ‘Check-in’ to confirm you are doing well.',
-                      ),
-                      HelpItem(
-                        icon: Icons.medication,
-                        color: Colors.blue,
-                        title: 'Medication',
-                        description:
-                            'Tap ‘Medication’ to see your medications and mark them as taken.',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 72),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: const [
-                      HelpItem(
-                        icon: Icons.local_drink,
-                        color: Colors.indigo,
-                        title: 'Hydration',
-                        description:
-                            'Tap ‘Hydration to confirm you’ve hydrated your self.',
-                      ),
-                      HelpItem(
-                        icon: Icons.restaurant,
-                        color: Colors.green,
-                        title: 'Check-In',
-                        description:
-                            'Tap ‘Nutrition’ to confirm you’ve eaten your meals.',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 72),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: const [
-                      HelpItem(
-                        icon: Icons.list_alt,
-                        color: Color(0xFFDC4F4F),
-                        title: 'Tasks',
-                        description:
-                            'Tap ‘Tasks’ to see and check off your tasks for the day.',
-                      ),
-                      HelpItem(
-                        icon: Icons.warning,
-                        color: Colors.red,
-                        title: 'Emergency',
-                        description:
-                            'In case of emergency, tap the ‘Emergency’ button to get help.',
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
-}
 
-class HelpItem extends StatelessWidget {
-  final IconData icon;
-  final Color color;
-  final String title;
-  final String description;
-
-  const HelpItem({
-    super.key,
-    required this.icon,
-    required this.color,
-    required this.title,
-    required this.description,
-  });
-
-  @override
-  Widget build(BuildContext context) {
+  Widget _buildHelpBlock(_HelpItem item) {
     return SizedBox(
-      width: MediaQuery.of(context).size.width * 0.42,
+      width: 400,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 40, color: color),
+          Icon(item.icon, size: 40, color: item.color),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  title,
-                  style:
-                      const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                  item.title,
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  description,
-                  style: const TextStyle(fontSize: 16, color: Colors.black87),
+                  item.description,
+                  style: const TextStyle(fontSize: 18),
                 ),
               ],
             ),
@@ -203,4 +194,13 @@ class HelpItem extends StatelessWidget {
       ),
     );
   }
+}
+
+class _HelpItem {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String description;
+
+  _HelpItem(this.icon, this.color, this.title, this.description);
 }
