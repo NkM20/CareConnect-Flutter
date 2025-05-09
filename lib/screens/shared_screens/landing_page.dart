@@ -37,16 +37,6 @@ class HomeScreen extends StatelessWidget {
             const Spacer(),
             TextButton(
               onPressed: () {
-                Navigator.pushNamed(context, '/about_us');
-              },
-              child: const Text(
-                'About',
-                style: TextStyle(fontSize: 16, color: Colors.black),
-              ),
-            ),
-            const SizedBox(width: 16),
-            TextButton(
-              onPressed: () {
                 Navigator.pushNamed(context, '/login');
               },
               child: const Text(
