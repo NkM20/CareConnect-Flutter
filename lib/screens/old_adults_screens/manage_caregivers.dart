@@ -273,8 +273,8 @@ class ManageCaregiversScreen extends StatelessWidget {
                           : 2;
 
                   final List<Map<String, dynamic>> persons = [
-                    {'name': 'Manuela Fonseca', 'age': 49, 'image': 'assets/images/old-adult-image.png'},
-                    {'name': 'Manuela Fonseca', 'age': 49, 'image': 'assets/images/default-profile-picture.png'},
+                    {'name': 'Beatriz Correia', 'age': 29, 'image': 'assets/images/old-adult-image.png'},
+                    {'name': 'José Costa', 'age': 31, 'image': 'assets/images/default-profile-picture.png'},
                   ];
 
                   return GridView.builder(
@@ -292,90 +292,77 @@ class ManageCaregiversScreen extends StatelessWidget {
                         ),
                         elevation: 4,
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Container(
-                              height: 160, // Slightly increased height for the icon
-                              decoration: BoxDecoration(
-                                color: Colors.grey[300],
-                                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                            Expanded(
+                              flex: 7, // 70% of the card height
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.grey[300],
+                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                ),
+                                alignment: Alignment.center,
+                                child: const Icon(
+                                  Icons.person,
+                                  size: 60, // Icon size remains the same
+                                  color: Colors.grey,
+                                ),
                               ),
-                              alignment: Alignment.center,
-                              child: const Icon(
-                                Icons.person,
-                                size: 60, // Slightly increased icon size
-                                color: Colors.grey,
-                              ), // Default person icon
                             ),
-                            Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  RichText(
-                                    text: TextSpan(
-                                      children: [
-                                        const TextSpan(
-                                          text: 'Name: ',
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.black87,
+                            Expanded(
+                              flex: 3, // 30% of the card height
+                              child: Padding(
+                                padding: const EdgeInsets.all(8.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    RichText(
+                                      text: TextSpan(
+                                        children: [
+                                          const TextSpan(
+                                            text: 'Name: ',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.black87,
+                                            ),
                                           ),
-                                        ),
-                                        TextSpan(
-                                          text: person['name'],
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            color: Colors.black87,
+                                          TextSpan(
+                                            text: person['name'],
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              color: Colors.black87,
+                                            ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  RichText(
-                                    text: TextSpan(
-                                      children: [
-                                        const TextSpan(
-                                          text: 'Age: ',
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.black87,
-                                          ),
-                                        ),
-                                        TextSpan(
-                                          text: '${person['age']}',
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            color: Colors.black87,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                    children: [
-                                      ElevatedButton(
-                                        onPressed: () {
-                                          // Handle view action here
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.blue,
-                                          minimumSize: const Size(140, 30),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(4),
-                                          ),
-                                        ),
-                                        child: const Text(
-                                          'View',
-                                          style: TextStyle(color: Colors.white), // Ensure white text
-                                        ),
+                                        ],
                                       ),
-                                      OutlinedButton(
+                                    ),
+                                    const SizedBox(height: 4),
+                                    RichText(
+                                      text: TextSpan(
+                                        children: [
+                                          const TextSpan(
+                                            text: 'Age: ',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.black87,
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text: '${person['age']}',
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              color: Colors.black87,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Center(
+                                      child: ElevatedButton(
                                         onPressed: () {
                                           showDialog(
                                             context: context,
@@ -403,7 +390,7 @@ class ManageCaregiversScreen extends StatelessWidget {
                                                 actions: [
                                                   TextButton(
                                                     onPressed: () {
-                                                      Navigator.of(context).pop(); // Close the dialog
+                                                      Navigator.of(context).pop();
                                                     },
                                                     style: TextButton.styleFrom(
                                                       foregroundColor: Colors.black,
@@ -413,8 +400,7 @@ class ManageCaregiversScreen extends StatelessWidget {
                                                   ),
                                                   ElevatedButton(
                                                     onPressed: () {
-                                                      // Handle patient removal logic here
-                                                      Navigator.of(context).pop(); // Close the dialog
+                                                      Navigator.of(context).pop();
                                                       ScaffoldMessenger.of(context).showSnackBar(
                                                         const SnackBar(
                                                           content: Text('Caregiver removed!'),
@@ -424,20 +410,18 @@ class ManageCaregiversScreen extends StatelessWidget {
                                                     },
                                                     style: ElevatedButton.styleFrom(
                                                       backgroundColor: Colors.red,
+                                                      foregroundColor: Colors.white,
                                                     ),
-                                                    child: const Text(
-                                                      'Remove',
-                                                      style: TextStyle(color: Colors.white), // Ensure white text
-                                                    ),
+                                                    child: const Text('Remove'),
                                                   ),
                                                 ],
                                               );
                                             },
                                           );
                                         },
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.red,
-                                          side: const BorderSide(color: Colors.red),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.red,
+                                          foregroundColor: Colors.white,
                                           minimumSize: const Size(60, 30),
                                           shape: RoundedRectangleBorder(
                                             borderRadius: BorderRadius.circular(4),
@@ -445,9 +429,9 @@ class ManageCaregiversScreen extends StatelessWidget {
                                         ),
                                         child: const Text('Remove'),
                                       ),
-                                    ],
-                                  ),
-                                ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ],
