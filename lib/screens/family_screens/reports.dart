@@ -7,15 +7,44 @@ class ReportsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        automaticallyImplyLeading: true, // Show the back button
+        automaticallyImplyLeading: false,
         backgroundColor: const Color(0xFFD9D9D9),
-        title: const Text(
-          'Dashboard', // Assuming the reports are accessed from the dashboard
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: Colors.black,
-          ),
+        title: Row(
+          children: [
+            RichText(
+              text: const TextSpan(
+                children: [
+                  TextSpan(
+                    text: 'Care',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.green,
+                    ),
+                  ),
+                  TextSpan(
+                    text: 'Connect',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blue,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Spacer(),
+            TextButton(
+              onPressed: () => Navigator.pushNamed(context, '/family_dashboard'),
+              child: const Text(
+                'Dashboard',
+                style: TextStyle(
+                  color: Colors.blue, // Always blue to indicate the current page
+                ),
+              ),
+            ),
+            const Spacer(),
+          ],
         ),
         actions: [
           IconButton(
@@ -27,6 +56,12 @@ class ReportsScreen extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
             onPressed: () => Navigator.pushNamed(context, '/profile'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.black),
+            onPressed: () {
+              Navigator.pushNamed(context, '/home_screen'); // Navigate to home screen
+            },
           ),
         ],
       ),
@@ -79,17 +114,23 @@ class ReportsScreen extends StatelessWidget {
                 const Spacer(),
                 ElevatedButton(
                   onPressed: () {
-                    // Handle Export PDF logic
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Generating PDF...'),
+                        backgroundColor: Colors.green,
+                      ),
+                    );
+                    // Add logic to generate the PDF file here
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.grey[300],
+                    backgroundColor: Colors.green, // Updated to a better color
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
                   child: const Text(
                     'Export PDF',
-                    style: TextStyle(color: Colors.black),
+                    style: TextStyle(color: Colors.white), // White text for better contrast
                   ),
                 ),
               ],

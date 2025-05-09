@@ -38,33 +38,10 @@ class ManageCaregiversFamilyScreen extends StatelessWidget {
               onPressed: () {
                 Navigator.pushNamed(context, '/family_dashboard');
               },
-              child: Text(
+              child: const Text(
                 'Dashboard',
                 style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color:
-                      ModalRoute.of(context)?.settings.name ==
-                              '/family_dashboard'
-                          ? Colors.blue
-                          : Colors.black,
-                ),
-              ),
-            ),
-            const SizedBox(width: 16),
-            TextButton(
-              onPressed: () {
-                Navigator.pushNamed(context, '/reports');
-              },
-              child: Text(
-                'Reports',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color:
-                      ModalRoute.of(context)?.settings.name == '/reports'
-                          ? Colors.blue
-                          : Colors.black,
+                  color: Colors.blue, // Always blue to indicate the current page
                 ),
               ),
             ),
@@ -77,6 +54,12 @@ class ManageCaregiversFamilyScreen extends StatelessWidget {
               icon: const Icon(Icons.account_circle, color: Colors.black),
               onPressed: () {
                 Navigator.pushNamed(context, '/profile');
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.logout, color: Colors.black),
+              onPressed: () {
+                Navigator.pushNamed(context, '/home_screen'); // Navigate to home screen
               },
             ),
           ],
@@ -206,8 +189,8 @@ body: Padding(
                           : 2;
 
                   final List<Map<String, dynamic>> persons = [
-                    {'name': 'Manuela Fonseca', 'age': 49, 'image': 'assets/images/old-adult-image.png'},
-                    {'name': 'Manuela Fonseca', 'age': 49, 'image': 'assets/images/default-profile-picture.png'},
+                    {'name': 'Garbriela Pereira', 'age': 23, 'image': 'assets/images/old-adult-image.png'},
+                    {'name': 'Manuela Fonseca', 'age': 34, 'image': 'assets/images/default-profile-picture.png'},
                   ];
 
                   return GridView.builder(
@@ -225,90 +208,77 @@ body: Padding(
                         ),
                         elevation: 4,
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Container(
-                              height: 160, // Slightly increased height for the icon
-                              decoration: BoxDecoration(
-                                color: Colors.grey[300],
-                                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                            Expanded(
+                              flex: 7, // 70% of the card height
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: Colors.grey[300],
+                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                ),
+                                alignment: Alignment.center,
+                                child: const Icon(
+                                  Icons.person,
+                                  size: 60, // Icon size remains the same
+                                  color: Colors.grey,
+                                ),
                               ),
-                              alignment: Alignment.center,
-                              child: const Icon(
-                                Icons.person,
-                                size: 60, // Slightly increased icon size
-                                color: Colors.grey,
-                              ), // Default person icon
                             ),
-                            Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  RichText(
-                                    text: TextSpan(
-                                      children: [
-                                        const TextSpan(
-                                          text: 'Name: ',
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.black87,
+                            Expanded(
+                              flex: 3, // 30% of the card height
+                              child: Padding(
+                                padding: const EdgeInsets.all(8.0),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    RichText(
+                                      text: TextSpan(
+                                        children: [
+                                          const TextSpan(
+                                            text: 'Name: ',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.black87,
+                                            ),
                                           ),
-                                        ),
-                                        TextSpan(
-                                          text: person['name'],
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            color: Colors.black87,
+                                          TextSpan(
+                                            text: person['name'],
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              color: Colors.black87,
+                                            ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  RichText(
-                                    text: TextSpan(
-                                      children: [
-                                        const TextSpan(
-                                          text: 'Age: ',
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.black87,
-                                          ),
-                                        ),
-                                        TextSpan(
-                                          text: '${person['age']}',
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            color: Colors.black87,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                    children: [
-                                      ElevatedButton(
-                                        onPressed: () {
-                                          // Handle view action here
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.blue,
-                                          minimumSize: const Size(140, 30),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(4),
-                                          ),
-                                        ),
-                                        child: const Text(
-                                          'View',
-                                          style: TextStyle(color: Colors.white), // Ensure white text
-                                        ),
+                                        ],
                                       ),
-                                      OutlinedButton(
+                                    ),
+                                    const SizedBox(height: 4),
+                                    RichText(
+                                      text: TextSpan(
+                                        children: [
+                                          const TextSpan(
+                                            text: 'Age: ',
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.bold,
+                                              color: Colors.black87,
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text: '${person['age']}',
+                                            style: const TextStyle(
+                                              fontSize: 14,
+                                              color: Colors.black87,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Center(
+                                      child: ElevatedButton(
                                         onPressed: () {
                                           showDialog(
                                             context: context,
@@ -327,7 +297,7 @@ body: Padding(
                                                     ),
                                                     const SizedBox(height: 8),
                                                     const Text(
-                                                      'You will no longer have access to this caregiver´s information.',
+                                                      'You will no longer have access to this caregiver’s information.',
                                                       textAlign: TextAlign.center,
                                                       style: TextStyle(fontSize: 14, color: Colors.grey),
                                                     ),
@@ -336,7 +306,7 @@ body: Padding(
                                                 actions: [
                                                   TextButton(
                                                     onPressed: () {
-                                                      Navigator.of(context).pop(); // Close the dialog
+                                                      Navigator.of(context).pop();
                                                     },
                                                     style: TextButton.styleFrom(
                                                       foregroundColor: Colors.black,
@@ -346,8 +316,7 @@ body: Padding(
                                                   ),
                                                   ElevatedButton(
                                                     onPressed: () {
-                                                      // Handle patient removal logic here
-                                                      Navigator.of(context).pop(); // Close the dialog
+                                                      Navigator.of(context).pop();
                                                       ScaffoldMessenger.of(context).showSnackBar(
                                                         const SnackBar(
                                                           content: Text('Caregiver removed!'),
@@ -357,20 +326,18 @@ body: Padding(
                                                     },
                                                     style: ElevatedButton.styleFrom(
                                                       backgroundColor: Colors.red,
+                                                      foregroundColor: Colors.white,
                                                     ),
-                                                    child: const Text(
-                                                      'Remove',
-                                                      style: TextStyle(color: Colors.white), // Ensure white text
-                                                    ),
+                                                    child: const Text('Remove'),
                                                   ),
                                                 ],
                                               );
                                             },
                                           );
                                         },
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.red,
-                                          side: const BorderSide(color: Colors.red),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.red,
+                                          foregroundColor: Colors.white,
                                           minimumSize: const Size(60, 30),
                                           shape: RoundedRectangleBorder(
                                             borderRadius: BorderRadius.circular(4),
@@ -378,9 +345,9 @@ body: Padding(
                                         ),
                                         child: const Text('Remove'),
                                       ),
-                                    ],
-                                  ),
-                                ],
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ],

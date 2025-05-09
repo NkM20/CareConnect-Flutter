@@ -339,7 +339,7 @@ class FamilyDashboard extends StatelessWidget {
                           context: context,
                           builder: (BuildContext context) {
                             return AlertDialog(
-                              title: const Text('Add Family Member'),
+                              title: const Text('Add Old Adult'),
                               content: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -398,7 +398,7 @@ class FamilyDashboard extends StatelessWidget {
                       },
                       icon: const Icon(Icons.add, color: Colors.white),
                       label: const Text(
-                        'Add Family Member',
+                        'Add Old Adult',
                         style: TextStyle(color: Colors.white),
                       ),
                       style: ElevatedButton.styleFrom(

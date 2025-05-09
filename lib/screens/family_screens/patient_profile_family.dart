@@ -35,14 +35,11 @@ class FamilyPatientProfileScreen extends StatelessWidget {
             ),
             const Spacer(),
             TextButton(
-              onPressed:
-                  () => Navigator.pushNamed(context, '/family_dashboard'),
+              onPressed: () => Navigator.pushNamed(context, '/family_dashboard'),
               child: const Text(
                 'Dashboard',
                 style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black,
+                  color: Colors.blue, // Always blue to indicate the current page
                 ),
               ),
             ),
@@ -59,6 +56,12 @@ class FamilyPatientProfileScreen extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
             onPressed: () => Navigator.pushNamed(context, '/profile'),
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.black),
+            onPressed: () {
+              Navigator.pushNamed(context, '/home_screen'); // Navigate to home screen
+            },
           ),
         ],
       ),
