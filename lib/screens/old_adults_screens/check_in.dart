@@ -154,11 +154,10 @@ class _CheckInScreenState extends State<CheckInScreen> {
           ),
         ],
       ),
-      body: Container(
-        color: const Color(0xFFF5F5F5), // Light background color
+      body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const Text(
               'Check-In',
@@ -171,28 +170,26 @@ class _CheckInScreenState extends State<CheckInScreen> {
             ),
             const SizedBox(height: 32),
             Expanded(
-              child: Center(
-                child: Wrap(
-                  spacing: 24,
-                  runSpacing: 24,
-                  alignment: WrapAlignment.center,
-                  children: [
-                    _buildCheckInCard(
-                      context: context,
-                      timeOfDay: 'Morning',
-                      time: 'By 10:00 am',
-                      icon: Icons.wb_sunny,
-                      iconColor: Colors.amber,
-                    ),
-                    _buildCheckInCard(
-                      context: context,
-                      timeOfDay: 'Evening',
-                      time: 'By 6:00 pm',
-                      icon: Icons.nightlight_round,
-                      iconColor: Colors.indigo,
-                    ),
-                  ],
-                ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildCheckInCard(
+                    context: context,
+                    timeOfDay: 'Morning',
+                    time: 'By 10:00 am',
+                    icon: Icons.wb_sunny,
+                    iconColor: Colors.amber,
+                    backgroundColor: Colors.yellow.shade100, // Bright yellow background
+                  ),
+                  _buildCheckInCard(
+                    context: context,
+                    timeOfDay: 'Evening',
+                    time: 'By 6:00 pm',
+                    icon: Icons.nightlight_round,
+                    iconColor: Colors.indigo,
+                    backgroundColor: Colors.indigo.shade100, // Night-themed background
+                  ),
+                ],
               ),
             ),
           ],
@@ -207,75 +204,78 @@ class _CheckInScreenState extends State<CheckInScreen> {
     required String time,
     required IconData icon,
     required Color iconColor,
+    required Color backgroundColor, // Added background color parameter
   }) {
     final isConfirmed = _checkInConfirmed[timeOfDay] ?? false;
 
-    return Container(
-      width: MediaQuery.of(context).size.width * 0.4,
-      padding: const EdgeInsets.all(24.0),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.2),
-            spreadRadius: 2,
-            blurRadius: 6,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(
-            icon,
-            size: 70,
-            color: iconColor,
-          ),
-          const SizedBox(height: 20),
-          Text(
-            timeOfDay,
-            style: const TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
+    return Expanded(
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 8.0),
+        padding: const EdgeInsets.all(24.0),
+        decoration: BoxDecoration(
+          color: backgroundColor, // Use the provided background color
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.2),
+              spreadRadius: 2,
+              blurRadius: 6,
+              offset: const Offset(0, 3),
             ),
-          ),
-          Text(
-            time,
-            style: const TextStyle(
-              fontSize: 18,
-              color: Colors.grey,
+          ],
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 70,
+              color: iconColor,
             ),
-          ),
-          const SizedBox(height: 20),
-          SizedBox(
-            height: 50,
-            child: isConfirmed
-                ? const Icon(Icons.check_circle, color: Colors.green, size: 50)
-                : ElevatedButton(
-                    onPressed: () {
-                      setState(() {
-                        _checkInConfirmed[timeOfDay] = true;
-                      });
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('$timeOfDay Check-In Confirmed')),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+            const SizedBox(height: 20),
+            Text(
+              timeOfDay,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              time,
+              style: const TextStyle(
+                fontSize: 18,
+                color: Colors.grey,
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              height: 50,
+              child: isConfirmed
+                  ? const Icon(Icons.check_circle, color: Colors.green, size: 50)
+                  : ElevatedButton(
+                      onPressed: () {
+                        setState(() {
+                          _checkInConfirmed[timeOfDay] = true;
+                        });
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('$timeOfDay Check-In Confirmed')),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      child: const Text(
+                        'Check-In',
+                        style: TextStyle(fontSize: 18, color: Colors.white),
+                      ),
                     ),
-                    child: const Text(
-                      'Check-In',
-                      style: TextStyle(fontSize: 18, color: Colors.white),
-                    ),
-                  ),
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }

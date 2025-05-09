@@ -137,40 +137,44 @@ class _NutritionScreenState extends State<NutritionScreen> {
           ),
         ],
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Text(
-                "Today's Meals",
-                style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+      body: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Text(
+              "Today's Meals",
+              style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: GridView.count(
+                crossAxisCount: 3, // 3 columns for the cards
+                crossAxisSpacing: 16,
+                mainAxisSpacing: 16,
+                children: [
+                  _buildMealCard(
+                    context,
+                    icon: Icons.bakery_dining,
+                    title: 'Breakfast',
+                    time: 'until 10:00 am',
+                  ),
+                  _buildMealCard(
+                    context,
+                    icon: Icons.lunch_dining,
+                    title: 'Lunch',
+                    time: 'until 14:00 pm',
+                  ),
+                  _buildMealCard(
+                    context,
+                    icon: Icons.dinner_dining,
+                    title: 'Dinner',
+                    time: 'until 08:00 pm',
+                  ),
+                ],
               ),
-              const SizedBox(height: 32),
-              _buildMealCard(
-                context,
-                icon: Icons.bakery_dining,
-                title: 'Breakfast',
-                time: 'until 10:00 am',
-              ),
-              const SizedBox(height: 16),
-              _buildMealCard(
-                context,
-                icon: Icons.lunch_dining,
-                title: 'Lunch',
-                time: 'until 14:00 pm',
-              ),
-              const SizedBox(height: 16),
-              _buildMealCard(
-                context,
-                icon: Icons.dinner_dining,
-                title: 'Dinner',
-                time: 'until 08:00 pm',
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -183,42 +187,38 @@ class _NutritionScreenState extends State<NutritionScreen> {
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.green.shade200),
+        side: BorderSide(color: Colors.green.shade100), // Lighter green for the border
       ),
+      color: Colors.green.shade50, // Lighter green for the background
       child: Container(
         width: MediaQuery.of(context).size.width * 0.9,
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-        child: Row(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
                 color: Colors.green.shade100,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, size: 48, color: Colors.green.shade700),
+              child: Icon(icon, size: 64, color: Colors.green.shade700),
             ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    time,
-                    style: const TextStyle(fontSize: 18, color: Colors.grey),
-                  ),
-                ],
-              ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
+            const SizedBox(height: 4),
+            Text(
+              time,
+              style: const TextStyle(fontSize: 18, color: Colors.grey),
+            ),
+            const SizedBox(height: 16),
             SizedBox(
-              height: 50,
+              height: 60,
               child: isConfirmed
-                  ? const Icon(Icons.check_circle, color: Colors.green, size: 32)
+                  ? const Icon(Icons.check_circle, color: Colors.green, size: 40)
                   : ElevatedButton(
                       onPressed: () {
                         setState(() {
@@ -230,11 +230,11 @@ class _NutritionScreenState extends State<NutritionScreen> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
                       ),
                       child: const Text(
                         'Confirm',
-                        style: TextStyle(fontSize: 18, color: Colors.white),
+                        style: TextStyle(fontSize: 20, color: Colors.white),
                       ),
                     ),
             ),
