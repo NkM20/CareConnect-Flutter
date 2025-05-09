@@ -1,12 +1,24 @@
 import 'package:flutter/material.dart';
 
-class TasksScreen extends StatelessWidget {
+class TasksScreen extends StatefulWidget {
   const TasksScreen({super.key});
+
+  @override
+  State<TasksScreen> createState() => _TasksScreenState();
+}
+
+class _TasksScreenState extends State<TasksScreen> {
+  final List<Map<String, dynamic>> _tasks = [
+    {'title': 'Grocery Shopping', 'date': 'May 06, 2025 10:00 am', 'description': 'Pick up fruits and vegetables', 'completed': true},
+    {'title': 'Call the doctor', 'date': 'May 06, 2025 02:00 pm', 'description': 'Schedule appointment', 'completed': false},
+    {'title': 'Walk the dog', 'date': 'May 07, 2025 10:00 am', 'description': '', 'completed': false},
+    {'title': 'Grocery Shopping', 'date': 'May 08, 2025 10:00 am', 'description': 'Pick up fruits and vegetables', 'completed': false},
+  ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-    appBar: AppBar(
+      appBar: AppBar(
         automaticallyImplyLeading: false,
         backgroundColor: const Color(0xFFD9D9D9),
         title: Row(
@@ -62,15 +74,75 @@ class TasksScreen extends StatelessWidget {
             onPressed: () {},
           ),
           IconButton(
+            icon: const Icon(Icons.warning, color: Colors.red),
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (context) {
+                  return AlertDialog(
+                    title: Column(
+                      children: [
+                        Icon(Icons.warning, size: 48, color: Colors.red),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Activate Emergency',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    content: const Text(
+                      'Are you sure you want to activate the emergency button?',
+                      textAlign: TextAlign.center,
+                    ),
+                    actionsAlignment: MainAxisAlignment.spaceEvenly,
+                    actions: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.black,
+                          backgroundColor: Colors.grey.shade300,
+                        ),
+                        child: const Text('Cancel'),
+                      ),
+                      ElevatedButton(
+                        onPressed: () {
+                          Navigator.of(context).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Emergency activated! Help is on the way.'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: const Text('Activate'),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
             onPressed: () {
               Navigator.pushNamed(context, '/profile');
             },
           ),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.black),
+            onPressed: () {
+              Navigator.pushNamed(context, '/home_screen');
+            },
+          ),
         ],
       ),
-      body: Container(
-        color: Colors.white,
+      body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -79,7 +151,7 @@ class TasksScreen extends StatelessWidget {
               children: [
                 const Text(
                   'Your Tasks',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
                 ),
                 const Spacer(),
                 ElevatedButton(
@@ -90,14 +162,111 @@ class TasksScreen extends StatelessWidget {
                       borderRadius: BorderRadius.circular(8),
                     ),
                   ),
-                  child: const Text('Add Task', style: TextStyle(color: Colors.white)),
+                  child: const Text('Add Task', style: TextStyle(color: Colors.white, fontSize: 18)),
                 ),
               ],
             ),
             const SizedBox(height: 16),
             Expanded(
-              child: SingleChildScrollView(
-                child: _buildTaskTable(),
+              child: ListView.builder(
+                itemCount: _tasks.length,
+                itemBuilder: (context, index) {
+                  final task = _tasks[index];
+                  return Card(
+                    margin: const EdgeInsets.symmetric(vertical: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    elevation: 4,
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Row(
+                        children: [
+                          Checkbox(
+                            value: task['completed'],
+                            onChanged: (value) {
+                              setState(() {
+                                _tasks[index]['completed'] = value!;
+                              });
+                            },
+                            activeColor: const Color(0xFF2F8369),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  task['title'],
+                                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  task['date'],
+                                  style: const TextStyle(fontSize: 16, color: Colors.grey),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  task['description'].isNotEmpty ? task['description'] : 'No description',
+                                  style: const TextStyle(fontSize: 16),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete, color: Colors.red),
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                builder: (BuildContext context) {
+                                  return AlertDialog(
+                                    title: const Text('Delete Task'),
+                                    content: const Text(
+                                      'Are you sure you want to delete this task?',
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    actionsAlignment: MainAxisAlignment.spaceEvenly,
+                                    actions: [
+                                      TextButton(
+                                        onPressed: () {
+                                          Navigator.of(context).pop(); // Close the dialog
+                                        },
+                                        style: TextButton.styleFrom(
+                                          foregroundColor: Colors.black,
+                                          backgroundColor: Colors.grey.shade300,
+                                        ),
+                                        child: const Text('Cancel'),
+                                      ),
+                                      ElevatedButton(
+                                        onPressed: () {
+                                          setState(() {
+                                            _tasks.removeAt(index);
+                                          });
+                                          Navigator.of(context).pop(); // Close the dialog
+                                          ScaffoldMessenger.of(context).showSnackBar(
+                                            const SnackBar(
+                                              content: Text('Task deleted successfully!'),
+                                              backgroundColor: Colors.red,
+                                            ),
+                                          );
+                                        },
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: Colors.red,
+                                          foregroundColor: Colors.white,
+                                        ),
+                                        child: const Text('Delete'),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
             ),
           ],
@@ -107,6 +276,9 @@ class TasksScreen extends StatelessWidget {
   }
 
   void _showAddTaskDialog(BuildContext context) {
+    final TextEditingController dateController = TextEditingController();
+    final TextEditingController timeController = TextEditingController();
+
     showDialog(
       context: context,
       builder: (BuildContext context) {
@@ -148,13 +320,27 @@ class TasksScreen extends StatelessWidget {
                           const Text('*Date'),
                           const SizedBox(height: 8),
                           TextField(
+                            controller: dateController,
+                            readOnly: true,
                             decoration: InputDecoration(
-                              hintText: 'Enter Date',
+                              hintText: 'Select Date',
                               suffixIcon: const Icon(Icons.calendar_today),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
                               ),
                             ),
+                            onTap: () async {
+                              DateTime? pickedDate = await showDatePicker(
+                                context: context,
+                                initialDate: DateTime.now(),
+                                firstDate: DateTime(2000),
+                                lastDate: DateTime(2100),
+                              );
+                              if (pickedDate != null) {
+                                dateController.text =
+                                    '${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}';
+                              }
+                            },
                           ),
                         ],
                       ),
@@ -167,13 +353,25 @@ class TasksScreen extends StatelessWidget {
                           const Text('Hour'),
                           const SizedBox(height: 8),
                           TextField(
+                            controller: timeController,
+                            readOnly: true,
                             decoration: InputDecoration(
-                              hintText: 'Enter Hour',
+                              hintText: 'Select Hour',
                               suffixIcon: const Icon(Icons.access_time),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(8),
                               ),
                             ),
+                            onTap: () async {
+                              TimeOfDay? pickedTime = await showTimePicker(
+                                context: context,
+                                initialTime: TimeOfDay.now(),
+                              );
+                              if (pickedTime != null) {
+                                timeController.text =
+                                    '${pickedTime.hour.toString().padLeft(2, '0')}:${pickedTime.minute.toString().padLeft(2, '0')}';
+                              }
+                            },
                           ),
                         ],
                       ),
@@ -201,135 +399,6 @@ class TasksScreen extends StatelessWidget {
           ],
         );
       },
-    );
-  }
-
-  TableRow _buildTableHeader() {
-    return TableRow(
-      decoration: const BoxDecoration(color: Color(0xFFE0E0E0)),
-      children: const [
-        Padding(
-          padding: EdgeInsets.all(8.0),
-          child: Text(
-            '',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.all(8.0),
-          child: Text(
-            'Task',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.all(8.0),
-          child: Text(
-            'Description',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-        ),
-        Padding(
-          padding: EdgeInsets.all(8.0),
-          child: Text(
-            '',
-            style: TextStyle(fontWeight: FontWeight.bold),
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ],
-    );
-  }
-
-  TableRow _buildTableRow({
-    required String title,
-    required String date,
-    required String description,
-    required bool completed,
-  }) {
-    return TableRow(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Checkbox(
-            value: completed,
-            onChanged: (value) {},
-            activeColor: const Color(0xFF2F8369),
-            checkColor: Colors.white,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                date,
-                style: const TextStyle(color: Colors.grey),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Text(description.isNotEmpty ? description : '-'),
-        ),
-        Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: IconButton(
-            icon: const Icon(Icons.delete, color: Colors.black),
-            onPressed: () {
-              // Handle delete action
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Table _buildTaskTable() {
-    return Table(
-      border: TableBorder.symmetric(
-        inside: BorderSide(color: Colors.grey.shade300),
-      ),
-      columnWidths: const {
-        0: FlexColumnWidth(1),
-        1: FlexColumnWidth(3),
-        2: FlexColumnWidth(4),
-        3: FlexColumnWidth(1),
-      },
-      children: [
-        _buildTableHeader(),
-        _buildTableRow(
-          title: 'Grocery Shopping',
-          date: 'May 06, 2025 10:00 am',
-          description: 'Pick up fruits and vegetables',
-          completed: true,
-        ),
-        _buildTableRow(
-          title: 'Call the doctor',
-          date: 'May 06, 2025 02:00 pm',
-          description: 'Schedule appointment',
-          completed: false,
-        ),
-        _buildTableRow(
-          title: 'Walk the dog',
-          date: 'May 07, 2025 10:00 am',
-          description: '',
-          completed: false,
-        ),
-        _buildTableRow(
-          title: 'Grocery Shopping',
-          date: 'May 08, 2025 10:00 am',
-          description: 'Pick up fruits and vegetables',
-          completed: false,
-        ),
-      ],
     );
   }
 }

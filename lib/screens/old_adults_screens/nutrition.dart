@@ -38,20 +38,14 @@ class NutritionScreen extends StatelessWidget {
               onPressed: () {
                 Navigator.pushNamed(context, '/old_adult_dashboard');
               },
-              child: const Text(
-                'Dashboard',
-                style: TextStyle(color: Colors.blue),
-              ),
+              child: const Text('Dashboard', style: TextStyle(color: Colors.blue)),
             ),
             const SizedBox(width: 16),
             TextButton(
               onPressed: () {
                 Navigator.pushNamed(context, '/manage_caregivers');
               },
-              child: const Text(
-                'Caregivers',
-                style: TextStyle(color: Colors.black),
-              ),
+              child: const Text('Caregivers', style: TextStyle(color: Colors.black)),
             ),
             const Spacer(),
           ],
@@ -59,12 +53,75 @@ class NutritionScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications, color: Colors.black),
-            onPressed: () {},
+            onPressed: () {
+              // Handle notifications
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.warning, color: Colors.red),
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (context) {
+                  return AlertDialog(
+                    title: Column(
+                      children: [
+                        Icon(Icons.warning, size: 48, color: Colors.red),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Activate Emergency',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    content: const Text(
+                      'Are you sure you want to activate the emergency button?',
+                      textAlign: TextAlign.center,
+                    ),
+                    actionsAlignment: MainAxisAlignment.spaceEvenly,
+                    actions: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(context).pop(); // Close the dialog
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.black,
+                          backgroundColor: Colors.grey.shade300,
+                        ),
+                        child: const Text('Cancel'),
+                      ),
+                      ElevatedButton(
+                        onPressed: () {
+                          Navigator.of(context).pop(); // Close the dialog
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Emergency activated! Help is on the way.'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: const Text('Activate'),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
           ),
           IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
             onPressed: () {
               Navigator.pushNamed(context, '/profile');
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.logout, color: Colors.black),
+            onPressed: () {
+              Navigator.pushNamed(context, '/home_screen');
             },
           ),
         ],

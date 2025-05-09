@@ -4,23 +4,24 @@ import 'package:country_code_picker/country_code_picker.dart';
 
 import 'screens/caregivers_screens/caregiver_dashboard.dart';
 import 'screens/old_adults_screens/old_adult_dashboard.dart';
-import 'screens/shared_screens/home_screen.dart';
-import 'screens/shared_screens/login_screen.dart';
-import 'screens/shared_screens/register_screen.dart';
-import 'screens/shared_screens/about_us_screen.dart';
+import 'screens/shared_screens/landing_page.dart';
+import 'screens/shared_screens/login.dart';
+import 'screens/shared_screens/register.dart';
+import 'screens/shared_screens/about_us.dart';
 import 'screens/caregivers_screens/manage_patients.dart';
-import 'screens/shared_screens/profile_screen.dart';
+import 'screens/shared_screens/profile_page.dart';
 import 'screens/old_adults_screens/manage_caregivers.dart';
-import 'screens/old_adults_screens/medication_screen.dart';
+import 'screens/old_adults_screens/medication.dart';
 import 'screens/caregivers_screens/patient_profile_caregiver.dart';
 import 'screens/family_screens/family_dashboard.dart';
 import 'screens/old_adults_screens/nutrition.dart';
-import '/screens/old_adults_screens/hydration.dart';
+import 'screens/old_adults_screens/hydration.dart';
 import 'screens/family_screens/patient_profile_family.dart';
 import 'screens/family_screens/reports.dart';
 import 'screens/family_screens/manage_caregivers_family.dart';
 import 'screens/old_adults_screens/tasks.dart';
 import 'screens/old_adults_screens/check_in.dart';
+import 'screens/old_adults_screens/help.dart';
 
 void main() {
   runApp(const MyApp());
@@ -62,6 +63,7 @@ class MyApp extends StatelessWidget {
         '/manage_caregivers_family': (context) => const ManageCaregiversFamilyScreen(),
         '/tasks': (context) => const TasksScreen(),
         '/check_in': (context) => const CheckInScreen(),
+        '/help': (context) => HelpScreen(),
       },
     );
   }

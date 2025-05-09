@@ -72,6 +72,61 @@ class OldAdultDashboard extends StatelessWidget {
             },
           ),
           IconButton(
+            icon: const Icon(Icons.warning, color: Colors.red),
+            onPressed: () {
+              showDialog(
+                context: context,
+                builder: (context) {
+                  return AlertDialog(
+                    title: Column(
+                      children: [
+                        Icon(Icons.warning, size: 48, color: Colors.red),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Activate Emergency',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ],
+                    ),
+                    content: const Text(
+                      'Are you sure you want to activate the emergency button?',
+                      textAlign: TextAlign.center,
+                    ),
+                    actionsAlignment: MainAxisAlignment.spaceEvenly,
+                    actions: [
+                      TextButton(
+                        onPressed: () {
+                          Navigator.of(context).pop(); // Close the dialog
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.black,
+                          backgroundColor: Colors.grey.shade300,
+                        ),
+                        child: const Text('Cancel'),
+                      ),
+                      ElevatedButton(
+                        onPressed: () {
+                          Navigator.of(context).pop(); // Close the dialog
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Emergency activated! Help is on the way.'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: const Text('Activate'),
+                      ),
+                    ],
+                  );
+                },
+              );
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
             onPressed: () {
               Navigator.pushNamed(context, '/profile');
@@ -176,7 +231,7 @@ class OldAdultDashboard extends StatelessWidget {
                       label: 'Help',
                       iconColor: Colors.black,
                       textColor: Colors.black,
-                      onPressed: () => Navigator.pushNamed(context, '/help'),
+                      onPressed: () => Navigator.pushNamed(context, '/help'), // Corrected navigation
                     ),
                   ],
                 ),

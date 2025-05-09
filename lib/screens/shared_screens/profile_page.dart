@@ -67,7 +67,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             IconButton(
               icon: const Icon(Icons.logout, color: Colors.black),
               onPressed: () {
-                Navigator.pushNamed(context, '/home_screen');
+                Navigator.pushNamed(context, '/landing_page'); // Navigate to landing_page
               },
             ),
           ],
@@ -140,13 +140,67 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const Text('Old Adult', style: TextStyle(color: Colors.grey)),
             const Spacer(), // Pushes the buttons to the bottom
             TextButton(
-              onPressed: () {},
+              onPressed: () {
+                Navigator.pushNamed(context, '/home_screen'); // Navigate to a valid route
+              },
               style: TextButton.styleFrom(foregroundColor: Colors.red),
               child: const Text('Logout'),
             ),
             const SizedBox(height: 8),
             ElevatedButton.icon(
-              onPressed: () {},
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (BuildContext context) {
+                    return AlertDialog(
+                      title: Column(
+                        children: [
+                          const Icon(Icons.warning, size: 48, color: Colors.red),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Delete Account',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                      content: const Text(
+                        'Are you sure you want to delete your account? This action cannot be undone.',
+                        textAlign: TextAlign.center,
+                      ),
+                      actionsAlignment: MainAxisAlignment.spaceEvenly,
+                      actions: [
+                        TextButton(
+                          onPressed: () {
+                            Navigator.of(context).pop(); // Close the dialog
+                          },
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.black,
+                            backgroundColor: Colors.grey.shade300,
+                          ),
+                          child: const Text('Cancel'),
+                        ),
+                        ElevatedButton(
+                          onPressed: () {
+                            Navigator.of(context).pop(); // Close the dialog
+                            Navigator.pushNamed(context, '/home_screen'); // Navigate to a valid route
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Account deleted successfully.'),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.red,
+                            foregroundColor: Colors.white,
+                          ),
+                          child: const Text('Delete'),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
               icon: const Icon(Icons.delete),
               label: const Text('Delete Account'),
               style: ElevatedButton.styleFrom(
@@ -177,7 +231,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _buildPhoneField(),
             const SizedBox(height: 16),
             ElevatedButton.icon(
-              onPressed: () {},
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('User data updated successfully!'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              },
               icon: const Icon(Icons.edit),
               label: const Text('Update User Data'),
               style: ElevatedButton.styleFrom(
@@ -227,7 +288,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
-              onPressed: () {},
+              onPressed: () {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Password changed successfully!'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              },
               icon: const Icon(Icons.password),
               label: const Text('Change Password'),
               style: ElevatedButton.styleFrom(
