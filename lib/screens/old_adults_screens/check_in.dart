@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart'; // Import the intl package for time formatting
+// Import the intl package for time formatting
 
 class CheckInScreen extends StatefulWidget {
   const CheckInScreen({super.key});

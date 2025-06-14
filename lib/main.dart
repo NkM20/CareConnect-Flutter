@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:country_code_picker/country_code_picker.dart';
-import 'package:team9_project/screens/old_adults_screens/help.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart'; 
 
+// Screens
 import 'screens/caregivers_screens/caregiver_dashboard.dart';
 import 'screens/old_adults_screens/old_adult_dashboard.dart';
 import 'screens/shared_screens/landing_page.dart';
@@ -22,11 +24,15 @@ import 'screens/family_screens/reports.dart';
 import 'screens/family_screens/manage_caregivers_family.dart';
 import 'screens/old_adults_screens/tasks.dart';
 import 'screens/old_adults_screens/check_in.dart';
+import 'screens/admin_screens/admin_dashboard.dart';
+import 'screens/admin_screens/users_list.dart';
 import 'screens/old_adults_screens/help.dart';
-import 'screens/admin_screens/admin_dashboard.dart'; // Import the AdminDashboardScreen
-import 'screens/admin_screens/users_list.dart'; // Import the UsersListScreen
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   runApp(const MyApp());
 }
 
@@ -52,7 +58,7 @@ class MyApp extends StatelessWidget {
         '/login': (context) => const LoginScreen(),
         '/register': (context) => const RegisterScreen(),
         '/old_adult_dashboard': (context) => const OldAdultDashboard(),
-        '/home_screen': (context) => const HomeScreen(), // Ensure this points to the correct HomeScreen
+        '/home_screen': (context) => const HomeScreen(),
         '/nutrition': (context) => const NutritionScreen(),
         '/hydration': (context) => const HydrationScreen(),
         '/help': (context) => const HelpScreen(),
@@ -68,11 +74,10 @@ class MyApp extends StatelessWidget {
         '/manage_caregivers_family': (context) => const ManageCaregiversFamilyScreen(),
         '/tasks': (context) => const TasksScreen(),
         '/check_in': (context) => const CheckInScreen(),
-        '/help': (context) => HelpScreen(),
         '/admin_dashboard': (context) => const AdminDashboardScreen(),
-        '/users_list': (context) => const UsersListScreen(), // Register the Users List route
-        '/landing_page': (context) => LandingPageScreen(), // Add this route
-        '/caregiver_dashboard': (context) => const CaregiverDashboard(), // Add this route
+        '/users_list': (context) => const UsersListScreen(),
+        '/landing_page': (context) => LandingPageScreen(),
+        '/caregiver_dashboard': (context) => const CaregiverDashboard(),
       },
     );
   }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:country_code_picker/country_code_picker.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class RegisterScreen extends StatelessWidget {
   const RegisterScreen({super.key});
@@ -13,38 +15,38 @@ class RegisterScreen extends StatelessWidget {
 
           return isWide
               ? Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: Image.asset(
-                        'assets/images/register-image.png',
-                        fit: BoxFit.cover,
-                        height: double.infinity,
-                      ),
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Image.asset(
+                      'assets/images/register-image.png',
+                      fit: BoxFit.cover,
+                      height: double.infinity,
                     ),
-                    Expanded(
-                      flex: 2,
-                      child: Padding(
-                        padding: const EdgeInsets.all(32.0),
-                        child: _RegisterForm(),
-                      ),
+                  ),
+                  Expanded(
+                    flex: 2,
+                    child: Padding(
+                      padding: const EdgeInsets.all(32.0),
+                      child: _RegisterForm(),
+                    ),
+                  ),
+                ],
+              )
+              : SingleChildScrollView(
+                child: Column(
+                  children: [
+                    Image.asset(
+                      'assets/images/register-image.png',
+                      fit: BoxFit.cover,
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(24.0),
+                      child: _RegisterForm(),
                     ),
                   ],
-                )
-              : SingleChildScrollView(
-                  child: Column(
-                    children: [
-                      Image.asset(
-                        'assets/images/register-image.png',
-                        fit: BoxFit.cover,
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(24.0),
-                        child: _RegisterForm(),
-                      ),
-                    ],
-                  ),
-                );
+                ),
+              );
         },
       ),
     );
@@ -57,15 +59,28 @@ class _RegisterForm extends StatefulWidget {
 }
 
 class _RegisterFormState extends State<_RegisterForm> {
+  final _formKey = GlobalKey<FormState>();
   final TextEditingController _dobController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+  final TextEditingController _confirmPasswordController =
+      TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
+
   String? _selectedRole;
   String _selectedDialCode = '+351';
+  bool _isLoading = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
     _dobController.dispose();
     _phoneController.dispose();
+    _emailController.dispose();
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    _nameController.dispose();
     super.dispose();
   }
 
@@ -78,10 +93,48 @@ class _RegisterFormState extends State<_RegisterForm> {
     );
     if (picked != null) {
       setState(() {
-        _dobController.text = '${picked.day.toString().padLeft(2, '0')}/'
-            '${picked.month.toString().padLeft(2, '0')}/'
-            '${picked.year}';
+        _dobController.text =
+            '${picked.day.toString().padLeft(2, '0')}/${picked.month.toString().padLeft(2, '0')}/${picked.year}';
       });
+    }
+  }
+
+  Future<void> _register() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _isLoading = true);
+    final fullPhone = '$_selectedDialCode ${_phoneController.text}';
+
+    try {
+      final credential = await FirebaseAuth.instance
+          .createUserWithEmailAndPassword(
+            email: _emailController.text.trim(),
+            password: _passwordController.text.trim(),
+          );
+
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(credential.user!.uid)
+          .set({
+            'name': _nameController.text.trim(),
+            'dob': _dobController.text.trim(),
+            'email': _emailController.text.trim(),
+            'phone': fullPhone,
+            'role': _selectedRole?.toLowerCase(),
+            'uid': credential.user!.uid,
+          });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('User registered successfully')),
+      );
+      if (context.mounted) {
+        Navigator.pushReplacementNamed(context, '/login');
+      }
+    } on FirebaseAuthException catch (e) {
+      setState(() => _errorMessage = e.message);
+    } catch (e) {
+      setState(() => _errorMessage = 'Unexpected error occurred');
+    } finally {
+      setState(() => _isLoading = false);
     }
   }
 
@@ -90,160 +143,214 @@ class _RegisterFormState extends State<_RegisterForm> {
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 400),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              'Sign Up',
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 24),
-            TextField(
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.person),
-                labelText: 'Name',
-                border: OutlineInputBorder(),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text(
+                'Sign Up',
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
               ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _dobController,
-              readOnly: true,
-              onTap: () => _selectDate(context),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.calendar_today),
-                labelText: 'Date of Birth',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.email),
-                labelText: 'Your email',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                CountryCodePicker(
-                  onChanged: (country) {
-                    setState(() {
-                      _selectedDialCode = country.dialCode!;
-                    });
-                  },
-                  initialSelection: 'PT',
-                  favorite: const ['+351', 'PT'],
-                  showCountryOnly: false,
-                  showOnlyCountryWhenClosed: false,
-                  showFlag: true,
+              const SizedBox(height: 24),
+
+              if (_errorMessage != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Text(
+                    _errorMessage!,
+                    style: const TextStyle(color: Colors.red),
+                  ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
-                    decoration: const InputDecoration(
-                      labelText: 'Phone Number',
-                      border: OutlineInputBorder(),
+
+              TextFormField(
+                controller: _nameController,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.person),
+                  labelText: 'Name',
+                  border: OutlineInputBorder(),
+                ),
+                validator:
+                    (val) =>
+                        val == null || val.isEmpty ? 'Enter your name' : null,
+              ),
+              const SizedBox(height: 16),
+
+              TextFormField(
+                controller: _dobController,
+                readOnly: true,
+                onTap: () => _selectDate(context),
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.calendar_today),
+                  labelText: 'Date of Birth',
+                  border: OutlineInputBorder(),
+                ),
+                validator:
+                    (val) =>
+                        val == null || val.isEmpty
+                            ? 'Enter your date of birth'
+                            : null,
+              ),
+              const SizedBox(height: 16),
+
+              TextFormField(
+                controller: _emailController,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.email),
+                  labelText: 'Your email',
+                  border: OutlineInputBorder(),
+                ),
+                validator:
+                    (val) =>
+                        val == null || !val.contains('@')
+                            ? 'Enter a valid email'
+                            : null,
+              ),
+              const SizedBox(height: 16),
+
+              Row(
+                children: [
+                  CountryCodePicker(
+                    onChanged:
+                        (country) => setState(
+                          () => _selectedDialCode = country.dialCode!,
+                        ),
+                    initialSelection: 'PT',
+                    favorite: const ['+351', 'PT'],
+                    showCountryOnly: false,
+                    showOnlyCountryWhenClosed: false,
+                    showFlag: true,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'Phone Number',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator:
+                          (val) =>
+                              val == null || val.isEmpty
+                                  ? 'Enter phone number'
+                                  : null,
                     ),
                   ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              TextFormField(
+                controller: _passwordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.lock),
+                  labelText: 'Password',
+                  border: OutlineInputBorder(),
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              obscureText: true,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.lock),
-                labelText: 'Password',
-                border: OutlineInputBorder(),
+                validator:
+                    (val) =>
+                        val == null || val.length < 6
+                            ? 'Min 6 characters'
+                            : null,
               ),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              obscureText: true,
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.lock_outline),
-                labelText: 'Repeat Password',
-                border: OutlineInputBorder(),
+              const SizedBox(height: 16),
+
+              TextFormField(
+                controller: _confirmPasswordController,
+                obscureText: true,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.lock_outline),
+                  labelText: 'Repeat Password',
+                  border: OutlineInputBorder(),
+                ),
+                validator:
+                    (val) =>
+                        val != _passwordController.text
+                            ? 'Passwords do not match'
+                            : null,
               ),
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              value: _selectedRole,
-              onChanged: (value) {
-                setState(() {
-                  _selectedRole = value;
-                });
-              },
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.person_outline),
-                labelText: 'Select your role',
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                DropdownMenuItem(
-                  value: 'Caregiver',
-                  child: Row(
-                    children: const [
-                      Icon(Icons.health_and_safety, color: Colors.blue),
-                      SizedBox(width: 8),
-                      Text('Caregiver'),
-                    ],
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                value: _selectedRole,
+                onChanged: (value) => setState(() => _selectedRole = value),
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.person_outline),
+                  labelText: 'Select your role',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (val) => val == null ? 'Select a role' : null,
+                items: const [
+                  DropdownMenuItem(
+                    value: 'caregiver',
+                    child: Row(
+                      children: [
+                        Icon(Icons.health_and_safety, color: Colors.blue),
+                        SizedBox(width: 8),
+                        Text('Caregiver'),
+                      ],
+                    ),
                   ),
-                ),
-                DropdownMenuItem(
-                  value: 'Family Member',
-                  child: Row(
-                    children: const [
-                      Icon(Icons.family_restroom, color: Colors.green),
-                      SizedBox(width: 8),
-                      Text('Family Member'),
-                    ],
+                  DropdownMenuItem(
+                    value: 'family',
+                    child: Row(
+                      children: [
+                        Icon(Icons.family_restroom, color: Colors.green),
+                        SizedBox(width: 8),
+                        Text('Family Member'),
+                      ],
+                    ),
                   ),
-                ),
-                DropdownMenuItem(
-                  value: 'Older Adult',
-                  child: Row(
-                    children: const [
-                      Icon(Icons.elderly, color: Colors.orange),
-                      SizedBox(width: 8),
-                      Text('Older Adult'),
-                    ],
+                  DropdownMenuItem(
+                    value: 'admin',
+                    child: Row(
+                      children: [
+                        Icon(Icons.admin_panel_settings, color: Colors.red),
+                        SizedBox(width: 8),
+                        Text('Admin'),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: () {
-                final fullNumber = '$_selectedDialCode ${_phoneController.text}';
-                print('Número completo: $fullNumber');
-                // Aqui podes continuar a lógica de registo
-              },
-              style: ElevatedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
+                  DropdownMenuItem(
+                    value: 'older_adult',
+                    child: Row(
+                      children: [
+                        Icon(Icons.elderly, color: Colors.brown),
+                        SizedBox(width: 8),
+                        Text('Older Adult'),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-              child: const Text('Sign Up'),
-            ),
-            const SizedBox(height: 8),
-            const Divider(height: 32),
-            const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text("Already have an account? "),
-                TextButton(
-                  onPressed: () {
-                    Navigator.pushNamed(context, '/login');
-                  },
-                  child: const Text('Log In'),
-                ),
-              ],
-            ),
-          ],
+              const SizedBox(height: 24),
+
+              _isLoading
+                  ? const CircularProgressIndicator()
+                  : ElevatedButton(
+                    onPressed: _register,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    child: const Text('Sign Up'),
+                  ),
+              const SizedBox(height: 8),
+              const Divider(height: 32),
+              const SizedBox(height: 16),
+
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Text("Already have an account? "),
+                  TextButton(
+                    onPressed: () => Navigator.pushNamed(context, '/login'),
+                    child: const Text('Log In'),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
