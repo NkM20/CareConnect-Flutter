@@ -19,8 +19,11 @@ class AuthService {
       password: password,
     );
 
-    await _firestore.collection('users').doc(userCred.user!.uid).set({
-      'uid': userCred.user!.uid,
+    final uid = userCred.user!.uid;
+
+    // Save user profile to /users
+    await _firestore.collection('users').doc(uid).set({
+      'uid': uid,
       'email': email,
       'role': role,
       'name': name,
@@ -28,6 +31,16 @@ class AuthService {
       'phone': phone,
       'createdAt': Timestamp.now(),
     });
+
+    // If role is older_adult, also save to /olderAdults
+    if (role == 'older_adult') {
+      await _firestore.collection('olderAdults').doc(uid).set({
+        'name': name,
+        'dob': dob,
+        'active': true,
+        'createdAt': Timestamp.now(),
+      });
+    }
   }
 
   /// Get current user's role
