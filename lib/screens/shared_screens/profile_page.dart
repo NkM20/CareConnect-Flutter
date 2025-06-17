@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:badges/badges.dart' as badges;
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -10,15 +12,75 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final _nameController = TextEditingController(text: 'Manuel Oliveira');
-  final _emailController = TextEditingController(text: 'manuel.oliveira@example.com');
-  final _addressController = TextEditingController(text: 'Avenida das Amoreiras');
-  final _dobController = TextEditingController(text: '28/02/2025');
-  final _phoneController = TextEditingController(text: '931312321');
+  final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _addressController = TextEditingController();
+  final _dobController = TextEditingController();
+  final _phoneController = TextEditingController();
+
+  String? _role;
+  String? _countryCode = '+351';
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      _emailController.text = user.email ?? '';
+      // Fetch additional user data from Firestore
+      final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      final data = doc.data();
+      if (data != null) {
+        _nameController.text = data['name'] ?? '';
+        _addressController.text = data['address'] ?? '';
+        _dobController.text = data['dob'] ?? '';
+        _phoneController.text = data['phone'] ?? '';
+        _role = data['role'] ?? '';
+        _countryCode = data['countryCode'] ?? '+351';
+      }
+    }
+    setState(() {
+      _loading = false;
+    });
+  }
+
+  Future<void> _updateUserData() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
+        'name': _nameController.text,
+        'address': _addressController.text,
+        'dob': _dobController.text,
+        'phone': _phoneController.text,
+        'countryCode': _countryCode,
+      });
+    }
+  }
+
+  // Helper to capitalize each word, preserving underscores as spaces
+  String _capitalizeWords(String? text) {
+    if (text == null || text.isEmpty) return '';
+    return text
+        .replaceAll('_', ' ')
+        .split(' ')
+        .map((w) => w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}' : '')
+        .join(' ');
+  }
 
   @override
   Widget build(BuildContext context) {
     final isWideScreen = MediaQuery.of(context).size.width > 800;
+
+    if (_loading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -135,13 +197,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ],
             ),
             const SizedBox(height: 16),
-            const Text('Manuel Oliveira', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            const Text('manuel.oliveira@example.com', style: TextStyle(color: Colors.grey)),
-            const Text('Old Adult', style: TextStyle(color: Colors.grey)),
-            const Spacer(), // Pushes the buttons to the bottom
+            Text(_nameController.text, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            Text(_emailController.text, style: const TextStyle(color: Colors.grey)),
+            Text(_capitalizeWords(_role), style: const TextStyle(color: Colors.grey)),
+            const Spacer(),
             TextButton(
               onPressed: () {
-                Navigator.pushReplacementNamed(context, '/home_screen'); // Navigate to the main screen
+                FirebaseAuth.instance.signOut();
+                Navigator.pushReplacementNamed(context, '/home_screen');
               },
               style: TextButton.styleFrom(foregroundColor: Colors.red),
               child: const Text('Logout'),
@@ -180,9 +243,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: const Text('Cancel'),
                         ),
                         ElevatedButton(
-                          onPressed: () {
-                            Navigator.of(context).pop(); // Close the dialog
-                            Navigator.pushNamed(context, '/home_screen'); // Navigate to a valid route
+                          onPressed: () async {
+                            final user = FirebaseAuth.instance.currentUser;
+                            if (user != null) {
+                              await FirebaseFirestore.instance.collection('users').doc(user.uid).delete();
+                              await user.delete();
+                            }
+                            Navigator.of(context).pop();
+                            Navigator.pushNamed(context, '/home_screen');
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text('Account deleted successfully.'),
@@ -231,7 +299,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             _buildPhoneField(),
             const SizedBox(height: 16),
             ElevatedButton.icon(
-              onPressed: () {
+              onPressed: () async {
+                await _updateUserData();
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('User data updated successfully!'),
@@ -333,7 +402,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onTap: () async {
         final picked = await showDatePicker(
           context: context,
-          initialDate: DateTime.now(),
+          initialDate: DateTime.tryParse(_dobController.text.split('/').reversed.join('-')) ?? DateTime(2000),
           firstDate: DateTime(1900),
           lastDate: DateTime(2100),
         );
@@ -350,8 +419,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Row(
       children: [
         CountryCodePicker(
-          onChanged: (country) {},
-          initialSelection: 'PT',
+          onChanged: (country) {
+            setState(() {
+              _countryCode = country.dialCode;
+            });
+          },
+          initialSelection: _countryCode ?? 'PT',
           favorite: const ['+351', 'PT'],
           showFlag: true,
           showCountryOnly: false,

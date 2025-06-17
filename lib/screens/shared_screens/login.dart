@@ -84,10 +84,30 @@ class _LoginFormState extends State<_LoginForm> {
           context,
         ).showSnackBar(const SnackBar(content: Text('Unknown role')));
       }
+    } on FirebaseAuthException catch (e) {
+      String message;
+      switch (e.code) {
+        case 'invalid-email':
+          message = 'The email address is not valid.';
+          break;
+        case 'user-disabled':
+          message = 'This user account has been disabled.';
+          break;
+        case 'user-not-found':
+          message = 'No user found for this email.';
+          break;
+        case 'wrong-password':
+        case 'invalid-credential':
+          message = 'Incorrect email or password.';
+          break;
+        default:
+          message = 'Login failed. Please try again.';
+      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Login failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Login failed. Please try again.')),
+      );
     } finally {
       setState(() => _isLoading = false);
     }
@@ -164,6 +184,7 @@ class _LoginFormState extends State<_LoginForm> {
                 labelText: 'Password',
                 border: OutlineInputBorder(),
               ),
+              onSubmitted: (_) => _login(),
             ),
             const SizedBox(height: 16),
             Row(
