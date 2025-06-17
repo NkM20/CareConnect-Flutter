@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:team9_project/services/auth_service.dart';
 
 class LoginScreen extends StatelessWidget {
@@ -14,38 +15,38 @@ class LoginScreen extends StatelessWidget {
 
           return isWide
               ? Row(
-                children: [
-                  Expanded(
-                    flex: 3,
-                    child: Image.asset(
-                      'assets/images/login-image.png',
-                      fit: BoxFit.cover,
-                      height: double.infinity,
-                    ),
-                  ),
-                  Expanded(
-                    flex: 2,
-                    child: Padding(
-                      padding: const EdgeInsets.all(32.0),
-                      child: _LoginForm(),
-                    ),
-                  ),
-                ],
-              )
-              : SingleChildScrollView(
-                child: Column(
                   children: [
-                    Image.asset(
-                      'assets/images/login-image.png',
-                      fit: BoxFit.cover,
+                    Expanded(
+                      flex: 3,
+                      child: Image.asset(
+                        'assets/images/login-image.png',
+                        fit: BoxFit.cover,
+                        height: double.infinity,
+                      ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(24.0),
-                      child: _LoginForm(),
+                    Expanded(
+                      flex: 2,
+                      child: Padding(
+                        padding: const EdgeInsets.all(32.0),
+                        child: _LoginForm(),
+                      ),
                     ),
                   ],
-                ),
-              );
+                )
+              : SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      Image.asset(
+                        'assets/images/login-image.png',
+                        fit: BoxFit.cover,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(24.0),
+                        child: _LoginForm(),
+                      ),
+                    ],
+                  ),
+                );
         },
       ),
     );
@@ -62,6 +63,15 @@ class _LoginFormState extends State<_LoginForm> {
   final _passwordController = TextEditingController();
   bool _isLoading = false;
 
+  Future<void> _updateLastLogin() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).set({
+        'last_login': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
+  }
+
   Future<void> _login() async {
     setState(() => _isLoading = true);
     try {
@@ -69,6 +79,9 @@ class _LoginFormState extends State<_LoginForm> {
         email: _emailController.text.trim(),
         password: _passwordController.text.trim(),
       );
+
+      // Atualiza o campo last_login após login
+      await _updateLastLogin();
 
       final role = await AuthService().getUserRole();
       if (role == 'admin') {
@@ -80,9 +93,9 @@ class _LoginFormState extends State<_LoginForm> {
       } else if (role == 'older_adult') {
         Navigator.pushReplacementNamed(context, '/old_adult_dashboard');
       } else {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Unknown role')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Unknown role')),
+        );
       }
     } on FirebaseAuthException catch (e) {
       String message;
@@ -210,12 +223,12 @@ class _LoginFormState extends State<_LoginForm> {
             _isLoading
                 ? const CircularProgressIndicator()
                 : ElevatedButton(
-                  onPressed: _login,
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size.fromHeight(48),
+                    onPressed: _login,
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    child: const Text('Log In'),
                   ),
-                  child: const Text('Log In'),
-                ),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,

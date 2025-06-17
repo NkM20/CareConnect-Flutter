@@ -139,6 +139,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                 DataColumn(label: Text('Name', style: TextStyle(fontWeight: FontWeight.bold))),
                                 DataColumn(label: Text('Email', style: TextStyle(fontWeight: FontWeight.bold))),
                                 DataColumn(label: Text('Role', style: TextStyle(fontWeight: FontWeight.bold))),
+                                DataColumn(label: Text('Last Login', style: TextStyle(fontWeight: FontWeight.bold))),
                                 DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold))),
                               ],
                               rows: paginatedUsers.asMap().entries.map((entry) {
@@ -159,10 +160,29 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                 } else {
                                   displayRole = 'Unknown Role';
                                 }
+
+                                // Formatar o last_login
+                                String lastLoginStr = '-';
+                                final lastLogin = user['last_login'];
+                                if (lastLogin != null) {
+                                  DateTime dt;
+                                  if (lastLogin is Timestamp) {
+                                    dt = lastLogin.toDate();
+                                  } else if (lastLogin is DateTime) {
+                                    dt = lastLogin;
+                                  } else {
+                                    dt = DateTime.tryParse(lastLogin.toString()) ?? DateTime(1970);
+                                  }
+                                  lastLoginStr =
+                                      '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year} '
+                                      '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+                                }
+
                                 return DataRow(cells: [
                                   DataCell(Text(user['name'] ?? '')),
                                   DataCell(Text(user['email'] ?? '')),
                                   DataCell(Text(displayRole)),
+                                  DataCell(Text(lastLoginStr)),
                                   DataCell(
                                     ElevatedButton(
                                       onPressed: () {
