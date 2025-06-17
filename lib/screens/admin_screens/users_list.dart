@@ -147,18 +147,25 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                 final user = entry.value;
                                 final role = (user['role'] ?? '').toString();
                                 String displayRole;
+                                Icon roleIcon;
                                 if (role == 'admin') {
                                   displayRole = 'Admin';
+                                  roleIcon = const Icon(Icons.admin_panel_settings, color: Colors.red, size: 20);
                                 } else if (role == 'family') {
                                   displayRole = 'Family Member';
+                                  roleIcon = const Icon(Icons.family_restroom, color: Colors.green, size: 20);
                                 } else if (role == 'caregiver') {
                                   displayRole = 'Caregiver';
+                                  roleIcon = const Icon(Icons.health_and_safety, color: Colors.blue, size: 20);
                                 } else if (role == 'older_adult') {
                                   displayRole = 'Old Adult';
+                                  roleIcon = const Icon(Icons.elderly, color: Colors.brown, size: 20);
                                 } else if (role.isEmpty) {
                                   displayRole = 'No Role';
+                                  roleIcon = const Icon(Icons.help_outline, color: Colors.grey, size: 20);
                                 } else {
                                   displayRole = 'Unknown Role';
+                                  roleIcon = const Icon(Icons.help_outline, color: Colors.grey, size: 20);
                                 }
 
                                 // Formatar o last_login
@@ -181,7 +188,13 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                 return DataRow(cells: [
                                   DataCell(Text(user['name'] ?? '')),
                                   DataCell(Text(user['email'] ?? '')),
-                                  DataCell(Text(displayRole)),
+                                  DataCell(Row(
+                                    children: [
+                                      roleIcon,
+                                      const SizedBox(width: 6),
+                                      Text(displayRole),
+                                    ],
+                                  )),
                                   DataCell(Text(lastLoginStr)),
                                   DataCell(
                                     ElevatedButton(
