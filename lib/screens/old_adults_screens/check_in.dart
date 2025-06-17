@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
-// Import the intl package for time formatting
+import 'package:firebase_auth/firebase_auth.dart';
+import '../../services/firestore_service.dart';
 
 class CheckInScreen extends StatefulWidget {
   const CheckInScreen({super.key});
@@ -9,26 +11,58 @@ class CheckInScreen extends StatefulWidget {
 }
 
 class _CheckInScreenState extends State<CheckInScreen> {
+  final FirestoreService _firestoreService = FirestoreService();
+  User? user;
+  String olderAdultId = '';
   final Map<String, bool> _checkInConfirmed = {
     'Morning': false,
     'Evening': false,
   };
 
+
+  int _currentHour = 0;
+  int _currentMinute = 0;
+  int _currentSecond = 0;
+  Timer? _timer;
+
   @override
   void initState() {
     super.initState();
+    user = FirebaseAuth.instance.currentUser;
+    olderAdultId = user?.uid ?? '';
     _checkTimeEligibility();
+    final now = DateTime.now();
+    _currentHour = now.hour;
+    _currentMinute = now.minute;
+    _currentSecond = now.second;
+    _startTimer();
+  }
+
+  void _startTimer() {
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      final now = DateTime.now();
+      setState(() {
+        _currentHour = now.hour;
+        _currentMinute = now.minute;
+        _currentSecond = now.second;
+        _checkTimeEligibility();
+      });
+    });
   }
 
   void _checkTimeEligibility() {
     final now = DateTime.now();
     final hour = now.hour;
 
-    // Check for morning eligibility (10 AM to 12 PM)
-    _checkInConfirmed['Morning'] = hour >= 10 && hour < 12;
+    _checkInConfirmed['Morning'] = hour >= 8 && hour < 10;
 
-    // Check for evening eligibility (6 PM to 8 PM)
     _checkInConfirmed['Evening'] = hour >= 18 && hour < 20;
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -110,7 +144,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                     actions: [
                       TextButton(
                         onPressed: () {
-                          Navigator.of(context).pop(); // Close the dialog
+                          Navigator.of(context).pop();
                         },
                         style: TextButton.styleFrom(
                           foregroundColor: Colors.black,
@@ -120,7 +154,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                       ),
                       ElevatedButton(
                         onPressed: () {
-                          Navigator.of(context).pop(); // Close the dialog
+                          Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('Emergency activated! Help is on the way.'),
@@ -179,15 +213,15 @@ class _CheckInScreenState extends State<CheckInScreen> {
                     time: 'By 10:00 am',
                     icon: Icons.wb_sunny,
                     iconColor: Colors.amber,
-                    backgroundColor: Colors.yellow.shade100, // Bright yellow background
+                    backgroundColor: Colors.yellow.shade100, 
                   ),
                   _buildCheckInCard(
                     context: context,
                     timeOfDay: 'Evening',
-                    time: 'By 6:00 pm',
+                    time: 'By 10:00 pm',
                     icon: Icons.nightlight_round,
                     iconColor: Colors.indigo,
-                    backgroundColor: Colors.indigo.shade100, // Night-themed background
+                    backgroundColor: Colors.indigo.shade100, 
                   ),
                 ],
               ),
@@ -204,16 +238,62 @@ class _CheckInScreenState extends State<CheckInScreen> {
     required String time,
     required IconData icon,
     required Color iconColor,
-    required Color backgroundColor, // Added background color parameter
+    required Color backgroundColor, 
   }) {
     final isConfirmed = _checkInConfirmed[timeOfDay] ?? false;
+
+    // Determine if the button should be enabled
+    bool isButtonEnabled = false;
+    int unlockHour = 0;
+    int lockHour = 0;
+    if (timeOfDay == 'Morning') {
+      unlockHour = 8;
+      lockHour = 10;
+      isButtonEnabled = _currentHour >= unlockHour && _currentHour < lockHour;
+    } else if (timeOfDay == 'Evening') {
+      unlockHour = 18;
+      lockHour = 20;
+      isButtonEnabled = _currentHour >= unlockHour && _currentHour < lockHour;
+    }
+
+    // Calculate countdown
+    String countdownText = '';
+    if (!isButtonEnabled && !isConfirmed) {
+      final now = DateTime.now();
+      DateTime unlockTime;
+      if (timeOfDay == 'Morning') {
+        if (now.hour >= lockHour) {
+          unlockTime = DateTime(now.year, now.month, now.day + 1, unlockHour, 0, 0);
+        } else if (now.hour < unlockHour) {
+
+          unlockTime = DateTime(now.year, now.month, now.day, unlockHour, 0, 0);
+        } else {
+          unlockTime = now;
+        }
+      } else {
+
+        if (now.hour >= lockHour) {
+          unlockTime = DateTime(now.year, now.month, now.day + 1, unlockHour, 0, 0);
+        } else if (now.hour < unlockHour) {
+          unlockTime = DateTime(now.year, now.month, now.day, unlockHour, 0, 0);
+        } else {
+
+          unlockTime = now;
+        }
+      }
+      final diff = unlockTime.difference(now);
+      final hours = diff.inHours.toString().padLeft(2, '0');
+      final minutes = (diff.inMinutes % 60).toString().padLeft(2, '0');
+      final seconds = (diff.inSeconds % 60).toString().padLeft(2, '0');
+      countdownText = "Unlocks in $hours:$minutes:$seconds";
+    }
 
     return Expanded(
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 8.0),
         padding: const EdgeInsets.all(24.0),
         decoration: BoxDecoration(
-          color: backgroundColor, // Use the provided background color
+          color: backgroundColor, 
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
@@ -253,27 +333,47 @@ class _CheckInScreenState extends State<CheckInScreen> {
               child: isConfirmed
                   ? const Icon(Icons.check_circle, color: Colors.green, size: 50)
                   : ElevatedButton(
-                      onPressed: () {
-                        setState(() {
-                          _checkInConfirmed[timeOfDay] = true;
-                        });
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('$timeOfDay Check-In Confirmed')),
-                        );
-                      },
+                      onPressed: isButtonEnabled
+                          ? () async {
+                              setState(() {
+                                _checkInConfirmed[timeOfDay] = true;
+                              });
+                              final olderAdultId = user?.uid ?? '';
+                              await _firestoreService.addCheckIn(
+                                olderAdultId: olderAdultId,
+                                timeOfDay: timeOfDay,
+                              );
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('$timeOfDay Check-In Confirmed')),
+                              );
+                            }
+                          : null, 
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green,
+                        backgroundColor: isButtonEnabled ? Colors.green : Colors.grey,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Check-In',
-                        style: TextStyle(fontSize: 18, color: Colors.white),
+                        style: const TextStyle(fontSize: 18, color: Colors.white),
                       ),
                     ),
             ),
+            // Countdown timer
+            if (!isButtonEnabled && !isConfirmed)
+              Padding(
+                padding: const EdgeInsets.only(top: 8.0),
+                child: Text(
+                  countdownText,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: Color.fromARGB(255, 0, 0, 0),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
           ],
         ),
       ),

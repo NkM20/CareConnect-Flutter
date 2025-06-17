@@ -1,7 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-class OldAdultDashboard extends StatelessWidget {
+class OldAdultDashboard extends StatefulWidget {
   const OldAdultDashboard({super.key});
+
+  @override
+  State<OldAdultDashboard> createState() => _OldAdultDashboardState();
+}
+
+class _OldAdultDashboardState extends State<OldAdultDashboard> {
+  Future<String> _getGreeting() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return "Hello!";
+    final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+    final name = doc.data()?['name'] ?? '';
+    final hour = DateTime.now().hour;
+    final greeting = (hour < 12)
+        ? 'Good morning'
+        : (hour < 18)
+            ? 'Good afternoon'
+            : 'Good evening';
+    return "$greeting, $name!";
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,7 +117,7 @@ class OldAdultDashboard extends StatelessWidget {
                     actions: [
                       TextButton(
                         onPressed: () {
-                          Navigator.of(context).pop(); // Close the dialog
+                          Navigator.of(context).pop(); 
                         },
                         style: TextButton.styleFrom(
                           foregroundColor: Colors.black,
@@ -106,7 +127,7 @@ class OldAdultDashboard extends StatelessWidget {
                       ),
                       ElevatedButton(
                         onPressed: () {
-                          Navigator.of(context).pop(); // Close the dialog
+                          Navigator.of(context).pop(); 
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('Emergency activated! Help is on the way.'),
@@ -145,45 +166,50 @@ class OldAdultDashboard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              width: double.infinity,
-              height: 100,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                image: const DecorationImage(
-                  image: AssetImage('assets/images/greeting-image.jpg'), // Add your background image to assets
-                  fit: BoxFit.cover,
-                ),
-              ),
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: const Text(
-                'Good Morning, John!',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                  shadows: [
-                    Shadow(
-                      offset: Offset(1, 1),
-                      blurRadius: 4,
-                      color: Colors.black54,
+FutureBuilder<String>(
+              future: _getGreeting(),
+              builder: (context, snapshot) {
+                return Container(
+                  width: double.infinity,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    image: const DecorationImage(
+                      image: AssetImage('assets/images/greeting-image.jpg'),
+                      fit: BoxFit.cover,
                     ),
-                  ],
-                ),
-              ),
+                  ),
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Text(
+                    snapshot.data ?? '',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                      shadows: [
+                        Shadow(
+                          offset: Offset(1, 1),
+                          blurRadius: 4,
+                          color: Colors.black54,
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
             ),
 
             const SizedBox(height: 32),
             Expanded(
               child: Center(
                 child: GridView.count(
-                  crossAxisCount: 3, // 3 columns
-                  crossAxisSpacing: 12.0, // Adjusted spacing between buttons
-                  mainAxisSpacing: 12.0, // Adjusted spacing between rows
-                  childAspectRatio: 1.8, // Adjusted aspect ratio for smaller buttons
+                  crossAxisCount: 3,
+                  crossAxisSpacing: 12.0,
+                  mainAxisSpacing: 12.0, 
+                  childAspectRatio: 1.8, 
                   shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(), // Prevent scrolling
+                  physics: const NeverScrollableScrollPhysics(), 
                   children: [
                     _buildDashboardButton(
                       color: Colors.green.shade200,
@@ -231,7 +257,7 @@ class OldAdultDashboard extends StatelessWidget {
                       label: 'Help',
                       iconColor: Colors.black,
                       textColor: Colors.black,
-                      onPressed: () => Navigator.pushNamed(context, '/help'), // Corrected navigation
+                      onPressed: () => Navigator.pushNamed(context, '/help'),
                     ),
                   ],
                 ),
@@ -261,12 +287,12 @@ class OldAdultDashboard extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 48, color: iconColor), // Increased icon size
-          const SizedBox(height: 16), // Adjusted spacing
+          Icon(icon, size: 48, color: iconColor),
+          const SizedBox(height: 16), 
           Text(
             label,
             style: TextStyle(
-              fontSize: 20, // Increased font size
+              fontSize: 20,
               fontWeight: FontWeight.bold,
               color: textColor,
             ),

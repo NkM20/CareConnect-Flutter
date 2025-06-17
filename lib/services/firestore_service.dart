@@ -49,4 +49,78 @@ class FirestoreService {
       'confirmedAt': Timestamp.now(),
     });
   }
+
+// Add a check-in
+Future<void> addCheckIn({
+  required String olderAdultId,
+  required String timeOfDay, // "Morning" or "Evening"
+}) async {
+  final now = DateTime.now();
+  final dateStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+  await _db.collection('checkIns').add({
+    'olderAdultId': olderAdultId,
+    'timeOfDay': timeOfDay,
+    'checkedInAt': Timestamp.now(),
+    'date': dateStr,
+  });
+}
+
+// Get today's check-ins for an older adult
+Future<List<Map<String, dynamic>>> getTodaysCheckIns(String olderAdultId) async {
+  final now = DateTime.now();
+  final dateStr = "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+  final snapshot = await _db
+      .collection('checkIns')
+      .where('olderAdultId', isEqualTo: olderAdultId)
+      .where('date', isEqualTo: dateStr)
+      .get();
+  return snapshot.docs.map((doc) => doc.data()).toList();
+}
+  // Get all reminders for an older adult
+  Future<List<Map<String, dynamic>>> getReminders(String olderAdultId) async {
+    final snapshot = await _db
+        .collection('reminders')
+        .where('olderAdultId', isEqualTo: olderAdultId)
+        .get();
+    return snapshot.docs.map((doc) => doc.data()).toList();
+  }
+
+  // Get all older adults for a caregiver
+  Future<List<Map<String, dynamic>>> getOlderAdultsByCaregiver(String caregiverId) async {
+    final snapshot = await _db
+        .collection('olderAdults')
+        .where('caregiverId', isEqualTo: caregiverId)
+        .get();
+    return snapshot.docs.map((doc) => doc.data()).toList();
+  }
+
+  // Get all older adults for a family
+  Future<List<Map<String, dynamic>>> getOlderAdultsByFamily(String familyId) async {
+    final snapshot = await _db
+        .collection('olderAdults')
+        .where('familyId', isEqualTo: familyId)
+        .get();
+    return snapshot.docs.map((doc) => doc.data()).toList();
+  }
+
+  // Get all caregivers for an older adult
+  Future<List<Map<String, dynamic>>> getCaregiversByOlderAdult(String olderAdultId    ) async {
+    final snapshot = await _db
+        .collection('caregivers')
+        .where('olderAdultId', isEqualTo: olderAdultId)
+        .get();
+    return snapshot.docs.map((doc) => doc.data()).toList();
+  }
+
+  // Get all families for an older adult
+  Future<List<Map<String, dynamic>>> getFamiliesByOlderAdult(String olderAdultId) async {
+    final snapshot = await _db
+        .collection('families')
+        .where('olderAdultId', isEqualTo: olderAdultId)
+        .get();
+    return snapshot.docs.map((doc) => doc.data()).toList();
+  }   
+
+  
+
 }
