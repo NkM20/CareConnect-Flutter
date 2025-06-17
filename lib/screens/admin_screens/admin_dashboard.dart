@@ -1,9 +1,60 @@
 import 'package:flutter/material.dart';
 import 'package:pie_chart/pie_chart.dart' as pie_chart_package;
 import 'package:fl_chart/fl_chart.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-class AdminDashboardScreen extends StatelessWidget {
+class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
+
+  @override
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
+
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  int totalUsers = 0;
+  int oldAdults = 0;
+  int caregivers = 0;
+  int familyMembers = 0;
+  int admins = 0; // Add admin count
+  int otherUsers = 0; // Optional: for unknown roles
+  bool isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchUserStats();
+  }
+
+  Future<void> _fetchUserStats() async {
+    final usersSnapshot = await FirebaseFirestore.instance.collection('users').get();
+    int old = 0, care = 0, fam = 0, adm = 0, other = 0;
+    for (var doc in usersSnapshot.docs) {
+      final data = doc.data();
+      final roleRaw = data['role'];
+      final role = roleRaw != null ? roleRaw.toString().toLowerCase().trim() : '';
+      // Match roles as set in register.dart
+      if (role == 'older_adult') {
+        old++;
+      } else if (role == 'caregiver') {
+        care++;
+      } else if (role == 'family') {
+        fam++;
+      } else if (role == 'admin') {
+        adm++;
+      } else {
+        other++;
+      }
+    }
+    setState(() {
+      totalUsers = usersSnapshot.size;
+      oldAdults = old;
+      caregivers = care;
+      familyMembers = fam;
+      admins = adm;
+      otherUsers = other; // Optional
+      isLoading = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -53,34 +104,37 @@ class AdminDashboardScreen extends StatelessWidget {
       ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Wrap(
-              spacing: 24,
-              runSpacing: 24,
-              alignment: WrapAlignment.center,
-              children: [
-                _buildStatCard('Total Users', '467', Icons.people, Colors.teal.shade100),
-                _buildStatCard('Old Adults', '354', Icons.person, Colors.green.shade100),
-                _buildStatCard('Caregivers', '57', Icons.health_and_safety, Colors.blue.shade100),
-                _buildStatCard('Family Members', '56', Icons.family_restroom, Colors.lightBlue.shade100),
-              ],
-            ),
-            const SizedBox(height: 32),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildUserGrowthLineChart(context),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: _buildUserGrowthCard(context),
-                ),
-              ],
-            ),
-          ],
-        ),
+        child: isLoading
+            ? const Center(child: CircularProgressIndicator())
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Wrap(
+                    spacing: 24,
+                    runSpacing: 24,
+                    alignment: WrapAlignment.center,
+                    children: [
+                      _buildStatCard('Total Users', '$totalUsers', Icons.people, Colors.teal.shade100),
+                      _buildStatCard('Old Adults', '$oldAdults', Icons.person, Colors.green.shade100),
+                      _buildStatCard('Caregivers', '$caregivers', Icons.health_and_safety, Colors.blue.shade100),
+                      _buildStatCard('Family Members', '$familyMembers', Icons.family_restroom, Colors.lightBlue.shade100),
+                      _buildStatCard('Admins', '$admins', Icons.admin_panel_settings, Colors.red.shade100), // New card
+                    ],
+                  ),
+                  const SizedBox(height: 32),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _buildUserGrowthLineChart(context),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: _buildUserGrowthCard(context),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -142,16 +196,17 @@ class AdminDashboardScreen extends StatelessWidget {
 
   Widget _buildUserGrowthCard(BuildContext context) {
     final dataMap = {
-      "Old Adults": 76.0,
-      "Caregivers": 12.0,
-      "Family Members": 12.0,
+      "Old Adults": oldAdults.toDouble(),
+      "Caregivers": caregivers.toDouble(),
+      "Family Members": familyMembers.toDouble(),
+      "Admins": admins.toDouble(), // Add admins to pie chart
     };
 
     final colorList = [
       Colors.green,
       Colors.blue,
       Colors.orange,
-      Colors.red,
+      Colors.red.shade300, // Use a distinct red for admins
     ];
 
     return Card(

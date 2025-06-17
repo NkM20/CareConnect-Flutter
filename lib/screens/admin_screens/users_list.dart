@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class UsersListScreen extends StatefulWidget {
   const UsersListScreen({super.key});
@@ -8,41 +9,67 @@ class UsersListScreen extends StatefulWidget {
 }
 
 class _UsersListScreenState extends State<UsersListScreen> {
-  final List<Map<String, String>> _users = List.generate(50, (index) {
-    final names = [
-      'João',
-      'Maria',
-      'Pedro',
-      'Ana',
-      'Carlos',
-      'Beatriz',
-      'Rafael',
-      'Sofia',
-      'Manuel',
-      'Carla',
-      'Ricardo',
-      'Helena',
-      'Tiago',
-      'Marta',
-      'José',
-      'Patrícia'
-    ];
-    final roles = ['Old Adult', 'Admin', 'Family Member', 'Caregiver'];
-    final name = names[index % names.length];
-    return {
-      'name': name,
-      'email': '${name.toLowerCase()}@example.com',
-      'role': roles[index % roles.length],
-    };
-  });
-
+  List<Map<String, dynamic>> _users = [];
   int _currentPage = 0;
   final int _rowsPerPage = 10;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchUsers();
+  }
+
+  Future<void> _fetchUsers() async {
+    setState(() => _isLoading = true);
+    final snapshot = await FirebaseFirestore.instance.collection('users').get();
+    setState(() {
+      _users = snapshot.docs.map((doc) {
+        final data = doc.data();
+        data['uid'] = doc.id;
+        return data;
+      }).toList();
+      _isLoading = false;
+    });
+  }
+
+  Future<void> _toggleAdmin(int globalIndex, bool isAdmin) async {
+    final user = _users[globalIndex];
+    final newRole = isAdmin ? 'older_adult' : 'admin';
+    await FirebaseFirestore.instance.collection('users').doc(user['uid']).update({'role': newRole});
+    setState(() {
+      _users[globalIndex]['role'] = newRole;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isAdmin
+              ? 'Admin privileges revoked successfully!'
+              : 'User successfully made an admin!',
+        ),
+        backgroundColor: isAdmin ? Colors.red : Colors.green,
+      ),
+    );
+  }
+
+  Future<void> _deleteUser(int globalIndex) async {
+    final user = _users[globalIndex];
+    await FirebaseFirestore.instance.collection('users').doc(user['uid']).delete();
+    setState(() {
+      _users.removeAt(globalIndex);
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('User deleted successfully!'),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final int totalPages = (_users.length / _rowsPerPage).ceil();
-    final List<Map<String, String>> paginatedUsers = _users.skip(_currentPage * _rowsPerPage).take(_rowsPerPage).toList();
+    final List<Map<String, dynamic>> paginatedUsers = _users.skip(_currentPage * _rowsPerPage).take(_rowsPerPage).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -99,99 +126,101 @@ class _UsersListScreenState extends State<UsersListScreen> {
             ),
             const SizedBox(height: 16),
             Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Column(
-                  children: [
-                    SizedBox(
-                      width: MediaQuery.of(context).size.width,
-                      child: DataTable(
-                        columns: const [
-                          DataColumn(label: Text('Name', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('Email', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('Role', style: TextStyle(fontWeight: FontWeight.bold))),
-                          DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold))),
-                        ],
-                        rows: paginatedUsers.asMap().entries.map((entry) {
-                          final index = entry.key;
-                          final user = entry.value;
-                          final isAdmin = user['role'] == 'Admin';
-                          return DataRow(cells: [
-                            DataCell(Text(user['name']!)),
-                            DataCell(Text(user['email']!)),
-                            DataCell(Text(user['role']!)),
-                            DataCell(
-                              ElevatedButton(
-                                onPressed: () {
-                                  _showConfirmationDialog(
-                                    context,
-                                    isAdmin ? 'Revoke Admin' : 'Make Admin',
-                                    isAdmin
-                                        ? 'Are you sure you want to revoke admin privileges for this user?'
-                                        : 'Are you sure you want to make this user an admin?',
-                                    () {
-                                      setState(() {
-                                        final globalIndex = _currentPage * _rowsPerPage + index;
-                                        _users[globalIndex]['role'] = isAdmin ? 'Old Adult' : 'Admin';
-                                      });
-                                      Navigator.of(context).pop();
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            isAdmin
-                                                ? 'Admin privileges revoked successfully!'
-                                                : 'User successfully made an admin!',
-                                          ),
-                                          backgroundColor: isAdmin ? Colors.red : Colors.green,
-                                        ),
-                                      );
-                                    },
-                                  );
-                                },
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: isAdmin ? Colors.red : Colors.blue,
-                                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                ),
-                                child: Text(
-                                  isAdmin ? 'Revoke Admin' : 'Make Admin',
-                                  style: const TextStyle(color: Colors.white),
-                                ),
-                              ),
+              child: _isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            width: MediaQuery.of(context).size.width,
+                            child: DataTable(
+                              columns: const [
+                                DataColumn(label: Text('Name', style: TextStyle(fontWeight: FontWeight.bold))),
+                                DataColumn(label: Text('Email', style: TextStyle(fontWeight: FontWeight.bold))),
+                                DataColumn(label: Text('Role', style: TextStyle(fontWeight: FontWeight.bold))),
+                                DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold))),
+                              ],
+                              rows: paginatedUsers.asMap().entries.map((entry) {
+                                final index = entry.key;
+                                final user = entry.value;
+                                final role = (user['role'] ?? '').toString();
+                                String displayRole;
+                                if (role == 'admin') {
+                                  displayRole = 'Admin';
+                                } else if (role == 'family') {
+                                  displayRole = 'Family Member';
+                                } else if (role == 'caregiver') {
+                                  displayRole = 'Caregiver';
+                                } else if (role == 'older_adult') {
+                                  displayRole = 'Old Adult';
+                                } else if (role.isEmpty) {
+                                  displayRole = 'No Role';
+                                } else {
+                                  displayRole = 'Unknown Role';
+                                }
+                                return DataRow(cells: [
+                                  DataCell(Text(user['name'] ?? '')),
+                                  DataCell(Text(user['email'] ?? '')),
+                                  DataCell(Text(displayRole)),
+                                  DataCell(
+                                    ElevatedButton(
+                                      onPressed: () {
+                                        _showConfirmationDialog(
+                                          context,
+                                          'Delete User',
+                                          'Are you sure you want to delete this user? This action cannot be undone.',
+                                          () async {
+                                            final globalIndex = _currentPage * _rowsPerPage + index;
+                                            await _deleteUser(globalIndex);
+                                            Navigator.of(context).pop();
+                                          },
+                                        );
+                                      },
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.red,
+                                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                      ),
+                                      child: const Text(
+                                        'Delete',
+                                        style: TextStyle(color: Colors.white),
+                                      ),
+                                    ),
+                                  ),
+                                ]);
+                              }).toList(),
                             ),
-                          ]);
-                        }).toList(),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton(
+                                onPressed: _currentPage > 0
+                                    ? () {
+                                        setState(() {
+                                          _currentPage--;
+                                        });
+                                      }
+                                    : null,
+                                icon: const Icon(Icons.arrow_back),
+                              ),
+                              Text('Page ${_currentPage + 1} of $totalPages'),
+                              IconButton(
+                                onPressed: _currentPage < totalPages - 1
+                                    ? () {
+                                        setState(() {
+                                          _currentPage++;
+                                        });
+                                      }
+                                    : null,
+                                icon: const Icon(Icons.arrow_forward),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        IconButton(
-                          onPressed: _currentPage > 0
-                              ? () {
-                                  setState(() {
-                                    _currentPage--;
-                                  });
-                                }
-                              : null,
-                          icon: const Icon(Icons.arrow_back),
-                        ),
-                        Text('Page ${_currentPage + 1} of $totalPages'),
-                        IconButton(
-                          onPressed: _currentPage < totalPages - 1
-                              ? () {
-                                  setState(() {
-                                    _currentPage++;
-                                  });
-                                }
-                              : null,
-                          icon: const Icon(Icons.arrow_forward),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
             ),
           ],
         ),
@@ -234,10 +263,10 @@ class _UsersListScreenState extends State<UsersListScreen> {
             ElevatedButton(
               onPressed: onConfirm,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue,
+                backgroundColor: Colors.red,
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Confirm'),
+              child: const Text('Delete'),
             ),
           ],
         );
