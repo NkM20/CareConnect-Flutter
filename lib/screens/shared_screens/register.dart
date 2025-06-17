@@ -121,6 +121,7 @@ class _RegisterFormState extends State<_RegisterForm> {
             'phone': fullPhone,
             'role': _selectedRole?.toLowerCase(),
             'uid': credential.user!.uid,
+            'created_at': FieldValue.serverTimestamp(),
           });
 
       ScaffoldMessenger.of(context).showSnackBar(

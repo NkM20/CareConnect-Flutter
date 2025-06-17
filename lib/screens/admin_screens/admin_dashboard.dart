@@ -265,100 +265,136 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Widget _buildUserGrowthLineChart(BuildContext context) {
-    final List<FlSpot> userGrowthData = [
-      FlSpot(0, 50),
-      FlSpot(1, 100),
-      FlSpot(2, 150),
-      FlSpot(3, 220),
-      FlSpot(4, 300),
-      FlSpot(5, 380),
-      FlSpot(6, 467),
-      FlSpot(7, 500),
-      FlSpot(8, 530),
-      FlSpot(9, 560),
-      FlSpot(10, 590),
-      FlSpot(11, 620),
-      FlSpot(12, 650),
-      FlSpot(13, 680),
-      FlSpot(14, 710),
-      FlSpot(15, 740),
-      FlSpot(16, 770),
-      FlSpot(17, 800),
-      FlSpot(18, 830),
-      FlSpot(19, 860),
-      FlSpot(20, 890),
-      FlSpot(21, 920),
-      FlSpot(22, 950),
-    ];
+    return FutureBuilder<QuerySnapshot>(
+      future: FirebaseFirestore.instance.collection('users').orderBy('created_at', descending: false).get(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final docs = snapshot.data!.docs;
+        if (docs.isEmpty) {
+          return const Center(child: Text('No user data'));
+        }
 
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: SizedBox(
-        height: MediaQuery.of(context).size.width / 5.5,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'User Growth Over Time',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              Expanded(
-                child: LineChart(
-                  LineChartData(
-                    gridData: FlGridData(show: false),
-                    titlesData: FlTitlesData(
-                      leftTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          getTitlesWidget: (value, meta) {
-                            if (value % 100 == 0) {
-                              return Text('${value.toInt()}', style: const TextStyle(fontSize: 12));
-                            }
-                            return const SizedBox.shrink();
-                          },
-                          reservedSize: 40,
+        // Count users per day
+        final Map<DateTime, int> usersPerDay = {};
+        for (var doc in docs) {
+          final data = doc.data() as Map<String, dynamic>;
+          DateTime? created;
+          if (data['created_at'] is Timestamp) {
+            created = (data['created_at'] as Timestamp).toDate();
+          } else if (data['created_at'] is DateTime) {
+            created = data['created_at'] as DateTime;
+          } else if (data['created_at'] != null) {
+            created = DateTime.tryParse(data['created_at'].toString());
+          }
+          if (created != null) {
+            final day = DateTime(created.year, created.month, created.day);
+            usersPerDay[day] = (usersPerDay[day] ?? 0) + 1;
+          }
+        }
+
+        // Build cumulative growth data
+        final sortedDays = usersPerDay.keys.toList()..sort();
+        List<FlSpot> userGrowthData = [];
+        int cumulative = 0;
+        for (int i = 0; i < sortedDays.length; i++) {
+          cumulative += usersPerDay[sortedDays[i]]!;
+          userGrowthData.add(FlSpot(i.toDouble(), cumulative.toDouble()));
+        }
+
+        if (userGrowthData.isEmpty) {
+          userGrowthData.add(const FlSpot(0, 0));
+        }
+
+        return Card(
+          elevation: 2,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          child: SizedBox(
+            height: MediaQuery.of(context).size.width / 5.5,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'User Growth Over Time',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 16),
+                  Expanded(
+                    child: LineChart(
+                      LineChartData(
+                        gridData: FlGridData(show: false),
+                        titlesData: FlTitlesData(
+                          leftTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              interval: (() {
+                                // Calculate a nice interval for Y axis (5, 10, 20, etc)
+                                if (userGrowthData.isEmpty) return 1.0;
+                                final maxY = userGrowthData.map((e) => e.y).fold<double>(0, (a, b) => a > b ? a : b);
+                                if (maxY <= 10) return 1.0;
+                                if (maxY <= 50) return 5.0;
+                                if (maxY <= 100) return 10.0;
+                                if (maxY <= 200) return 20.0;
+                                if (maxY <= 500) return 50.0;
+                                return 100.0;
+                              })(),
+                              getTitlesWidget: (value, meta) {
+                                return Text('${value.toInt()}', style: const TextStyle(fontSize: 12));
+                              },
+                              reservedSize: 40,
+                            ),
+                          ),
+                          bottomTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              interval: 1,
+                              getTitlesWidget: (value, meta) {
+                                int idx = value.toInt();
+                                // Show only a few labels to avoid overlap
+                                if (idx >= 0 && idx < sortedDays.length) {
+                                  int n = sortedDays.length <= 7 ? 1 : (sortedDays.length ~/ 6).clamp(1, sortedDays.length);
+                                  if (idx == 0 || idx == sortedDays.length - 1 || idx % n == 0) {
+                                    final d = sortedDays[idx];
+                                    return Padding(
+                                      padding: const EdgeInsets.only(top: 8.0),
+                                      child: Text('${d.day}/${d.month}', style: const TextStyle(fontSize: 12)),
+                                    );
+                                  }
+                                }
+                                return const SizedBox.shrink();
+                              },
+                              reservedSize: 36,
+                            ),
+                          ),
+                          topTitles: AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
+                          ),
+                          rightTitles: AxisTitles(
+                            sideTitles: SideTitles(showTitles: false),
+                          ),
                         ),
-                      ),
-                      bottomTitles: AxisTitles(
-                        sideTitles: SideTitles(
-                          showTitles: true,
-                          getTitlesWidget: (value, meta) {
-                            if (value % 5 == 0) {
-                              return Text('Day ${value.toInt() + 1}', style: const TextStyle(fontSize: 12));
-                            }
-                            return const SizedBox.shrink();
-                          },
-                          reservedSize: 30,
-                        ),
-                      ),
-                      topTitles: AxisTitles(
-                        sideTitles: SideTitles(showTitles: false),
-                      ),
-                      rightTitles: AxisTitles(
-                        sideTitles: SideTitles(showTitles: false),
+                        borderData: FlBorderData(show: false),
+                        lineBarsData: [
+                          LineChartBarData(
+                            spots: userGrowthData,
+                            isCurved: true,
+                            barWidth: 4,
+                            color: Colors.blue,
+                            belowBarData: BarAreaData(show: true, color: Colors.blue.withOpacity(0.2)),
+                          ),
+                        ],
                       ),
                     ),
-                    borderData: FlBorderData(show: false),
-                    lineBarsData: [
-                      LineChartBarData(
-                        spots: userGrowthData,
-                        isCurved: true,
-                        barWidth: 4,
-                        color: Colors.blue,
-                        belowBarData: BarAreaData(show: true, color: Colors.blue.withOpacity(0.2)),
-                      ),
-                    ],
                   ),
-                ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
