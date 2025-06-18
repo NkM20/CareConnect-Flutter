@@ -35,24 +35,33 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             const Spacer(),
-            TextButton(
+            // Add styled buttons for Sign In and Register in the header
+            ElevatedButton.icon(
+              icon: const Icon(Icons.login, size: 20, color: Colors.white),
+              label: const Text('Sign In', style: TextStyle(fontSize: 16, color: Colors.white)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                elevation: 2,
+              ),
               onPressed: () {
                 Navigator.pushNamed(context, '/login');
               },
-              child: const Text(
-                'Sign In',
-                style: TextStyle(fontSize: 16, color: Colors.black),
-              ),
             ),
-            const SizedBox(width: 16),
-            TextButton(
+            const SizedBox(width: 12),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.person_add_alt_1, size: 20, color: Colors.white),
+              label: const Text('Register', style: TextStyle(fontSize: 16, color: Colors.white)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blue,
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                elevation: 2,
+              ),
               onPressed: () {
                 Navigator.pushNamed(context, '/register');
               },
-              child: const Text(
-                'Register',
-                style: TextStyle(fontSize: 16, color: Colors.black),
-              ),
             ),
           ],
         ),
@@ -122,25 +131,7 @@ class HomeScreen extends StatelessWidget {
                                       ],
                                     ),
                                     const SizedBox(height: 32),
-                                    ElevatedButton(
-                                      onPressed: () {
-                                        Navigator.pushNamed(context, '/login');
-                                      },
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.green,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 24,
-                                          vertical: 12,
-                                        ),
-                                      ),
-                                      child: const Text(
-                                        'Get Started',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
+                                    // Remove the Row with Sign In and Register buttons and the "Need help?" row
                                   ],
                                 ),
                               ),
@@ -192,25 +183,7 @@ class HomeScreen extends StatelessWidget {
                                       ),
                                     ),
                                     const SizedBox(height: 24),
-                                    ElevatedButton(
-                                      onPressed: () {
-                                        Navigator.pushNamed(context, '/login');
-                                      },
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.green,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 24,
-                                          vertical: 12,
-                                        ),
-                                      ),
-                                      child: const Text(
-                                        'Get Started',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
+                                    // Remove the Column with Sign In and Register buttons and the "Need help?" row
                                   ],
                                 ),
                               ),
