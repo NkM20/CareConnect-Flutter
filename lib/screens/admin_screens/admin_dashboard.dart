@@ -79,8 +79,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             ),
             const SizedBox(width: 16),
             TextButton(
-              onPressed: () {
-                Navigator.pushNamed(context, '/users_list');
+              onPressed: () async {
+                await Navigator.pushNamed(context, '/users_list');
+                // Quando voltar da lista de usuários, atualiza os stats
+                _fetchUserStats();
               },
               child: const Text('Users List', style: TextStyle(color: Colors.black)),
             ),

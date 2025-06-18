@@ -258,134 +258,146 @@ class _UsersListScreenState extends State<UsersListScreen> {
             ),
             const SizedBox(height: 12),
             Expanded(
-              child: _isLoading
-                  ? const Center(child: CircularProgressIndicator())
-                  : SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Column(
-                        children: [
-                          SizedBox(
-                            width: MediaQuery.of(context).size.width,
-                            child: DataTable(
-                              columns: const [
-                                DataColumn(label: Text('Name', style: TextStyle(fontWeight: FontWeight.bold))),
-                                DataColumn(label: Text('Email', style: TextStyle(fontWeight: FontWeight.bold))),
-                                DataColumn(label: Text('Role', style: TextStyle(fontWeight: FontWeight.bold))),
-                                DataColumn(label: Text('Last Login', style: TextStyle(fontWeight: FontWeight.bold))),
-                                DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold))),
-                              ],
-                              rows: paginatedUsers.asMap().entries.map((entry) {
-                                final index = entry.key;
-                                final user = entry.value;
-                                final role = (user['role'] ?? '').toString();
-                                String displayRole;
-                                Icon roleIcon;
-                                if (role == 'admin') {
-                                  displayRole = 'Admin';
-                                  roleIcon = const Icon(Icons.admin_panel_settings, color: Colors.red, size: 20);
-                                } else if (role == 'family') {
-                                  displayRole = 'Family Member';
-                                  roleIcon = const Icon(Icons.family_restroom, color: Colors.green, size: 20);
-                                } else if (role == 'caregiver') {
-                                  displayRole = 'Caregiver';
-                                  roleIcon = const Icon(Icons.health_and_safety, color: Colors.blue, size: 20);
-                                } else if (role == 'older_adult') {
-                                  displayRole = 'Old Adult';
-                                  roleIcon = const Icon(Icons.elderly, color: Colors.brown, size: 20);
-                                } else if (role.isEmpty) {
-                                  displayRole = 'No Role';
-                                  roleIcon = const Icon(Icons.help_outline, color: Colors.grey, size: 20);
+              child: StreamBuilder<QuerySnapshot>(
+                stream: FirebaseFirestore.instance.collection('users').snapshots(),
+                builder: (context, snapshot) {
+                  if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                  final users = snapshot.data!.docs;
+                  final int totalPages = (users.length / _rowsPerPage).ceil();
+                  final List<Map<String, dynamic>> paginatedUsers = users.skip(_currentPage * _rowsPerPage).take(_rowsPerPage).map((doc) {
+                    final data = doc.data() as Map<String, dynamic>;
+                    data['uid'] = doc.id;
+                    return data;
+                  }).toList();
+
+                  return SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Column(
+                      children: [
+                        SizedBox(
+                          width: MediaQuery.of(context).size.width,
+                          child: DataTable(
+                            columns: const [
+                              DataColumn(label: Text('Name', style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text('Email', style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text('Role', style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text('Last Login', style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold))),
+                            ],
+                            rows: paginatedUsers.asMap().entries.map((entry) {
+                              final index = entry.key;
+                              final user = entry.value;
+                              final role = (user['role'] ?? '').toString();
+                              String displayRole;
+                              Icon roleIcon;
+                              if (role == 'admin') {
+                                displayRole = 'Admin';
+                                roleIcon = const Icon(Icons.admin_panel_settings, color: Colors.red, size: 20);
+                              } else if (role == 'family') {
+                                displayRole = 'Family Member';
+                                roleIcon = const Icon(Icons.family_restroom, color: Colors.green, size: 20);
+                              } else if (role == 'caregiver') {
+                                displayRole = 'Caregiver';
+                                roleIcon = const Icon(Icons.health_and_safety, color: Colors.blue, size: 20);
+                              } else if (role == 'older_adult') {
+                                displayRole = 'Old Adult';
+                                roleIcon = const Icon(Icons.elderly, color: Colors.brown, size: 20);
+                              } else if (role.isEmpty) {
+                                displayRole = 'No Role';
+                                roleIcon = const Icon(Icons.help_outline, color: Colors.grey, size: 20);
+                              } else {
+                                displayRole = 'Unknown Role';
+                                roleIcon = const Icon(Icons.help_outline, color: Colors.grey, size: 20);
+                              }
+
+                              // Formatar o last_login
+                              String lastLoginStr = '-';
+                              final lastLogin = user['last_login'];
+                              if (lastLogin != null) {
+                                DateTime dt;
+                                if (lastLogin is Timestamp) {
+                                  dt = lastLogin.toDate();
+                                } else if (lastLogin is DateTime) {
+                                  dt = lastLogin;
                                 } else {
-                                  displayRole = 'Unknown Role';
-                                  roleIcon = const Icon(Icons.help_outline, color: Colors.grey, size: 20);
+                                  dt = DateTime.tryParse(lastLogin.toString()) ?? DateTime(1970);
                                 }
+                                lastLoginStr =
+                                    '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year} '
+                                    '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+                              }
 
-                                // Formatar o last_login
-                                String lastLoginStr = '-';
-                                final lastLogin = user['last_login'];
-                                if (lastLogin != null) {
-                                  DateTime dt;
-                                  if (lastLogin is Timestamp) {
-                                    dt = lastLogin.toDate();
-                                  } else if (lastLogin is DateTime) {
-                                    dt = lastLogin;
-                                  } else {
-                                    dt = DateTime.tryParse(lastLogin.toString()) ?? DateTime(1970);
-                                  }
-                                  lastLoginStr =
-                                      '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year} '
-                                      '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
-                                }
-
-                                return DataRow(cells: [
-                                  DataCell(Text(user['name'] ?? '')),
-                                  DataCell(Text(user['email'] ?? '')),
-                                  DataCell(Row(
-                                    children: [
-                                      roleIcon,
-                                      const SizedBox(width: 6),
-                                      Text(displayRole),
-                                    ],
-                                  )),
-                                  DataCell(Text(lastLoginStr)),
-                                  DataCell(
-                                    ElevatedButton(
-                                      onPressed: () {
-                                        _showConfirmationDialog(
-                                          context,
-                                          'Delete User',
-                                          'Are you sure you want to delete this user? This action cannot be undone.',
-                                          () async {
-                                            final globalIndex = _currentPage * _rowsPerPage + index;
-                                            await _deleteUser(globalIndex);
-                                            Navigator.of(context).pop();
-                                          },
-                                        );
-                                      },
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: Colors.red,
-                                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                      ),
-                                      child: const Text(
-                                        'Delete',
-                                        style: TextStyle(color: Colors.white),
-                                      ),
+                              return DataRow(cells: [
+                                DataCell(Text(user['name'] ?? '')),
+                                DataCell(Text(user['email'] ?? '')),
+                                DataCell(Row(
+                                  children: [
+                                    roleIcon,
+                                    const SizedBox(width: 6),
+                                    Text(displayRole),
+                                  ],
+                                )),
+                                DataCell(Text(lastLoginStr)),
+                                DataCell(
+                                  ElevatedButton(
+                                    onPressed: () {
+                                      _showConfirmationDialog(
+                                        context,
+                                        'Delete User',
+                                        'Are you sure you want to delete this user? This action cannot be undone.',
+                                        () async {
+                                          final globalIndex = _currentPage * _rowsPerPage + index;
+                                          await _deleteUser(globalIndex);
+                                          Navigator.of(context).pop();
+                                        },
+                                      );
+                                    },
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: Colors.red,
+                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                    ),
+                                    child: const Text(
+                                      'Delete',
+                                      style: TextStyle(color: Colors.white),
                                     ),
                                   ),
-                                ]);
-                              }).toList(),
+                                ),
+                              ]);
+                            }).toList(),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            IconButton(
+                              onPressed: _currentPage > 0
+                                  ? () {
+                                      setState(() {
+                                        _currentPage--;
+                                      });
+                                    }
+                                  : null,
+                              icon: const Icon(Icons.arrow_back),
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              IconButton(
-                                onPressed: _currentPage > 0
-                                    ? () {
-                                        setState(() {
-                                          _currentPage--;
-                                        });
-                                      }
-                                    : null,
-                                icon: const Icon(Icons.arrow_back),
-                              ),
-                              Text('Page ${_currentPage + 1} of $totalPages'),
-                              IconButton(
-                                onPressed: _currentPage < totalPages - 1
-                                    ? () {
-                                        setState(() {
-                                          _currentPage++;
-                                        });
-                                      }
-                                    : null,
-                                icon: const Icon(Icons.arrow_forward),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                            Text('Page ${_currentPage + 1} of $totalPages'),
+                            IconButton(
+                              onPressed: _currentPage < totalPages - 1
+                                  ? () {
+                                      setState(() {
+                                        _currentPage++;
+                                      });
+                                    }
+                                  : null,
+                              icon: const Icon(Icons.arrow_forward),
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
+                  );
+                },
+              ),
             ),
           ],
         ),
