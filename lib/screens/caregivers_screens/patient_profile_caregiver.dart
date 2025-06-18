@@ -339,15 +339,6 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
         child: SingleChildScrollView(
           child: Column(
             children: [
-              TextField(
-                decoration: const InputDecoration(
-                  labelText: 'Search tasks or alerts...',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.search),
-                ),
-                onChanged: (value) => setState(() => filterText = value),
-              ),
-              const SizedBox(height: 16),
               Row(
                 children: [
                   CircleAvatar(backgroundImage: AssetImage(image), radius: 40),

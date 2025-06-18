@@ -13,8 +13,7 @@ class CaregiverDashboard extends StatefulWidget {
 class _CaregiverDashboardState extends State<CaregiverDashboard> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _taskNameController = TextEditingController();
-  final TextEditingController _taskDescriptionController =
-      TextEditingController();
+  final TextEditingController _taskDescriptionController = TextEditingController();
   final List<Map<String, dynamic>> _linkedPatients = [];
   final List<Map<String, dynamic>> _todayTasks = [];
   final List<String> _alerts = [];
@@ -23,12 +22,11 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
 
   Future<void> linkPatientToCaregiver(String email) async {
     try {
-      final querySnapshot =
-          await FirebaseFirestore.instance
-              .collection('users')
-              .where('email', isEqualTo: email)
-              .where('role', isEqualTo: 'older_adult')
-              .get();
+      final querySnapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .where('email', isEqualTo: email)
+          .where('role', isEqualTo: 'older_adult')
+          .get();
 
       if (querySnapshot.docs.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -51,9 +49,7 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
 
       fetchLinkedPatients();
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Error: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
   }
 
@@ -61,11 +57,7 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
     final currentUser = FirebaseAuth.instance.currentUser;
     final caregiverId = currentUser!.uid;
 
-    final caregiverSnapshot =
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(caregiverId)
-            .get();
+    final caregiverSnapshot = await FirebaseFirestore.instance.collection('users').doc(caregiverId).get();
 
     if (caregiverSnapshot.exists) {
       setState(() {
@@ -73,23 +65,24 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
       });
     }
 
-    final links =
-        await FirebaseFirestore.instance
-            .collection('caregiver_patients')
-            .where('caregiver_id', isEqualTo: caregiverId)
-            .get();
+    final links = await FirebaseFirestore.instance
+        .collection('caregiver_patients')
+        .where('caregiver_id', isEqualTo: caregiverId)
+        .get();
 
     final List<Map<String, dynamic>> patients = [];
 
     for (var doc in links.docs) {
-      final patientRef =
-          await FirebaseFirestore.instance
-              .collection('users')
-              .doc(doc['patient_id'])
-              .get();
+      final patientRef = await FirebaseFirestore.instance.collection('users').doc(doc['patient_id']).get();
       if (patientRef.exists) {
         final data = patientRef.data()!..['id'] = patientRef.id;
-        patients.add(data);
+        patients.add({
+          'id': patientRef.id,
+          'name': data['name'],
+          'email': data['email'],
+          'image': data['image'] ?? 'assets/images/default-profile-picture.png',
+          'dob': data['dob'] ?? '',
+        });
         await fetchTasksForPatient(data);
       }
     }
@@ -102,15 +95,13 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
 
   Future<void> fetchTasksForPatient(Map<String, dynamic> patient) async {
     final today = DateTime.now();
-    final dateStr =
-        "${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}";
+    final dateStr = "${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}";
 
-    final taskSnapshot =
-        await FirebaseFirestore.instance
-            .collection('tasks')
-            .where('patient_id', isEqualTo: patient['id'])
-            .where('date', isEqualTo: dateStr)
-            .get();
+    final taskSnapshot = await FirebaseFirestore.instance
+        .collection('tasks')
+        .where('patient_id', isEqualTo: patient['id'])
+        .where('date', isEqualTo: dateStr)
+        .get();
 
     for (var doc in taskSnapshot.docs) {
       final data = doc.data();
@@ -118,9 +109,7 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
       _todayTasks.add(data);
 
       if (data['status'] == 'missed') {
-        _alerts.add(
-          "${patient['name']} missed ${data['name']} at ${data['time']}",
-        );
+        _alerts.add("${patient['name']} missed ${data['name']} at ${data['time']}");
       }
     }
 
@@ -147,6 +136,21 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
     _taskDescriptionController.clear();
     _selectedPatientId = null;
     fetchLinkedPatients();
+  }
+
+  int _calculateAge(String dob) {
+    try {
+      final parts = dob.split('/');
+      final birthDate = DateTime(int.parse(parts[2]), int.parse(parts[1]), int.parse(parts[0]));
+      final today = DateTime.now();
+      int age = today.year - birthDate.year;
+      if (today.month < birthDate.month || (today.month == birthDate.month && today.day < birthDate.day)) {
+        age--;
+      }
+      return age;
+    } catch (_) {
+      return 0;
+    }
   }
 
   String getGreeting() {
@@ -181,19 +185,11 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
                 children: [
                   TextSpan(
                     text: 'Care',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green,
-                    ),
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.green),
                   ),
                   TextSpan(
                     text: 'Connect',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.blue,
-                    ),
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue),
                   ),
                 ],
               ),
@@ -203,32 +199,21 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextButton(
-                  onPressed: () {
-                    Navigator.pushNamed(context, '/caregiver_dashboard');
-                  },
+                  onPressed: () => Navigator.pushNamed(context, '/caregiver_dashboard'),
                   child: Text(
                     'Dashboard',
                     style: TextStyle(
-                      color:
-                          ModalRoute.of(context)?.settings.name ==
-                                  '/caregiver_dashboard'
-                              ? Colors.blue
-                              : Colors.black,
+                      color: ModalRoute.of(context)?.settings.name == '/caregiver_dashboard' ? Colors.blue : Colors.black,
                     ),
                   ),
                 ),
                 const SizedBox(width: 16),
                 TextButton(
-                  onPressed: () {
-                    Navigator.pushNamed(context, '/patients');
-                  },
+                  onPressed: () => Navigator.pushNamed(context, '/patients'),
                   child: Text(
                     'Patients',
                     style: TextStyle(
-                      color:
-                          ModalRoute.of(context)?.settings.name == '/patients'
-                              ? Colors.blue
-                              : Colors.black,
+                      color: ModalRoute.of(context)?.settings.name == '/patients' ? Colors.blue : Colors.black,
                     ),
                   ),
                 ),
@@ -238,22 +223,9 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications, color: Colors.black),
-            onPressed: () {},
-          ),
-          IconButton(
-            icon: const Icon(Icons.account_circle, color: Colors.black),
-            onPressed: () {
-              Navigator.pushNamed(context, '/profile');
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.black),
-            onPressed: () {
-              Navigator.pushNamed(context, '/home_screen');
-            },
-          ),
+          IconButton(icon: const Icon(Icons.notifications, color: Colors.black), onPressed: () {}),
+          IconButton(icon: const Icon(Icons.account_circle, color: Colors.black), onPressed: () => Navigator.pushNamed(context, '/profile')),
+          IconButton(icon: const Icon(Icons.logout, color: Colors.black), onPressed: () => Navigator.pushNamed(context, '/home_screen')),
         ],
       ),
       body: Padding(
@@ -268,18 +240,9 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        '${getGreeting()}, $caregiverName!',
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                      Text('${getGreeting()}, $caregiverName!', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 8),
-                      Text(
-                        todayFormatted,
-                        style: TextStyle(fontSize: 16, color: Colors.grey[600]),
-                      ),
+                      Text(todayFormatted, style: TextStyle(fontSize: 16, color: Colors.grey[600])),
                     ],
                   ),
                   Row(
@@ -288,194 +251,181 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
                         onPressed: () {
                           showDialog(
                             context: context,
-                            builder: (BuildContext context) {
-                              return AlertDialog(
-                                title: const Text('Add Patient'),
-                                content: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Text('Email of older adult'),
-                                    const SizedBox(height: 8),
-                                    TextField(
-                                      controller: _emailController,
-                                      decoration: InputDecoration(
-                                        hintText: 'Enter email',
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            8.0,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed:
-                                        () => Navigator.of(context).pop(),
-                                    style: TextButton.styleFrom(
-                                      backgroundColor: Colors.grey[600],
-                                    ),
-                                    child: const Text(
-                                      'Cancel',
-                                      style: TextStyle(color: Colors.white),
-                                    ),
-                                  ),
-                                  ElevatedButton(
-                                    onPressed: () {
-                                      linkPatientToCaregiver(
-                                        _emailController.text,
-                                      );
-                                      Navigator.of(context).pop();
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.green,
-                                    ),
-                                    child: const Text(
-                                      'Link Patient',
-                                      style: TextStyle(color: Colors.white),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
+                            builder: (_) => AlertDialog(
+                              title: const Text('Add Patient'),
+                              content: TextField(
+                                controller: _emailController,
+                                decoration: const InputDecoration(labelText: 'Older Adult Email'),
+                              ),
+                              actions: [
+                                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                                ElevatedButton(onPressed: () {
+                                  linkPatientToCaregiver(_emailController.text);
+                                  Navigator.pop(context);
+                                }, child: const Text('Link')),
+                              ],
+                            ),
                           );
                         },
                         icon: const Icon(Icons.person_add, color: Colors.white),
-                        label: const Text(
-                          'Add Patient',
-                          style: TextStyle(color: Colors.white),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blue,
-                        ),
+                        label: const Text('Add Patient', style: TextStyle(color: Colors.white)),
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
                       ),
                       const SizedBox(width: 8),
                       ElevatedButton.icon(
                         onPressed: () {
                           showDialog(
                             context: context,
-                            builder: (BuildContext context) {
-                              return AlertDialog(
-                                title: const Text('Add Task'),
-                                content: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    DropdownButtonFormField<String>(
-                                      hint: const Text('Select Patient'),
-                                      value: _selectedPatientId,
-                                      items:
-                                          _linkedPatients.map((patient) {
-                                            return DropdownMenuItem<String>(
-                                              value: patient['id'],
-                                              child: Text(
-                                                patient['name'] ?? 'Unnamed',
-                                              ),
-                                            );
-                                          }).toList(),
-                                      onChanged: (value) {
-                                        setState(
-                                          () => _selectedPatientId = value,
-                                        );
-                                      },
-                                    ),
-                                    const SizedBox(height: 8),
-                                    TextField(
-                                      controller: _taskNameController,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Task Name',
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    TextField(
-                                      controller: _taskDescriptionController,
-                                      decoration: const InputDecoration(
-                                        labelText: 'Description',
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed:
-                                        () => Navigator.of(context).pop(),
-                                    child: const Text('Cancel'),
+                            builder: (_) => AlertDialog(
+                              title: const Text('Add Task'),
+                              content: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  DropdownButtonFormField<String>(
+                                    hint: const Text('Select Patient'),
+                                    value: _selectedPatientId,
+                                      items: _linkedPatients
+                                          .map((p) => DropdownMenuItem<String>(
+                                                value: p['id'] as String,
+                                                child: Text(p['name']),
+                                              ))
+                                          .toList(),
+                                    onChanged: (v) => setState(() => _selectedPatientId = v),
                                   ),
-                                  ElevatedButton(
-                                    onPressed: () {
-                                      addTaskForPatient();
-                                      Navigator.of(context).pop();
-                                    },
-                                    child: const Text('Add Task'),
-                                  ),
+                                  TextField(controller: _taskNameController, decoration: const InputDecoration(labelText: 'Task Name')),
+                                  TextField(controller: _taskDescriptionController, decoration: const InputDecoration(labelText: 'Description')),
                                 ],
-                              );
-                            },
+                              ),
+                              actions: [
+                                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+                                ElevatedButton(onPressed: () {
+                                  addTaskForPatient();
+                                  Navigator.pop(context);
+                                }, child: const Text('Add')),
+                              ],
+                            ),
                           );
                         },
                         icon: const Icon(Icons.add, color: Colors.white),
-                        label: const Text(
-                          'Add Task',
-                          style: TextStyle(color: Colors.white),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
-                        ),
+                        label: const Text('Add Task', style: TextStyle(color: Colors.white)),
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
                       ),
                     ],
                   ),
                 ],
               ),
               const SizedBox(height: 24),
-              const Text(
-                'Linked Patients:',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              ..._linkedPatients.map(
-                (p) => Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.person),
-                    title: Text(p['name'] ?? 'Unnamed'),
-                    subtitle: Text(p['email'] ?? 'No email'),
-                    onTap:
-                        () => Navigator.pushNamed(
-                          context,
-                          '/patient_profile',
-                          arguments: p,
-                        ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              const Text(
-                "Today's Tasks:",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              ..._todayTasks.map(
-                (t) => ListTile(
-                  title: Text(t['name'] ?? 'Task'),
-                  subtitle: Text('${t['patient_name']} at ${t['time']}'),
-                  trailing: Text(
-                    t['status'],
-                    style: TextStyle(
-                      color:
-                          t['status'] == 'missed' ? Colors.red : Colors.green,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: _linkedPatients.map((p) {
+                          final age = _calculateAge(p['dob']);
+                          return Container(
+                            width: 130,
+                            margin: const EdgeInsets.only(right: 12),
+                            child: Card(
+                              elevation: 3,
+                              child: Column(
+                                children: [
+                                  ClipRRect(
+                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                                    child: Image.asset(p['image'], height: 100, width: double.infinity, fit: BoxFit.cover),
+                                  ),
+                                  Padding(
+                                    padding: const EdgeInsets.all(8.0),
+                                    child: Column(
+                                      children: [
+                                        Text(p['name'], style: const TextStyle(fontWeight: FontWeight.bold)),
+                                        Text('Age: $age', style: const TextStyle(color: Colors.grey)),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
                     ),
                   ),
-                ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Recent Alerts', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        const SizedBox(height: 8),
+                        ..._alerts.map((alert) => Row(
+                          children: [
+                            const Icon(Icons.circle, size: 8, color: Colors.black),
+                            const SizedBox(width: 6),
+                            Expanded(child: Text(alert)),
+                          ],
+                        )),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 24),
-              const Text(
-                'Alerts:',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
+              const Text("Today's Tasks", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
-              ..._alerts.map(
-                (a) => ListTile(
-                  leading: const Icon(Icons.warning, color: Colors.red),
-                  title: Text(a),
+              DataTable(
+                columns: const [
+                  DataColumn(label: Text('Task')),
+                  DataColumn(label: Text('Patient')),
+                  DataColumn(label: Text('Time')),
+                  DataColumn(label: Text('Status')),
+                ],
+                rows: _todayTasks.map((t) {
+                  return DataRow(cells: [
+                    DataCell(Text(t['name'] ?? '')),
+                    DataCell(Text(t['patient_name'] ?? '')),
+                    DataCell(Text(t['time'] ?? '')),
+                    DataCell(Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: t['status'] == 'missed' ? Colors.red[100] : Colors.green[100],
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        t['status'].toString(),
+                        style: TextStyle(
+                          color: t['status'] == 'missed' ? Colors.red : Colors.green,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    )),
+                  ]);
+                }).toList(),
+              ),
+              const SizedBox(height: 24),
+              Align(
+                alignment: Alignment.centerRight,
+                child: Card(
+                  elevation: 2,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: const [
+                        Text('Summary', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        SizedBox(height: 8),
+                        Text('Check-ins Today\n4 / 5'),
+                        SizedBox(height: 12),
+                        Text('Medications\n12 / 15'),
+                        SizedBox(height: 12),
+                        Text('SOS\n0'),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ],
