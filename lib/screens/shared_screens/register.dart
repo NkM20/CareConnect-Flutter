@@ -171,9 +171,14 @@ class _RegisterFormState extends State<_RegisterForm> {
                   labelText: 'Name',
                   border: OutlineInputBorder(),
                 ),
-                validator:
-                    (val) =>
-                        val == null || val.isEmpty ? 'Enter your name' : null,
+                validator: (val) {
+                  if (val == null || val.isEmpty) return 'Enter your name';
+                  if (!RegExp(r"^[A-Za-zÀ-ÿ\s'-]+$").hasMatch(val)) {
+                    return 'Name must not contain numbers or symbols';
+                  }
+                  if (val.length < 2) return 'Name too short';
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
 
@@ -186,11 +191,23 @@ class _RegisterFormState extends State<_RegisterForm> {
                   labelText: 'Date of Birth',
                   border: OutlineInputBorder(),
                 ),
-                validator:
-                    (val) =>
-                        val == null || val.isEmpty
-                            ? 'Enter your date of birth'
-                            : null,
+                validator: (val) {
+                  if (val == null || val.isEmpty) return 'Enter your date of birth';
+                  // Optionally, check if user is at least 13 years old
+                  final parts = val.split('/');
+                  if (parts.length == 3) {
+                    final day = int.tryParse(parts[0]);
+                    final month = int.tryParse(parts[1]);
+                    final year = int.tryParse(parts[2]);
+                    if (day != null && month != null && year != null) {
+                      final dob = DateTime(year, month, day);
+                      final now = DateTime.now();
+                      final age = now.year - dob.year - ((now.month < dob.month || (now.month == dob.month && now.day < dob.day)) ? 1 : 0);
+                      if (age < 13) return 'You must be at least 13 years old';
+                    }
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
 
@@ -201,11 +218,13 @@ class _RegisterFormState extends State<_RegisterForm> {
                   labelText: 'Your email',
                   border: OutlineInputBorder(),
                 ),
-                validator:
-                    (val) =>
-                        val == null || !val.contains('@')
-                            ? 'Enter a valid email'
-                            : null,
+                validator: (val) {
+                  if (val == null || val.isEmpty) return 'Enter your email';
+                  if (!RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+$").hasMatch(val)) {
+                    return 'Enter a valid email';
+                  }
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
 
@@ -231,11 +250,13 @@ class _RegisterFormState extends State<_RegisterForm> {
                         labelText: 'Phone Number',
                         border: OutlineInputBorder(),
                       ),
-                      validator:
-                          (val) =>
-                              val == null || val.isEmpty
-                                  ? 'Enter phone number'
-                                  : null,
+                      validator: (val) {
+                        if (val == null || val.isEmpty) return 'Enter phone number';
+                        if (!RegExp(r"^[0-9]{6,15}$").hasMatch(val.replaceAll(' ', ''))) {
+                          return 'Enter a valid phone number';
+                        }
+                        return null;
+                      },
                     ),
                   ),
                 ],
@@ -250,11 +271,14 @@ class _RegisterFormState extends State<_RegisterForm> {
                   labelText: 'Password',
                   border: OutlineInputBorder(),
                 ),
-                validator:
-                    (val) =>
-                        val == null || val.length < 6
-                            ? 'Min 6 characters'
-                            : null,
+                validator: (val) {
+                  if (val == null || val.isEmpty) return 'Enter a password';
+                  if (val.length < 6) return 'Min 6 characters';
+                  if (!RegExp(r'[A-Z]').hasMatch(val)) return 'At least one uppercase letter';
+                  if (!RegExp(r'[a-z]').hasMatch(val)) return 'At least one lowercase letter';
+                  if (!RegExp(r'[0-9]').hasMatch(val)) return 'At least one number';
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
 
@@ -266,11 +290,10 @@ class _RegisterFormState extends State<_RegisterForm> {
                   labelText: 'Repeat Password',
                   border: OutlineInputBorder(),
                 ),
-                validator:
-                    (val) =>
-                        val != _passwordController.text
-                            ? 'Passwords do not match'
-                            : null,
+                validator: (val) {
+                  if (val != _passwordController.text) return 'Passwords do not match';
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
@@ -287,7 +310,7 @@ class _RegisterFormState extends State<_RegisterForm> {
                     value: 'caregiver',
                     child: Row(
                       children: [
-                        Icon(Icons.health_and_safety, color: Colors.blue),
+                        Icon(Icons.health_and_safety, color: Colors.blue, size: 20),
                         SizedBox(width: 8),
                         Text('Caregiver'),
                       ],
@@ -297,19 +320,9 @@ class _RegisterFormState extends State<_RegisterForm> {
                     value: 'family',
                     child: Row(
                       children: [
-                        Icon(Icons.family_restroom, color: Colors.green),
+                        Icon(Icons.family_restroom, color: Colors.green, size: 20),
                         SizedBox(width: 8),
                         Text('Family Member'),
-                      ],
-                    ),
-                  ),
-                  DropdownMenuItem(
-                    value: 'admin',
-                    child: Row(
-                      children: [
-                        Icon(Icons.admin_panel_settings, color: Colors.red),
-                        SizedBox(width: 8),
-                        Text('Admin'),
                       ],
                     ),
                   ),
@@ -317,7 +330,7 @@ class _RegisterFormState extends State<_RegisterForm> {
                     value: 'older_adult',
                     child: Row(
                       children: [
-                        Icon(Icons.elderly, color: Colors.brown),
+                        Icon(Icons.elderly, color: Colors.brown, size: 20),
                         SizedBox(width: 8),
                         Text('Older Adult'),
                       ],

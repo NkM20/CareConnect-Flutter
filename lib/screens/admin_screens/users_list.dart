@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class UsersListScreen extends StatefulWidget {
   const UsersListScreen({super.key});
@@ -10,14 +11,23 @@ class UsersListScreen extends StatefulWidget {
 
 class _UsersListScreenState extends State<UsersListScreen> {
   List<Map<String, dynamic>> _users = [];
+  List<Map<String, dynamic>> _filteredUsers = [];
   int _currentPage = 0;
   final int _rowsPerPage = 10;
   bool _isLoading = true;
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _fetchUsers();
+    _searchController.addListener(_onSearchChanged);
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _fetchUsers() async {
@@ -29,7 +39,20 @@ class _UsersListScreenState extends State<UsersListScreen> {
         data['uid'] = doc.id;
         return data;
       }).toList();
+      _filteredUsers = List.from(_users);
       _isLoading = false;
+    });
+  }
+
+  void _onSearchChanged() {
+    final query = _searchController.text.toLowerCase();
+    setState(() {
+      _filteredUsers = _users.where((user) {
+        final name = (user['name'] ?? '').toString().toLowerCase();
+        final email = (user['email'] ?? '').toString().toLowerCase();
+        return name.contains(query) || email.contains(query);
+      }).toList();
+      _currentPage = 0;
     });
   }
 
@@ -68,8 +91,8 @@ class _UsersListScreenState extends State<UsersListScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final int totalPages = (_users.length / _rowsPerPage).ceil();
-    final List<Map<String, dynamic>> paginatedUsers = _users.skip(_currentPage * _rowsPerPage).take(_rowsPerPage).toList();
+    final int totalPages = (_filteredUsers.length / _rowsPerPage).ceil();
+    final List<Map<String, dynamic>> paginatedUsers = _filteredUsers.skip(_currentPage * _rowsPerPage).take(_rowsPerPage).toList();
 
     return Scaffold(
       appBar: AppBar(
@@ -120,11 +143,111 @@ class _UsersListScreenState extends State<UsersListScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Users List',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            Row(
+              children: [
+                const Text(
+                  'Users List',
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                ),
+                const Spacer(),
+                ElevatedButton.icon(
+                  icon: const Icon(Icons.admin_panel_settings, color: Colors.white),
+                  label: const Text('Create Admin', style: TextStyle(color: Colors.white)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  ),
+                  onPressed: () {
+                    _showCreateAdminDialog(context);
+                  },
+                ),
+              ],
             ),
             const SizedBox(height: 16),
+            // Search bar full width with filter button at the end
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: 'Search by name or email',
+                      prefixIcon: const Icon(Icons.search),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 12),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                PopupMenuButton<String>(
+                  icon: const Icon(Icons.filter_list),
+                  tooltip: 'Filter by role',
+                  onSelected: (role) {
+                    setState(() {
+                      if (role == 'all') {
+                        _filteredUsers = List.from(_users);
+                      } else {
+                        _filteredUsers = _users.where((user) => user['role'] == role).toList();
+                      }
+                      _currentPage = 0;
+                    });
+                  },
+                  itemBuilder: (context) => [
+                    PopupMenuItem(
+                      value: 'all',
+                      child: Row(
+                        children: const [
+                          Icon(Icons.list, color: Colors.grey, size: 20),
+                          SizedBox(width: 8),
+                          Text('All Roles'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'admin',
+                      child: Row(
+                        children: const [
+                          Icon(Icons.admin_panel_settings, color: Colors.red, size: 20),
+                          SizedBox(width: 8),
+                          Text('Admin'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'caregiver',
+                      child: Row(
+                        children: const [
+                          Icon(Icons.health_and_safety, color: Colors.blue, size: 20),
+                          SizedBox(width: 8),
+                          Text('Caregiver'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'family',
+                      child: Row(
+                        children: const [
+                          Icon(Icons.family_restroom, color: Colors.green, size: 20),
+                          SizedBox(width: 8),
+                          Text('Family Member'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: 'older_adult',
+                      child: Row(
+                        children: const [
+                          Icon(Icons.elderly, color: Colors.brown, size: 20),
+                          SizedBox(width: 8),
+                          Text('Older Adult'),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
@@ -302,6 +425,120 @@ class _UsersListScreenState extends State<UsersListScreen> {
               child: const Text('Delete'),
             ),
           ],
+        );
+      },
+    );
+  }
+
+  void _showCreateAdminDialog(BuildContext context) {
+    final _emailController = TextEditingController();
+    final _passwordController = TextEditingController();
+    final _nameController = TextEditingController();
+    final _formKey = GlobalKey<FormState>();
+    bool isLoading = false;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setState) => AlertDialog(
+            title: const Text('Create Admin'),
+            content: Form(
+              key: _formKey,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextFormField(
+                    controller: _nameController,
+                    decoration: const InputDecoration(labelText: 'Name'),
+                    validator: (val) {
+                      if (val == null || val.isEmpty) return 'Enter name';
+                      if (!RegExp(r"^[A-Za-zÀ-ÿ\s'-]+$").hasMatch(val)) {
+                        return 'Name must not contain numbers or symbols';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _emailController,
+                    decoration: const InputDecoration(labelText: 'Email'),
+                    validator: (val) {
+                      if (val == null || val.isEmpty) return 'Enter email';
+                      if (!RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+$").hasMatch(val)) {
+                        return 'Enter a valid email';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _passwordController,
+                    obscureText: true,
+                    decoration: const InputDecoration(labelText: 'Password'),
+                    validator: (val) {
+                      if (val == null || val.isEmpty) return 'Enter password';
+                      if (val.length < 6) return 'Min 6 characters';
+                      return null;
+                    },
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: isLoading
+                    ? null
+                    : () async {
+                        if (!_formKey.currentState!.validate()) return;
+                        setState(() => isLoading = true);
+                        try {
+                          final cred = await FirebaseFirestore.instance
+                              .runTransaction((transaction) async {
+                            // Use Firebase Auth to create user
+                            final userCred = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+                              email: _emailController.text.trim(),
+                              password: _passwordController.text.trim(),
+                            );
+                            // Add user to Firestore with admin role
+                            await FirebaseFirestore.instance.collection('users').doc(userCred.user!.uid).set({
+                              'name': _nameController.text.trim(),
+                              'email': _emailController.text.trim(),
+                              'role': 'admin',
+                              'uid': userCred.user!.uid,
+                              'created_at': FieldValue.serverTimestamp(),
+                            });
+                            return userCred;
+                          });
+                          if (context.mounted) {
+                            Navigator.of(context).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Admin created successfully!'), backgroundColor: Colors.green),
+                            );
+                            _fetchUsers();
+                          }
+                        } on FirebaseAuthException catch (e) {
+                          setState(() => isLoading = false);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(e.message ?? 'Error'), backgroundColor: Colors.red),
+                          );
+                        } catch (e) {
+                          setState(() => isLoading = false);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Unexpected error'), backgroundColor: Colors.red),
+                          );
+                        }
+                      },
+                child: isLoading
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : const Text('Create'),
+              ),
+            ],
+          ),
         );
       },
     );
