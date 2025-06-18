@@ -509,9 +509,9 @@ class _PatientListScreenState extends State<PatientListScreen> {
                             ),
                           ],
                         ),
-                      ); // <-- FECHA Card corretamente
-                    }, // <-- FECHA itemBuilder
-                  ); // <-- FECHA GridView.builder
+                      );
+                    },
+                  );
                 },
               ),
             ),
