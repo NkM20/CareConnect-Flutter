@@ -191,7 +191,7 @@ class _PatientListScreenState extends State<PatientListScreen> {
               ),
             ),
           ),
-        );
+        ); // <-- fecha StatefulBuilder corretamente
       },
     );
   }
@@ -273,7 +273,6 @@ class _PatientListScreenState extends State<PatientListScreen> {
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     final filteredPatients = patients.where((p) =>
@@ -354,17 +353,26 @@ class _PatientListScreenState extends State<PatientListScreen> {
                       prefixIcon: const Icon(Icons.search),
                       hintText: 'Search by name',
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
                     ),
                   ),
                 ),
                 const SizedBox(width: 12),
-                ElevatedButton.icon(
-                  onPressed: addPatientDialog,
-                  icon: const Icon(Icons.person_add_alt_1, color: Colors.white),
-                  label: const Text('Add Patient', style: TextStyle(color: Colors.white)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.green,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                SizedBox(
+                  height: 48, // altura padrão do TextField
+                  child: ElevatedButton.icon(
+                    onPressed: addPatientDialog,
+                    icon: const Icon(Icons.person_add_alt_1, color: Colors.white),
+                    label: const Text('Add Patient', style: TextStyle(color: Colors.white)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      minimumSize: const Size(0, 48), // força altura igual ao TextField
+                      maximumSize: const Size(double.infinity, 48),
+                    ),
                   ),
                 ),
               ],
@@ -384,15 +392,19 @@ class _PatientListScreenState extends State<PatientListScreen> {
                     itemBuilder: (context, index) {
                       final person = filteredPatients[index];
                       return Card(
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        elevation: 4,
+                        color: const Color(0xFFF7FAFC),
+                        elevation: 8,
+                        shadowColor: Colors.black.withOpacity(0.10),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8), // igual ao da search box
+                        ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Expanded(
                               flex: 60,
                               child: ClipRRect(
-                                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                                borderRadius: const BorderRadius.vertical(top: Radius.circular(8)), // igual ao da search box
                                 child: Image.asset(
                                   person['image'],
                                   width: double.infinity,
@@ -400,31 +412,95 @@ class _PatientListScreenState extends State<PatientListScreen> {
                                 ),
                               ),
                             ),
+                            // Separador visual entre imagem e conteúdo
+                            Container(
+                              height: 2,
+                              color: Colors.grey.shade200,
+                              margin: const EdgeInsets.symmetric(vertical: 2),
+                            ),
                             Padding(
-                              padding: const EdgeInsets.all(8.0),
+                              padding: const EdgeInsets.all(12.0),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('Name: ${person['name']}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                                  Text('Age: ${person['age']}'),
-                                  const SizedBox(height: 8),
+                                  // Nome com ícone de utilizador
                                   Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
-                                      ElevatedButton(
-                                        onPressed: () {
-                                          Navigator.pushNamed(context, '/patient_profile', arguments: person);
-                                        },
-                                        style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
-                                        child: const Text('View', style: TextStyle(color: Colors.white)),
-                                      ),
-                                      OutlinedButton(
-                                        onPressed: () => _confirmRemovePatient(person['name'], person['uid']),
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.red,
-                                          side: const BorderSide(color: Colors.red),
+                                      const Icon(Icons.person, size: 20, color: Colors.blueGrey),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          person['name'],
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 17,
+                                            letterSpacing: 0.2,
+                                            color: Colors.black87,
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                        child: const Text('Remove'),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  // Idade com ícone de calendário
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.calendar_today, size: 18, color: Colors.green),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'Age: ${person['age']}',
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          color: Colors.black54,
+                                          letterSpacing: 0.1,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+                                  // Botões alinhados horizontalmente com espaçamento igual
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: ElevatedButton(
+                                          onPressed: () {
+                                            Navigator.pushNamed(context, '/patient_profile', arguments: person);
+                                          },
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Colors.blue,
+                                            padding: const EdgeInsets.symmetric(vertical: 10),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            textStyle: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w500,
+                                              letterSpacing: 0.1,
+                                            ),
+                                          ),
+                                          child: const Text('View', style: TextStyle(color: Colors.white)),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: OutlinedButton(
+                                          onPressed: () => _confirmRemovePatient(person['name'], person['uid']),
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: Colors.red,
+                                            side: const BorderSide(color: Colors.red),
+                                            padding: const EdgeInsets.symmetric(vertical: 10),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            textStyle: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w500,
+                                              letterSpacing: 0.1,
+                                            ),
+                                          ),
+                                          child: const Text('Remove'),
+                                        ),
                                       ),
                                     ],
                                   ),
@@ -433,9 +509,9 @@ class _PatientListScreenState extends State<PatientListScreen> {
                             ),
                           ],
                         ),
-                      );
-                    },
-                  );
+                      ); // <-- FECHA Card corretamente
+                    }, // <-- FECHA itemBuilder
+                  ); // <-- FECHA GridView.builder
                 },
               ),
             ),
