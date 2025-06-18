@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:badges/badges.dart' as badges;
@@ -21,6 +22,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _role;
   String? _countryCode = '+351';
   bool _loading = true;
+  String? _profileImageUrl;
 
   @override
   void initState() {
@@ -42,6 +44,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _phoneController.text = data['phone'] ?? '';
         _role = data['role'] ?? '';
         _countryCode = data['countryCode'] ?? '+351';
+        _profileImageUrl = data['profileImage'] as String?;
       }
     }
     setState(() {
@@ -215,6 +218,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildProfileCard() {
+    final imageProvider = (_profileImageUrl != null &&
+            _profileImageUrl!.isNotEmpty &&
+            !_profileImageUrl!.startsWith('assets/'))
+        ? NetworkImage(_profileImageUrl!)
+        : const AssetImage('assets/images/default-profile-image.png') as ImageProvider;
+
     return Card(
       elevation: 3,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
@@ -229,7 +238,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 CircleAvatar(
                   radius: 60,
-                  backgroundImage: const AssetImage('assets/images/default-profile-image.png'), // Placeholder image
+                  backgroundImage: imageProvider,
                   backgroundColor: Colors.grey[200],
                 ),
                 Positioned(
@@ -242,7 +251,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: InkWell(
                       borderRadius: BorderRadius.circular(20),
                       onTap: () {
-                        // TODO: Implement profile image change
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(content: Text('Profile image change coming soon!')),
                         );
@@ -336,14 +344,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           final confirmController = TextEditingController();
                           String? errorText;
                           bool isDeleting = false;
-                          return StatefulBuilder(
-                            builder: (context, setState) => Dialog(
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                              child: Padding(
-                                padding: const EdgeInsets.all(24),
-                                child: ConstrainedBox(
-                                  constraints: const BoxConstraints(maxWidth: 320),
-                                  child: Column(
+                          // FIX: Return the Dialog directly, not inside a StatefulBuilder
+                          return Dialog(
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            child: Padding(
+                              padding: const EdgeInsets.all(24),
+                              child: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 320),
+                                child: StatefulBuilder(
+                                  builder: (context, setState) => Column(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       const Icon(Icons.warning_amber_rounded, size: 56, color: Colors.red),
@@ -512,162 +521,164 @@ class _ProfileScreenState extends State<ProfileScreen> {
     bool isLoading = false;
 
     return StatefulBuilder(
-      builder: (context, setState) => Card(
-        elevation: 2,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Change Password', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              const SizedBox(height: 16),
-              TextField(
-                controller: oldPasswordController,
-                obscureText: !showOldPassword,
-                decoration: InputDecoration(
-                  labelText: 'Old Password',
-                  prefixIcon: const Icon(Icons.lock_outline),
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      showOldPassword ? Icons.visibility : Icons.visibility_off,
-                      color: Colors.grey,
-                    ),
-                    onPressed: () {
-                      setState(() => showOldPassword = !showOldPassword);
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: newPasswordController,
-                obscureText: !showNewPassword,
-                decoration: InputDecoration(
-                  labelText: 'New Password',
-                  prefixIcon: const Icon(Icons.lock),
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      showNewPassword ? Icons.visibility : Icons.visibility_off,
-                      color: Colors.grey,
-                    ),
-                    onPressed: () {
-                      setState(() => showNewPassword = !showNewPassword);
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: confirmPasswordController,
-                obscureText: !showConfirmPassword,
-                decoration: InputDecoration(
-                  labelText: 'Confirm New Password',
-                  prefixIcon: const Icon(Icons.lock),
-                  border: const OutlineInputBorder(),
-                  suffixIcon: IconButton(
-                    icon: Icon(
-                      showConfirmPassword ? Icons.visibility : Icons.visibility_off,
-                      color: Colors.grey,
-                    ),
-                    onPressed: () {
-                      setState(() => showConfirmPassword = !showConfirmPassword);
-                    },
-                  ),
-                ),
-              ),
-              if (errorMessage != null) ...[
-                const SizedBox(height: 10),
-                Text(errorMessage!, style: const TextStyle(color: Colors.red)),
-              ],
-              const SizedBox(height: 16),
-              ElevatedButton.icon(
-                onPressed: isLoading
-                    ? null
-                    : () async {
-                        setState(() {
-                          errorMessage = null;
-                          isLoading = true;
-                        });
-                        final oldPassword = oldPasswordController.text.trim();
-                        final newPassword = newPasswordController.text.trim();
-                        final confirmPassword = confirmPasswordController.text.trim();
-
-                        if (oldPassword.isEmpty || newPassword.isEmpty || confirmPassword.isEmpty) {
-                          setState(() {
-                            errorMessage = 'All fields are required.';
-                            isLoading = false;
-                          });
-                          return;
-                        }
-                        if (newPassword != confirmPassword) {
-                          setState(() {
-                            errorMessage = 'New passwords do not match.';
-                            isLoading = false;
-                          });
-                          return;
-                        }
-                        if (newPassword.length < 6) {
-                          setState(() {
-                            errorMessage = 'New password must be at least 6 characters.';
-                            isLoading = false;
-                          });
-                          return;
-                        }
-                        try {
-                          final user = FirebaseAuth.instance.currentUser;
-                          if (user == null) throw Exception('User not found');
-                          final cred = EmailAuthProvider.credential(
-                            email: user.email!,
-                            password: oldPassword,
-                          );
-                          await user.reauthenticateWithCredential(cred);
-                          await user.updatePassword(newPassword);
-                          setState(() {
-                            isLoading = false;
-                          });
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Password changed successfully!'),
-                              backgroundColor: Colors.green,
-                            ),
-                          );
-                          oldPasswordController.clear();
-                          newPasswordController.clear();
-                          confirmPasswordController.clear();
-                        } on FirebaseAuthException catch (e) {
-                          setState(() {
-                            errorMessage = e.code == 'wrong-password'
-                                ? 'Old password is incorrect.'
-                                : (e.message ?? 'Failed to change password.');
-                            isLoading = false;
-                          });
-                        } catch (e) {
-                          setState(() {
-                            errorMessage = 'Failed to change password.';
-                            isLoading = false;
-                          });
-                        }
+      builder: (context, setState) {
+        return Card(
+          elevation: 2,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Change Password', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: oldPasswordController,
+                  obscureText: !showOldPassword,
+                  decoration: InputDecoration(
+                    labelText: 'Old Password',
+                    prefixIcon: const Icon(Icons.lock_outline),
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        showOldPassword ? Icons.visibility : Icons.visibility_off,
+                        color: Colors.grey,
+                      ),
+                      onPressed: () {
+                        setState(() => showOldPassword = !showOldPassword);
                       },
-                icon: isLoading
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.teal),
-                      )
-                    : const Icon(Icons.password),
-                label: const Text('Change Password'),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.teal[100],
-                  foregroundColor: Colors.teal[900],
-                  minimumSize: const Size.fromHeight(40),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                TextField(
+                  controller: newPasswordController,
+                  obscureText: !showNewPassword,
+                  decoration: InputDecoration(
+                    labelText: 'New Password',
+                    prefixIcon: const Icon(Icons.lock),
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        showNewPassword ? Icons.visibility : Icons.visibility_off,
+                        color: Colors.grey,
+                      ),
+                      onPressed: () {
+                        setState(() => showNewPassword = !showNewPassword);
+                      },
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: confirmPasswordController,
+                  obscureText: !showConfirmPassword,
+                  decoration: InputDecoration(
+                    labelText: 'Confirm New Password',
+                    prefixIcon: const Icon(Icons.lock),
+                    border: const OutlineInputBorder(),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        showConfirmPassword ? Icons.visibility : Icons.visibility_off,
+                        color: Colors.grey,
+                      ),
+                      onPressed: () {
+                        setState(() => showConfirmPassword = !showConfirmPassword);
+                      },
+                    ),
+                  ),
+                ),
+                if (errorMessage != null) ...[
+                  const SizedBox(height: 10),
+                  Text(errorMessage!, style: const TextStyle(color: Colors.red)),
+                ],
+                const SizedBox(height: 16),
+                ElevatedButton.icon(
+                  onPressed: isLoading
+                      ? null
+                      : () async {
+                          setState(() {
+                            errorMessage = null;
+                            isLoading = true;
+                          });
+                          final oldPassword = oldPasswordController.text.trim();
+                          final newPassword = newPasswordController.text.trim();
+                          final confirmPassword = confirmPasswordController.text.trim();
+
+                          if (oldPassword.isEmpty || newPassword.isEmpty || confirmPassword.isEmpty) {
+                            setState(() {
+                              errorMessage = 'All fields are required.';
+                              isLoading = false;
+                            });
+                            return;
+                          }
+                          if (newPassword != confirmPassword) {
+                            setState(() {
+                              errorMessage = 'New passwords do not match.';
+                              isLoading = false;
+                            });
+                            return;
+                          }
+                          if (newPassword.length < 6) {
+                            setState(() {
+                              errorMessage = 'New password must be at least 6 characters.';
+                              isLoading = false;
+                            });
+                            return;
+                          }
+                          try {
+                            final user = FirebaseAuth.instance.currentUser;
+                            if (user == null) throw Exception('User not found');
+                            final cred = EmailAuthProvider.credential(
+                              email: user.email!,
+                              password: oldPassword,
+                            );
+                            await user.reauthenticateWithCredential(cred);
+                            await user.updatePassword(newPassword);
+                            setState(() {
+                              isLoading = false;
+                            });
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Password changed successfully!'),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                            oldPasswordController.clear();
+                            newPasswordController.clear();
+                            confirmPasswordController.clear();
+                          } on FirebaseAuthException catch (e) {
+                            setState(() {
+                              errorMessage = e.code == 'wrong-password'
+                                  ? 'Old password is incorrect.'
+                                  : (e.message ?? 'Failed to change password.');
+                              isLoading = false;
+                            });
+                          } catch (e) {
+                            setState(() {
+                              errorMessage = 'Failed to change password.';
+                              isLoading = false;
+                            });
+                          }
+                        },
+                  icon: isLoading
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.teal),
+                        )
+                      : const Icon(Icons.password),
+                  label: const Text('Change Password'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.teal[100],
+                    foregroundColor: Colors.teal[900],
+                    minimumSize: const Size.fromHeight(40),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 

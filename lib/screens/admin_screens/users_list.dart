@@ -415,7 +415,8 @@ class _UsersListScreenState extends State<UsersListScreen> {
           ),
           actionsAlignment: MainAxisAlignment.spaceEvenly,
           actions: [
-            TextButton(
+            TextButton.icon(
+              icon: const Icon(Icons.cancel, color: Colors.black54),
               onPressed: () {
                 Navigator.of(context).pop();
               },
@@ -423,7 +424,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                 foregroundColor: Colors.black,
                 backgroundColor: Colors.grey.shade300,
               ),
-              child: const Text('Cancel'),
+              label: const Text('Cancel'),
             ),
             ElevatedButton(
               onPressed: onConfirm,
@@ -544,15 +545,15 @@ class _UsersListScreenState extends State<UsersListScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      TextButton(
+                      TextButton.icon(
+                        icon: const Icon(Icons.cancel, color: Colors.black54),
+                        label: const Text('Cancel', style: TextStyle(color: Colors.black)),
                         onPressed: () => Navigator.of(context).pop(),
                         style: TextButton.styleFrom(
-                          foregroundColor: Colors.black,
                           backgroundColor: Colors.grey.shade200,
                           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                         ),
-                        child: const Text('Cancel'),
                       ),
                       const SizedBox(width: 12),
                       ElevatedButton.icon(
