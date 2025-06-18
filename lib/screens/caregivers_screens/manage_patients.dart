@@ -1,10 +1,284 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-class PatientListScreen extends StatelessWidget {
+class PatientListScreen extends StatefulWidget {
   const PatientListScreen({super.key});
 
   @override
+  State<PatientListScreen> createState() => _PatientListScreenState();
+}
+
+class _PatientListScreenState extends State<PatientListScreen> {
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  List<Map<String, dynamic>> patients = [];
+  String searchQuery = '';
+
+  @override
+  void initState() {
+    super.initState();
+    fetchPatients();
+  }
+
+  Future<void> fetchPatients() async {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null) return;
+
+    final relationSnapshot = await FirebaseFirestore.instance
+        .collection('caregiver_patients')
+        .where('caregiver_id', isEqualTo: currentUser.uid)
+        .get();
+
+    final patientIds = relationSnapshot.docs.map((doc) => doc['patient_id']).toList();
+
+    if (patientIds.isEmpty) {
+      setState(() => patients = []);
+      return;
+    }
+
+    final userSnapshot = await FirebaseFirestore.instance
+        .collection('users')
+        .where(FieldPath.documentId, whereIn: patientIds)
+        .get();
+
+    setState(() {
+      patients = userSnapshot.docs.map((doc) {
+        final data = doc.data();
+        return {
+          'name': data['name'] ?? 'Unknown',
+          'age': _calculateAge(data['dob']),
+          'image': data['image'] ?? 'assets/images/default-profile-picture.png',
+          'uid': doc.id,
+        };
+      }).toList();
+    });
+  }
+
+  int _calculateAge(String dob) {
+    try {
+      final parts = dob.split('/');
+      final birthDate = DateTime(int.parse(parts[2]), int.parse(parts[1]), int.parse(parts[0]));
+      final today = DateTime.now();
+      int age = today.year - birthDate.year;
+      if (today.month < birthDate.month || (today.month == birthDate.month && today.day < birthDate.day)) {
+        age--;
+      }
+      return age;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  void addPatientDialog() {
+    final TextEditingController emailController = TextEditingController();
+    String? errorText;
+    bool isLoading = false;
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setState) => Dialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 350),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircleAvatar(
+                      radius: 32,
+                      backgroundColor: Colors.green,
+                      child: Icon(Icons.person_add, color: Colors.white, size: 38),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text('Add Patient', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Enter the email of the older adult you want to add to your care list.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 15, color: Colors.black54),
+                    ),
+                    const SizedBox(height: 24),
+                    TextField(
+                      controller: emailController,
+                      decoration: InputDecoration(
+                        labelText: 'Older Adult Email',
+                        prefixIcon: const Icon(Icons.email),
+                        border: const OutlineInputBorder(),
+                        errorText: errorText,
+                      ),
+                      keyboardType: TextInputType.emailAddress,
+                      onChanged: (_) {
+                        if (errorText != null) setState(() => errorText = null);
+                      },
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton.icon(
+                          icon: const Icon(Icons.cancel, color: Colors.black54),
+                          label: const Text('Cancel', style: TextStyle(color: Colors.black)),
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: TextButton.styleFrom(
+                            backgroundColor: Colors.grey.shade200,
+                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        ElevatedButton.icon(
+                          icon: isLoading
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                )
+                              : const Icon(Icons.check, color: Colors.white),
+                          label: const Text('Link Patient', style: TextStyle(fontSize: 16, color: Colors.white)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green,
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          ),
+                          onPressed: isLoading
+                              ? null
+                              : () async {
+                                  final email = emailController.text.trim();
+                                  if (email.isEmpty) {
+                                    setState(() => errorText = 'Please enter an email.');
+                                    return;
+                                  }
+                                  if (!RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+").hasMatch(email)) {
+                                    setState(() => errorText = 'Enter a valid email.');
+                                    return;
+                                  }
+                                  setState(() => isLoading = true);
+
+                                  final result = await FirebaseFirestore.instance
+                                      .collection('users')
+                                      .where('email', isEqualTo: email)
+                                      .limit(1)
+                                      .get();
+
+                                  if (result.docs.isEmpty || result.docs.first['role'] != 'older_adult') {
+                                    setState(() {
+                                      isLoading = false;
+                                      errorText = 'Older adult not found.';
+                                    });
+                                    return;
+                                  }
+
+                                  final userId = result.docs.first.id;
+                                  final caregiverId = _auth.currentUser!.uid;
+
+                                  await FirebaseFirestore.instance.collection('caregiver_patients').add({
+                                    'caregiver_id': caregiverId,
+                                    'patient_id': userId,
+                                  });
+
+                                  setState(() => isLoading = false);
+                                  Navigator.of(context).pop();
+                                  fetchPatients();
+                                },
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _confirmRemovePatient(String name, String uid) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 350),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircleAvatar(
+                    radius: 32,
+                    backgroundColor: Colors.red,
+                    child: Icon(Icons.warning_amber_rounded, color: Colors.white, size: 38),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Remove $name?', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Are you sure you want to remove this patient from your care list? You will no longer have access to their information.',
+                    style: TextStyle(fontSize: 15, color: Colors.black54),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton.icon(
+                        icon: const Icon(Icons.cancel, color: Colors.black54),
+                        label: const Text('Cancel', style: TextStyle(color: Colors.black)),
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: TextButton.styleFrom(
+                          backgroundColor: Colors.grey.shade200,
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      ElevatedButton.icon(
+                        icon: const Icon(Icons.delete, color: Colors.white),
+                        label: const Text('Remove', style: TextStyle(fontSize: 16, color: Colors.white)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        onPressed: () async {
+                          final caregiverId = _auth.currentUser!.uid;
+                          final snapshot = await FirebaseFirestore.instance
+                              .collection('caregiver_patients')
+                              .where('caregiver_id', isEqualTo: caregiverId)
+                              .where('patient_id', isEqualTo: uid)
+                              .get();
+                          for (var doc in snapshot.docs) {
+                            await doc.reference.delete();
+                          }
+                          Navigator.of(context).pop();
+                          fetchPatients();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('$name has been removed.')),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+
+  @override
   Widget build(BuildContext context) {
+    final filteredPatients = patients.where((p) =>
+        p['name'].toLowerCase().contains(searchQuery.toLowerCase())).toList();
+
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -14,34 +288,17 @@ class PatientListScreen extends StatelessWidget {
             RichText(
               text: const TextSpan(
                 children: [
-                  TextSpan(
-                    text: 'Care',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green,
-                    ),
-                  ),
-                  TextSpan(
-                    text: 'Connect',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.blue,
-                    ),
-                  ),
+                  TextSpan(text: 'Care', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.green)),
+                  TextSpan(text: 'Connect', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue)),
                 ],
               ),
             ),
             const Spacer(),
             Row(
               mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 TextButton(
-                  onPressed: () {
-                    Navigator.pushNamed(context, '/caregiver_dashboard'); // Corrected navigation to caregiver_dashboard
-                  },
+                  onPressed: () => Navigator.pushNamed(context, '/caregiver_dashboard'),
                   child: Text(
                     'Dashboard',
                     style: TextStyle(
@@ -69,22 +326,13 @@ class PatientListScreen extends StatelessWidget {
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications, color: Colors.black),
-            onPressed: () {},
-          ),
-          IconButton(
-            icon: const Icon(Icons.account_circle, color: Colors.black),
-            onPressed: () {
-              Navigator.pushNamed(context, '/profile');
-            },
-          ),
-          IconButton(
-            icon: const Icon(Icons.logout, color: Colors.black),
-            onPressed: () {
-              Navigator.pushNamed(context, '/home_screen');
-            },
-          ),
+          IconButton(icon: const Icon(Icons.notifications, color: Colors.black), onPressed: () {}),
+          IconButton(icon: const Icon(Icons.account_circle, color: Colors.black), onPressed: () {
+            Navigator.pushNamed(context, '/profile');
+          }),
+          IconButton(icon: const Icon(Icons.logout, color: Colors.black), onPressed: () {
+            Navigator.pushNamed(context, '/home_screen');
+          }),
         ],
       ),
       body: Padding(
@@ -92,155 +340,51 @@ class PatientListScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Old Adults Under My Care',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
+            const Text('Old Adults Under My Care', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            const Text(
-              'You are currently managing 14 seniors',
-              style: TextStyle(fontSize: 16, color: Colors.grey),
-            ),
+            Text('You are currently managing ${patients.length} seniors',
+                style: const TextStyle(fontSize: 16, color: Colors.grey)),
             const SizedBox(height: 16),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final isSmallScreen = constraints.maxWidth < 600;
-
-                return Wrap(
-                  spacing: 8.0,
-                  runSpacing: 8.0,
-                  alignment: WrapAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: isSmallScreen ? constraints.maxWidth * 0.8 : constraints.maxWidth * 0.5,
-                      child: TextField(
-                        decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.search),
-                          hintText: 'Search by name',
-                          hintStyle: const TextStyle(color: Colors.grey),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8.0),
-                          ),
-                        ),
-                      ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    onChanged: (value) => setState(() => searchQuery = value),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      hintText: 'Search by name',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                     ),
-                    SizedBox(
-                      width: isSmallScreen ? constraints.maxWidth * 0.9 : null,
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          showDialog(
-                            context: context,
-                            builder: (BuildContext context) {
-                              return AlertDialog(
-                                title: const Text('Add Patient'),
-                                content: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Text(
-                                      'Email of older adult',
-                                      style: TextStyle(fontSize: 16),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    TextField(
-                                      decoration: InputDecoration(
-                                        hintText: 'Enter email',
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8.0),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () {
-                                      Navigator.of(context).pop(); // Close the dialog
-                                    },
-                                    style: TextButton.styleFrom(
-                                      backgroundColor: Colors.grey[600],
-                                    ),
-                                    child: const Text(
-                                      'Cancel',
-                                      style: TextStyle(color: Colors.white), // Ensure white text
-                                    ),
-                                  ),
-                                  ElevatedButton(
-                                    onPressed: () {
-                                      Navigator.of(context).pop(); // Close the dialog
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text('Patient added!'),
-                                          duration: Duration(seconds: 2),
-                                        ),
-                                      );
-                                    },
-                                    style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-                                    child: const Text(
-                                      'Link Patient',
-                                      style: TextStyle(color: Colors.white), // Ensure white text
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          );
-                        },
-                        icon: const Icon(Icons.add, color: Colors.white),
-                        label: const Text(
-                          'Add patient',
-                          style: TextStyle(color: Colors.white), // Ensure white text
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        ),
-                      ),
-                    ),
-                  ],
-                );
-              },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                ElevatedButton.icon(
+                  onPressed: addPatientDialog,
+                  icon: const Icon(Icons.person_add_alt_1, color: Colors.white),
+                  label: const Text('Add Patient', style: TextStyle(color: Colors.white)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green,
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final crossAxisCount = constraints.maxWidth > 800
-                      ? 5
-                      : constraints.maxWidth > 600
-                          ? 3
-                          : 2;
-
+                  final crossAxisCount = constraints.maxWidth > 800 ? 5 : constraints.maxWidth > 600 ? 3 : 2;
                   return GridView.builder(
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: crossAxisCount,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
                     ),
-                    itemCount: 14, // Update to display 14 cards
+                    itemCount: filteredPatients.length,
                     itemBuilder: (context, index) {
-                      final List<Map<String, dynamic>> persons = [
-                        {'name': 'Manuel Matos', 'age': 97, 'image': 'assets/images/old-adult-image.png'},
-                        {'name': 'Joao Tomas', 'age': 67, 'image': 'assets/images/default-profile-picture.png'},
-                        {'name': 'Maria Silva', 'age': 85, 'image': 'assets/images/old-adult-female-image.png'},
-                        {'name': 'Ana Costa', 'age': 72, 'image': 'assets/images/old-adult-female-image.png'},
-                        {'name': 'Carlos Santos', 'age': 90, 'image': 'assets/images/old-adult-image.png'},
-                        {'name': 'Isabel Ferreira', 'age': 78, 'image': 'assets/images/old-adult-female-image.png'},
-                        {'name': 'Pedro Oliveira', 'age': 88, 'image': 'assets/images/old-adult-image.png'},
-                        {'name': 'Sofia Martins', 'age': 70, 'image': 'assets/images/default-profile-picture.png'},
-                        {'name': 'Luis Almeida', 'age': 82, 'image': 'assets/images/old-adult-image.png'},
-                        {'name': 'Helena Rocha', 'age': 75, 'image': 'assets/images/default-profile-picture.png'},
-                        {'name': 'Ricardo Lopes', 'age': 89, 'image': 'assets/images/old-adult-image.png'},
-                        {'name': 'Teresa Carvalho', 'age': 73, 'image': 'assets/images/default-profile-picture.png'},
-                        {'name': 'Miguel Pinto', 'age': 80, 'image': 'assets/images/old-adult-image.png'},
-                        {'name': 'Clara Nunes', 'age': 76, 'image': 'assets/images/old-adult-female-image.png'},
-                      ];
-
-                      final person = persons[index];
-
+                      final person = filteredPatients[index];
                       return Card(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         elevation: 4,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.center,
@@ -261,140 +405,24 @@ class PatientListScreen extends StatelessWidget {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  RichText(
-                                    text: TextSpan(
-                                      children: [
-                                        const TextSpan(
-                                          text: 'Name: ',
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.black87,
-                                          ),
-                                        ),
-                                        TextSpan(
-                                          text: person['name'],
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            color: Colors.black87,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(height: 4),
-                                  RichText(
-                                    text: TextSpan(
-                                      children: [
-                                        const TextSpan(
-                                          text: 'Age: ',
-                                          style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.bold,
-                                            color: Colors.black87,
-                                          ),
-                                        ),
-                                        TextSpan(
-                                          text: '${person['age']}',
-                                          style: const TextStyle(
-                                            fontSize: 14,
-                                            color: Colors.black87,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+                                  Text('Name: ${person['name']}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                                  Text('Age: ${person['age']}'),
                                   const SizedBox(height: 8),
                                   Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                     children: [
                                       ElevatedButton(
                                         onPressed: () {
-                                          Navigator.pushNamed(
-                                            context,
-                                            '/patient_profile',
-                                            arguments: person, // Pass the patient data to the profile page
-                                          );
+                                          Navigator.pushNamed(context, '/patient_profile', arguments: person);
                                         },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.blue,
-                                          minimumSize: const Size(140, 30),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(4),
-                                          ),
-                                        ),
-                                        child: const Text(
-                                          'View',
-                                          style: TextStyle(color: Colors.white), // Ensure white text
-                                        ),
+                                        style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
+                                        child: const Text('View', style: TextStyle(color: Colors.white)),
                                       ),
                                       OutlinedButton(
-                                        onPressed: () {
-                                          showDialog(
-                                            context: context,
-                                            builder: (BuildContext context) {
-                                              return AlertDialog(
-                                                title: const Text('Remove Patient'),
-                                                content: Column(
-                                                  mainAxisSize: MainAxisSize.min,
-                                                  children: [
-                                                    const Icon(Icons.warning, color: Colors.orange, size: 48),
-                                                    const SizedBox(height: 16),
-                                                    const Text(
-                                                      'Are you sure you want to remove this patient from your care list?',
-                                                      textAlign: TextAlign.center,
-                                                      style: TextStyle(fontSize: 16),
-                                                    ),
-                                                    const SizedBox(height: 8),
-                                                    const Text(
-                                                      'You will no longer have access to this patient’s information.',
-                                                      textAlign: TextAlign.center,
-                                                      style: TextStyle(fontSize: 14, color: Colors.grey),
-                                                    ),
-                                                  ],
-                                                ),
-                                                actions: [
-                                                  TextButton(
-                                                    onPressed: () {
-                                                      Navigator.of(context).pop(); // Close the dialog
-                                                    },
-                                                    style: TextButton.styleFrom(
-                                                      foregroundColor: Colors.black,
-                                                      backgroundColor: Colors.grey[300],
-                                                    ),
-                                                    child: const Text('Cancel'),
-                                                  ),
-                                                  ElevatedButton(
-                                                    onPressed: () {
-                                                      // Handle patient removal logic here
-                                                      Navigator.of(context).pop(); // Close the dialog
-                                                      ScaffoldMessenger.of(context).showSnackBar(
-                                                        const SnackBar(
-                                                          content: Text('Patient removed!'),
-                                                          duration: Duration(seconds: 2),
-                                                        ),
-                                                      );
-                                                    },
-                                                    style: ElevatedButton.styleFrom(
-                                                      backgroundColor: Colors.red,
-                                                    ),
-                                                    child: const Text(
-                                                      'Remove',
-                                                      style: TextStyle(color: Colors.white), // Ensure white text
-                                                    ),
-                                                  ),
-                                                ],
-                                              );
-                                            },
-                                          );
-                                        },
+                                        onPressed: () => _confirmRemovePatient(person['name'], person['uid']),
                                         style: OutlinedButton.styleFrom(
                                           foregroundColor: Colors.red,
                                           side: const BorderSide(color: Colors.red),
-                                          minimumSize: const Size(60, 30),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(4),
-                                          ),
                                         ),
                                         child: const Text('Remove'),
                                       ),

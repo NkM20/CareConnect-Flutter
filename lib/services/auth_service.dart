@@ -30,6 +30,7 @@ class AuthService {
       'dob': dob,
       'phone': phone,
       'createdAt': Timestamp.now(),
+      'image': 'assets/images/default-profile-picture.png',
     });
 
     // If role is older_adult, also save to /olderAdults
