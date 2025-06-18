@@ -16,6 +16,8 @@ class _UsersListScreenState extends State<UsersListScreen> {
   final int _rowsPerPage = 10;
   bool _isLoading = true;
   final TextEditingController _searchController = TextEditingController();
+  String _sortColumn = 'name';
+  bool _sortAscending = true;
 
   @override
   void initState() {
@@ -87,6 +89,40 @@ class _UsersListScreenState extends State<UsersListScreen> {
         backgroundColor: Colors.red,
       ),
     );
+  }
+
+  // Função para ordenar os utilizadores
+  List<Map<String, dynamic>> _sortUsers(List<Map<String, dynamic>> users) {
+    List<Map<String, dynamic>> sorted = List.from(users);
+    sorted.sort((a, b) {
+      int cmp;
+      switch (_sortColumn) {
+        case 'name':
+          cmp = (a['name'] ?? '').toString().toLowerCase().compareTo((b['name'] ?? '').toString().toLowerCase());
+          break;
+        case 'email':
+          cmp = (a['email'] ?? '').toString().toLowerCase().compareTo((b['email'] ?? '').toString().toLowerCase());
+          break;
+        case 'role':
+          cmp = (a['role'] ?? '').toString().toLowerCase().compareTo((b['role'] ?? '').toString().toLowerCase());
+          break;
+        case 'last_login':
+          DateTime? ad, bd;
+          var av = a['last_login'], bv = b['last_login'];
+          if (av is Timestamp) ad = av.toDate();
+          else if (av is DateTime) ad = av;
+          else if (av != null) ad = DateTime.tryParse(av.toString());
+          if (bv is Timestamp) bd = bv.toDate();
+          else if (bv is DateTime) bd = bv;
+          else if (bv != null) bd = DateTime.tryParse(bv.toString());
+          cmp = (ad ?? DateTime(1970)).compareTo(bd ?? DateTime(1970));
+          break;
+        default:
+          cmp = 0;
+      }
+      return _sortAscending ? cmp : -cmp;
+    });
+    return sorted;
   }
 
   @override
@@ -263,12 +299,29 @@ class _UsersListScreenState extends State<UsersListScreen> {
                 builder: (context, snapshot) {
                   if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
                   final users = snapshot.data!.docs;
-                  final int totalPages = (users.length / _rowsPerPage).ceil();
-                  final List<Map<String, dynamic>> paginatedUsers = users.skip(_currentPage * _rowsPerPage).take(_rowsPerPage).map((doc) {
+                  List<Map<String, dynamic>> allUsers = users.map((doc) {
                     final data = doc.data() as Map<String, dynamic>;
                     data['uid'] = doc.id;
                     return data;
                   }).toList();
+
+                  // Aplica filtros de pesquisa e role
+                  List<Map<String, dynamic>> filtered = allUsers;
+                  final query = _searchController.text.toLowerCase();
+                  if (query.isNotEmpty) {
+                    filtered = filtered.where((user) {
+                      final name = (user['name'] ?? '').toString().toLowerCase();
+                      final email = (user['email'] ?? '').toString().toLowerCase();
+                      return name.contains(query) || email.contains(query);
+                    }).toList();
+                  }
+                  // Se quiseres manter o filtro de role, adapta aqui
+
+                  // Ordena os utilizadores
+                  final sortedUsers = _sortUsers(filtered);
+
+                  final int totalPages = (sortedUsers.length / _rowsPerPage).ceil();
+                  final List<Map<String, dynamic>> paginatedUsers = sortedUsers.skip(_currentPage * _rowsPerPage).take(_rowsPerPage).toList();
 
                   return SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
@@ -277,12 +330,48 @@ class _UsersListScreenState extends State<UsersListScreen> {
                         SizedBox(
                           width: MediaQuery.of(context).size.width,
                           child: DataTable(
-                            columns: const [
-                              DataColumn(label: Text('Name', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('Email', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('Role', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('Last Login', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold))),
+                            sortColumnIndex: _getSortColumnIndex(),
+                            sortAscending: _sortAscending,
+                            columns: [
+                              DataColumn(
+                                label: _buildSortableColumnLabel('Name', 'name'),
+                                onSort: (columnIndex, ascending) {
+                                  setState(() {
+                                    _sortColumn = 'name';
+                                    _sortAscending = ascending;
+                                  });
+                                },
+                              ),
+                              DataColumn(
+                                label: _buildSortableColumnLabel('Email', 'email'),
+                                onSort: (columnIndex, ascending) {
+                                  setState(() {
+                                    _sortColumn = 'email';
+                                    _sortAscending = ascending;
+                                  });
+                                },
+                              ),
+                              DataColumn(
+                                label: _buildSortableColumnLabel('Role', 'role'),
+                                onSort: (columnIndex, ascending) {
+                                  setState(() {
+                                    _sortColumn = 'role';
+                                    _sortAscending = ascending;
+                                  });
+                                },
+                              ),
+                              DataColumn(
+                                label: _buildSortableColumnLabel('Last Login', 'last_login'),
+                                onSort: (columnIndex, ascending) {
+                                  setState(() {
+                                    _sortColumn = 'last_login';
+                                    _sortAscending = ascending;
+                                  });
+                                },
+                              ),
+                              const DataColumn(
+                                label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold)),
+                              ),
                             ],
                             rows: paginatedUsers.asMap().entries.map((entry) {
                               final index = entry.key;
@@ -631,9 +720,51 @@ class _UsersListScreenState extends State<UsersListScreen> {
                 ],
               ),
             ),
-          ),
-        );
+          ));
       },
     );
+  }
+
+  // Helper para mostrar o ícone de ordenação
+  Widget _buildSortableColumnLabel(String label, String column) {
+    return InkWell(
+      onTap: () {
+        setState(() {
+          if (_sortColumn == column) {
+            _sortAscending = !_sortAscending;
+          } else {
+            _sortColumn = column;
+            _sortAscending = true;
+          }
+        });
+      },
+      child: Row(
+        children: [
+          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
+          if (_sortColumn == column)
+            Icon(
+              _sortAscending ? Icons.arrow_upward : Icons.arrow_downward,
+              size: 16,
+              color: Colors.blueGrey,
+            ),
+        ],
+      ),
+    );
+  }
+
+  // Helper para DataTable sortColumnIndex
+  int? _getSortColumnIndex() {
+    switch (_sortColumn) {
+      case 'name':
+        return 0;
+      case 'email':
+        return 1;
+      case 'role':
+        return 2;
+      case 'last_login':
+        return 3;
+      default:
+        return null;
+    }
   }
 }
