@@ -146,7 +146,7 @@ class _RegisterFormState extends State<_RegisterForm> {
   Widget build(BuildContext context) {
     return Center(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400),
+        constraints: const BoxConstraints(maxWidth: 340), // Reduced width from 400 to 340
         child: Form(
           key: _formKey,
           child: Column(

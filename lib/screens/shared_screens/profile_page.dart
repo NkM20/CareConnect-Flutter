@@ -216,110 +216,246 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildProfileCard() {
     return Card(
-      elevation: 2,
+      elevation: 3,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
+            // Profile image with edit overlay
             Stack(
               alignment: Alignment.bottomRight,
               children: [
-                const CircleAvatar(
+                CircleAvatar(
                   radius: 60,
-                  backgroundImage: AssetImage('assets/images/old-adult-image.png'),
+                  backgroundImage: const AssetImage('assets/images/default-profile-image.png'), // Placeholder image
+                  backgroundColor: Colors.grey[200],
                 ),
                 Positioned(
                   bottom: 0,
                   right: 4,
-                  child: CircleAvatar(
-                    backgroundColor: Colors.white,
-                    radius: 16,
-                    child: Icon(Icons.camera_alt, size: 18, color: Colors.black54),
+                  child: Material(
+                    color: Colors.white,
+                    shape: const CircleBorder(),
+                    elevation: 2,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: () {
+                        // TODO: Implement profile image change
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Profile image change coming soon!')),
+                        );
+                      },
+                      child: const Padding(
+                        padding: EdgeInsets.all(6),
+                        child: Icon(Icons.camera_alt, size: 20, color: Colors.indigo),
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            Text(_nameController.text, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-            Text(_emailController.text, style: const TextStyle(color: Colors.grey)),
-            Text(_capitalizeWords(_role), style: const TextStyle(color: Colors.grey)),
-            const Spacer(),
-            TextButton(
-              onPressed: () {
-                FirebaseAuth.instance.signOut();
-                Navigator.pushReplacementNamed(context, '/home_screen');
-              },
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('Logout'),
+            const SizedBox(height: 18),
+            Text(
+              _nameController.text,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+              textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
-            ElevatedButton.icon(
-              onPressed: () {
-                showDialog(
-                  context: context,
-                  builder: (BuildContext context) {
-                    return AlertDialog(
-                      title: Column(
-                        children: [
-                          const Icon(Icons.warning, size: 48, color: Colors.red),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Delete Account',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        ],
-                      ),
-                      content: const Text(
-                        'Are you sure you want to delete your account? This action cannot be undone.',
-                        textAlign: TextAlign.center,
-                      ),
-                      actionsAlignment: MainAxisAlignment.spaceEvenly,
-                      actions: [
-                        TextButton(
-                          onPressed: () {
-                            Navigator.of(context).pop();
-                          },
-                          style: TextButton.styleFrom(
-                            foregroundColor: Colors.black,
-                            backgroundColor: Colors.grey.shade300,
-                          ),
-                          child: const Text('Cancel'),
-                        ),
-                        ElevatedButton(
-                          onPressed: () async {
-                            final user = FirebaseAuth.instance.currentUser;
-                            if (user != null) {
-                              await FirebaseFirestore.instance.collection('users').doc(user.uid).delete();
-                              await user.delete();
-                            }
-                            Navigator.of(context).pop();
-                            Navigator.pushNamed(context, '/home_screen');
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Account deleted successfully.'),
-                                backgroundColor: Colors.red,
-                              ),
-                            );
-                          },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.red,
-                            foregroundColor: Colors.white,
-                          ),
-                          child: const Text('Delete'),
-                        ),
-                      ],
-                    );
-                  },
-                );
-              },
-              icon: const Icon(Icons.delete),
-              label: const Text('Delete Account'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.red,
-                foregroundColor: Colors.white,
-                minimumSize: const Size.fromHeight(50),
+            const SizedBox(height: 6),
+            Text(
+              _emailController.text,
+              style: const TextStyle(color: Colors.grey, fontSize: 15),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 4),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              decoration: BoxDecoration(
+                color: Colors.indigo.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    _role == 'admin'
+                        ? Icons.admin_panel_settings
+                        : _role == 'caregiver'
+                            ? Icons.health_and_safety
+                            : _role == 'family'
+                                ? Icons.family_restroom
+                                : _role == 'older_adult'
+                                    ? Icons.elderly
+                                    : Icons.person_outline,
+                    color: Colors.indigo,
+                    size: 18,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    _capitalizeWords(_role),
+                    style: const TextStyle(color: Colors.indigo, fontWeight: FontWeight.w500),
+                  ),
+                ],
               ),
             ),
+            const SizedBox(height: 32),
+            Divider(color: Colors.grey[300], thickness: 1, height: 1),
+            const SizedBox(height: 24),
+            // Improved button layout: more space and clear separation
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      FirebaseAuth.instance.signOut();
+                      Navigator.pushReplacementNamed(context, '/home_screen');
+                    },
+                    icon: const Icon(Icons.logout, color: Colors.red),
+                    label: const Text('Logout', style: TextStyle(color: Colors.red)),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Colors.red),
+                      foregroundColor: Colors.red,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      showDialog(
+                        context: context,
+                        builder: (BuildContext context) {
+                          final confirmController = TextEditingController();
+                          String? errorText;
+                          bool isDeleting = false;
+                          return StatefulBuilder(
+                            builder: (context, setState) => Dialog(
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                              child: Padding(
+                                padding: const EdgeInsets.all(24),
+                                child: ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 320),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(Icons.warning_amber_rounded, size: 56, color: Colors.red),
+                                      const SizedBox(height: 16),
+                                      const Text(
+                                        'Delete Account',
+                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
+                                      ),
+                                      const SizedBox(height: 12),
+                                      const Text(
+                                        'To confirm, please type:\n"I want to delete my account"',
+                                        style: TextStyle(fontSize: 15, color: Colors.black87),
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      const SizedBox(height: 18),
+                                      TextField(
+                                        controller: confirmController,
+                                        decoration: InputDecoration(
+                                          border: const OutlineInputBorder(),
+                                          labelText: 'Confirmation text',
+                                          errorText: errorText,
+                                        ),
+                                        onChanged: (_) {
+                                          if (errorText != null) {
+                                            setState(() => errorText = null);
+                                          }
+                                        },
+                                      ),
+                                      const SizedBox(height: 24),
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                        children: [
+                                          TextButton.icon(
+                                            icon: const Icon(Icons.cancel, color: Colors.black54),
+                                            label: const Text('Cancel', style: TextStyle(color: Colors.black)),
+                                            onPressed: () => Navigator.of(context).pop(),
+                                            style: TextButton.styleFrom(
+                                              backgroundColor: Colors.grey.shade200,
+                                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                            ),
+                                          ),
+                                          ElevatedButton.icon(
+                                            icon: isDeleting
+                                                ? const SizedBox(
+                                                    width: 18,
+                                                    height: 18,
+                                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                                  )
+                                                : const Icon(Icons.delete_forever, color: Colors.white),
+                                            label: const Text('Delete', style: TextStyle(color: Colors.white)),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.red,
+                                              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                            ),
+                                            onPressed: isDeleting
+                                                ? null
+                                                : () async {
+                                                    if (confirmController.text.trim() != "I want to delete my account") {
+                                                      setState(() => errorText = 'Text does not match.');
+                                                      return;
+                                                    }
+                                                    setState(() => isDeleting = true);
+                                                    final user = FirebaseAuth.instance.currentUser;
+                                                    if (user != null) {
+                                                      await FirebaseFirestore.instance.collection('users').doc(user.uid).delete();
+                                                      await user.delete();
+                                                    }
+                                                    if (context.mounted) {
+                                                      Navigator.of(context).pop();
+                                                      Navigator.pushNamed(context, '/home_screen');
+                                                      ScaffoldMessenger.of(context).showSnackBar(
+                                                        const SnackBar(
+                                                          content: Text('Account deleted successfully.'),
+                                                          backgroundColor: Colors.red,
+                                                        ),
+                                                      );
+                                                    }
+                                                  },
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                    icon: const Icon(Icons.delete, color: Colors.white),
+                    label: const Text('Delete Account', style: TextStyle(color: Colors.white)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      textStyle: const TextStyle(fontWeight: FontWeight.w600),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Deleting your account is permanent.',
+              style: TextStyle(color: Colors.red[300], fontSize: 13),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 8),
           ],
         ),
       ),
