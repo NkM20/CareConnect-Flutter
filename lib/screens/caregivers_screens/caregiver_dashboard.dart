@@ -244,7 +244,9 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
           ),
           IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
-            onPressed: () {},
+            onPressed: () {
+              Navigator.pushNamed(context, '/profile');
+            },
           ),
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.black),

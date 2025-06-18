@@ -85,47 +85,511 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
 
-    // Determine user role for header buttons
     String? role = _role?.toLowerCase();
-    List<Widget> headerButtons = [];
-    if (role == 'admin') {
-      headerButtons = [
-        TextButton(
-          onPressed: () => Navigator.pushReplacementNamed(context, '/admin_dashboard'),
-          child: const Text('Dashboard', style: TextStyle(color: Colors.black)),
-        ),
-        const SizedBox(width: 16),
-        TextButton(
-          onPressed: () => Navigator.pushReplacementNamed(context, '/users_list'),
-          child: const Text('Users List', style: TextStyle(color: Colors.black)),
-        ),
-      ];
-    } else if (role == 'caregiver') {
-      headerButtons = [
-        TextButton(
-          onPressed: () => Navigator.pushReplacementNamed(context, '/caregiver_dashboard'),
-          child: const Text('Dashboard', style: TextStyle(color: Colors.black)),
-        ),
-        // Add more caregiver-specific buttons if needed
-      ];
-    } else if (role == 'family') {
-      headerButtons = [
-        TextButton(
-          onPressed: () => Navigator.pushReplacementNamed(context, '/family_dashboard'),
-          child: const Text('Dashboard', style: TextStyle(color: Colors.black)),
-        ),
-        // Add more family-specific buttons if needed
-      ];
-    } else if (role == 'older_adult') {
-      headerButtons = [
-        TextButton(
-          onPressed: () => Navigator.pushReplacementNamed(context, '/old_adult_dashboard'),
-          child: const Text('Dashboard', style: TextStyle(color: Colors.black)),
-        ),
-        // Add more older adult-specific buttons if needed
-      ];
-    }
 
+    // --- HEADER FOR ADMIN (copied from admin_dashboard.dart) ---
+    if (role == 'admin') {
+      return Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          backgroundColor: const Color(0xFFD9D9D9),
+          title: Row(
+            children: [
+              const Text(
+                'Care',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.green),
+              ),
+              const Text(
+                'Connect',
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () {
+                  Navigator.pushNamed(context, '/admin_dashboard');
+                },
+                child: Text(
+                  'Dashboard',
+                  style: TextStyle(
+                    color: ModalRoute.of(context)?.settings.name == '/admin_dashboard'
+                        ? Colors.blue
+                        : Colors.black,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              TextButton(
+                onPressed: () {
+                  Navigator.pushNamed(context, '/users_list');
+                },
+                child: Text(
+                  'Users List',
+                  style: TextStyle(
+                    color: ModalRoute.of(context)?.settings.name == '/users_list'
+                        ? Colors.blue
+                        : Colors.black,
+                  ),
+                ),
+              ),
+              const Spacer(),
+            ],
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.account_circle, color: Colors.black),
+              onPressed: () {
+                // Already in profile
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.logout, color: Colors.black),
+              onPressed: () {
+                Navigator.pushNamed(context, '/home_screen');
+              },
+            ),
+          ],
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+          child: Center(
+            child: isWideScreen
+                ? IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: _buildProfileCard()),
+                        const SizedBox(width: 24),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              _buildUserDataCard(),
+                              const SizedBox(height: 16),
+                              _buildPasswordCard(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : Column(
+                    children: [
+                      _buildProfileCard(),
+                      const SizedBox(height: 24),
+                      _buildUserDataCard(),
+                      const SizedBox(height: 16),
+                      _buildPasswordCard(),
+                    ],
+                  ),
+          ),
+        ),
+      );
+    }
+    // --- END HEADER FOR ADMIN ---
+
+    // --- HEADER FOR OLDER ADULT (copied from old_adult_dashboard.dart) ---
+    if (role == 'older_adult') {
+      return Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          backgroundColor: const Color(0xFFD9D9D9),
+          title: Row(
+            children: [
+              RichText(
+                text: const TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'Care',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.green,
+                      ),
+                    ),
+                    TextSpan(
+                      text: 'Connect',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blue,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () {
+                  Navigator.pushNamed(context, '/old_adult_dashboard');
+                },
+                child: Text(
+                  'Dashboard',
+                  style: TextStyle(
+                    color: ModalRoute.of(context)?.settings.name == '/old_adult_dashboard'
+                        ? Colors.blue
+                        : Colors.black,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              TextButton(
+                onPressed: () {
+                  Navigator.pushNamed(context, '/manage_caregivers');
+                },
+                child: Text(
+                  'Caregivers',
+                  style: TextStyle(
+                    color: ModalRoute.of(context)?.settings.name == '/caregiver_dashboard'
+                        ? Colors.blue
+                        : Colors.black,
+                  ),
+                ),
+              ),
+              const Spacer(),
+            ],
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.notifications, color: Colors.black),
+              onPressed: () {
+                // Handle notifications
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.emergency, color: Colors.red),
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (context) {
+                    return AlertDialog(
+                      title: Column(
+                        children: [
+                          Icon(Icons.emergency, size: 48, color: Colors.red),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Activate Emergency',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                      content: const Text(
+                        'Are you sure you want to activate the emergency button?',
+                        textAlign: TextAlign.center,
+                      ),
+                      actionsAlignment: MainAxisAlignment.spaceEvenly,
+                      actions: [
+                        TextButton(
+                          onPressed: () {
+                            Navigator.of(context).pop();
+                          },
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.black,
+                            backgroundColor: Colors.grey.shade300,
+                          ),
+                          child: const Text('Cancel'),
+                        ),
+                        ElevatedButton(
+                          onPressed: () {
+                            Navigator.of(context).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Emergency activated! Help is on the way.'),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.red,
+                            foregroundColor: Colors.white,
+                          ),
+                          child: const Text('Activate'),
+                        ),
+                      ],
+                    );
+                  },
+                );
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.account_circle, color: Colors.black),
+              onPressed: () {
+                // Already in profile, do nothing or maybe Navigator.pushNamed(context, '/profile');
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.logout, color: Colors.black),
+              onPressed: () {
+                Navigator.pushNamed(context, '/home_screen');
+              },
+            ),
+          ],
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+          child: Center(
+            child: isWideScreen
+                ? IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: _buildProfileCard()),
+                        const SizedBox(width: 24),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              _buildUserDataCard(),
+                              const SizedBox(height: 16),
+                              _buildPasswordCard(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : Column(
+                    children: [
+                      _buildProfileCard(),
+                      const SizedBox(height: 24),
+                      _buildUserDataCard(),
+                      const SizedBox(height: 16),
+                      _buildPasswordCard(),
+                    ],
+                  ),
+          ),
+        ),
+      );
+    }
+    // --- END HEADER FOR OLDER ADULT ---
+
+    // --- HEADER FOR FAMILY (copied from family_dashboard.dart) ---
+    if (role == 'family') {
+      return Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          backgroundColor: const Color(0xFFD9D9D9),
+          title: Row(
+            children: [
+              RichText(
+                text: const TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'Care',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.green,
+                      ),
+                    ),
+                    TextSpan(
+                      text: 'Connect',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blue,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () {
+                  Navigator.pushNamed(context, '/family_dashboard');
+                },
+                child: Text(
+                  'Dashboard',
+                  style: TextStyle(
+                    color: ModalRoute.of(context)?.settings.name == '/family_dashboard'
+                        ? Colors.blue
+                        : Colors.black,
+                  ),
+                ),
+              ),
+              const Spacer(),
+            ],
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.notifications, color: Colors.black),
+              onPressed: () {
+                // Handle notifications
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.account_circle, color: Colors.black),
+              onPressed: () {
+                // Already in profile, do nothing or maybe Navigator.pushNamed(context, '/profile');
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.logout, color: Colors.black),
+              onPressed: () {
+                Navigator.pushNamed(context, '/home_screen');
+              },
+            ),
+          ],
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+          child: Center(
+            child: isWideScreen
+                ? IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: _buildProfileCard()),
+                        const SizedBox(width: 24),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              _buildUserDataCard(),
+                              const SizedBox(height: 16),
+                              _buildPasswordCard(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : Column(
+                    children: [
+                      _buildProfileCard(),
+                      const SizedBox(height: 24),
+                      _buildUserDataCard(),
+                      const SizedBox(height: 16),
+                      _buildPasswordCard(),
+                    ],
+                  ),
+          ),
+        ),
+      );
+    }
+    // --- END HEADER FOR FAMILY ---
+
+    // --- HEADER FOR CAREGIVER (copied from caregiver_dashboard.dart) ---
+    if (role == 'caregiver') {
+      return Scaffold(
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          backgroundColor: const Color(0xFFD9D9D9),
+          title: Row(
+            children: [
+              RichText(
+                text: const TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'Care',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.green,
+                      ),
+                    ),
+                    TextSpan(
+                      text: 'Connect',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.blue,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Spacer(),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pushNamed(context, '/caregiver_dashboard');
+                    },
+                    child: Text(
+                      'Dashboard',
+                      style: TextStyle(
+                        color: ModalRoute.of(context)?.settings.name == '/caregiver_dashboard'
+                            ? Colors.blue
+                            : Colors.black,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pushNamed(context, '/patients');
+                    },
+                    child: Text(
+                      'Patients',
+                      style: TextStyle(
+                        color: ModalRoute.of(context)?.settings.name == '/patients'
+                            ? Colors.blue
+                            : Colors.black,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const Spacer(),
+            ],
+          ),
+          actions: [
+            IconButton(
+              icon: const Icon(Icons.notifications, color: Colors.black),
+              onPressed: () {
+                // Handle notifications
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.account_circle, color: Colors.black),
+              onPressed: () {
+                // Already in profile, do nothing or maybe Navigator.pushNamed(context, '/profile');
+              },
+            ),
+            IconButton(
+              icon: const Icon(Icons.logout, color: Colors.black),
+              onPressed: () {
+                Navigator.pushNamed(context, '/home_screen');
+              },
+            ),
+          ],
+        ),
+        body: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+          child: Center(
+            child: isWideScreen
+                ? IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: _buildProfileCard()),
+                        const SizedBox(width: 24),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              _buildUserDataCard(),
+                              const SizedBox(height: 16),
+                              _buildPasswordCard(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : Column(
+                    children: [
+                      _buildProfileCard(),
+                      const SizedBox(height: 24),
+                      _buildUserDataCard(),
+                      const SizedBox(height: 16),
+                      _buildPasswordCard(),
+                    ],
+                  ),
+          ),
+        ),
+      );
+    }
+    // --- END HEADER FOR CAREGIVER ---
+
+    // ...existing code for other roles...
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color(0xFFD9D9D9),
@@ -135,7 +599,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const Text('Care', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.green)),
             const Text('Connect', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue)),
             const Spacer(),
-            ...headerButtons,
+            // ...existing code for headerButtons...
             const Spacer(),
             GestureDetector(
               onTapDown: (TapDownDetails details) {

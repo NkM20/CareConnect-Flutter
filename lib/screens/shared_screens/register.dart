@@ -107,6 +107,16 @@ class _RegisterFormState extends State<_RegisterForm> {
     final fullPhone = '$_selectedDialCode ${_phoneController.text}';
 
     try {
+      // Check if email already exists in Firebase Auth
+      final methods = await FirebaseAuth.instance.fetchSignInMethodsForEmail(_emailController.text.trim());
+      if (methods.isNotEmpty) {
+        setState(() {
+          _errorMessage = 'This email is already registered.';
+          _isLoading = false;
+        });
+        return;
+      }
+
       final credential = await FirebaseAuth.instance
           .createUserWithEmailAndPassword(
             email: _emailController.text.trim(),
