@@ -149,22 +149,11 @@ class _UsersListScreenState extends State<UsersListScreen> {
                   'Users List',
                   style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
                 ),
-                const Spacer(),
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.admin_panel_settings, color: Colors.white),
-                  label: const Text('Create Admin', style: TextStyle(color: Colors.white)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red,
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  ),
-                  onPressed: () {
-                    _showCreateAdminDialog(context);
-                  },
-                ),
+                // Remove the Create Admin button from here
               ],
             ),
             const SizedBox(height: 16),
-            // Search bar full width with filter button at the end
+            // Search bar full width with filter button and create admin at the end
             Row(
               children: [
                 Expanded(
@@ -244,6 +233,26 @@ class _UsersListScreenState extends State<UsersListScreen> {
                       ),
                     ),
                   ],
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                const SizedBox(width: 12),
+                SizedBox(
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.admin_panel_settings, color: Colors.white, size: 22),
+                    label: const Text('Create Admin', style: TextStyle(color: Colors.white, fontSize: 16)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.indigo, // Changed from red to indigo
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      elevation: 0,
+                    ),
+                    onPressed: () {
+                      _showCreateAdminDialog(context);
+                    },
+                  ),
                 ),
               ],
             ),
@@ -436,108 +445,179 @@ class _UsersListScreenState extends State<UsersListScreen> {
     final _nameController = TextEditingController();
     final _formKey = GlobalKey<FormState>();
     bool isLoading = false;
+    bool showPassword = false;
 
     showDialog(
       context: context,
       builder: (context) {
         return StatefulBuilder(
-          builder: (context, setState) => AlertDialog(
-            title: const Text('Create Admin'),
-            content: Form(
-              key: _formKey,
+          builder: (context, setState) => Dialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            child: Container(
+              padding: const EdgeInsets.all(28),
+              constraints: const BoxConstraints(maxWidth: 400),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextFormField(
-                    controller: _nameController,
-                    decoration: const InputDecoration(labelText: 'Name'),
-                    validator: (val) {
-                      if (val == null || val.isEmpty) return 'Enter name';
-                      if (!RegExp(r"^[A-Za-zÀ-ÿ\s'-]+$").hasMatch(val)) {
-                        return 'Name must not contain numbers or symbols';
-                      }
-                      return null;
-                    },
+                  const CircleAvatar(
+                    radius: 32,
+                    backgroundColor: Colors.indigo,
+                    child: Icon(Icons.admin_panel_settings, color: Colors.white, size: 38),
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _emailController,
-                    decoration: const InputDecoration(labelText: 'Email'),
-                    validator: (val) {
-                      if (val == null || val.isEmpty) return 'Enter email';
-                      if (!RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+$").hasMatch(val)) {
-                        return 'Enter a valid email';
-                      }
-                      return null;
-                    },
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Create Admin',
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _passwordController,
-                    obscureText: true,
-                    decoration: const InputDecoration(labelText: 'Password'),
-                    validator: (val) {
-                      if (val == null || val.isEmpty) return 'Enter password';
-                      if (val.length < 6) return 'Min 6 characters';
-                      return null;
-                    },
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Fill in the details below to create a new admin account.',
+                    style: TextStyle(fontSize: 15, color: Colors.black54),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  Form(
+                    key: _formKey,
+                    child: Column(
+                      children: [
+                        TextFormField(
+                          controller: _nameController,
+                          decoration: const InputDecoration(
+                            labelText: 'Name',
+                            prefixIcon: Icon(Icons.person),
+                            border: OutlineInputBorder(),
+                          ),
+                          validator: (val) {
+                            if (val == null || val.isEmpty) return 'Enter name';
+                            if (!RegExp(r"^[A-Za-zÀ-ÿ\s'-]+$").hasMatch(val)) {
+                              return 'Name must not contain numbers or symbols';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _emailController,
+                          decoration: const InputDecoration(
+                            labelText: 'Email',
+                            prefixIcon: Icon(Icons.email),
+                            border: OutlineInputBorder(),
+                          ),
+                          validator: (val) {
+                            if (val == null || val.isEmpty) return 'Enter email';
+                            if (!RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+$").hasMatch(val)) {
+                              return 'Enter a valid email';
+                            }
+                            return null;
+                          },
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _passwordController,
+                          obscureText: !showPassword,
+                          decoration: InputDecoration(
+                            labelText: 'Password',
+                            prefixIcon: const Icon(Icons.lock),
+                            border: const OutlineInputBorder(),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                showPassword ? Icons.visibility : Icons.visibility_off,
+                                color: Colors.grey,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  showPassword = !showPassword;
+                                });
+                              },
+                            ),
+                          ),
+                          validator: (val) {
+                            if (val == null || val.isEmpty) return 'Enter password';
+                            if (val.length < 6) return 'Min 6 characters';
+                            return null;
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: TextButton.styleFrom(
+                          foregroundColor: Colors.black,
+                          backgroundColor: Colors.grey.shade200,
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        child: const Text('Cancel'),
+                      ),
+                      const SizedBox(width: 12),
+                      ElevatedButton.icon(
+                        icon: isLoading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                              )
+                            : const Icon(Icons.check, color: Colors.white),
+                        label: const Text(
+                          'Create',
+                          style: TextStyle(fontSize: 16, color: Colors.white),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.indigo,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        onPressed: isLoading
+                            ? null
+                            : () async {
+                                if (!_formKey.currentState!.validate()) return;
+                                setState(() => isLoading = true);
+                                try {
+                                  final cred = await FirebaseFirestore.instance
+                                      .runTransaction((transaction) async {
+                                    final userCred = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+                                      email: _emailController.text.trim(),
+                                      password: _passwordController.text.trim(),
+                                    );
+                                    await FirebaseFirestore.instance.collection('users').doc(userCred.user!.uid).set({
+                                      'name': _nameController.text.trim(),
+                                      'email': _emailController.text.trim(),
+                                      'role': 'admin',
+                                      'uid': userCred.user!.uid,
+                                      'created_at': FieldValue.serverTimestamp(),
+                                    });
+                                    return userCred;
+                                  });
+                                  if (context.mounted) {
+                                    Navigator.of(context).pop();
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(content: Text('Admin created successfully!'), backgroundColor: Colors.green),
+                                    );
+                                    _fetchUsers();
+                                  }
+                                } on FirebaseAuthException catch (e) {
+                                  setState(() => isLoading = false);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text(e.message ?? 'Error'), backgroundColor: Colors.red),
+                                  );
+                                } catch (e) {
+                                  setState(() => isLoading = false);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('Unexpected error'), backgroundColor: Colors.red),
+                                  );
+                                }
+                              },
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                onPressed: isLoading
-                    ? null
-                    : () async {
-                        if (!_formKey.currentState!.validate()) return;
-                        setState(() => isLoading = true);
-                        try {
-                          final cred = await FirebaseFirestore.instance
-                              .runTransaction((transaction) async {
-                            // Use Firebase Auth to create user
-                            final userCred = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-                              email: _emailController.text.trim(),
-                              password: _passwordController.text.trim(),
-                            );
-                            // Add user to Firestore with admin role
-                            await FirebaseFirestore.instance.collection('users').doc(userCred.user!.uid).set({
-                              'name': _nameController.text.trim(),
-                              'email': _emailController.text.trim(),
-                              'role': 'admin',
-                              'uid': userCred.user!.uid,
-                              'created_at': FieldValue.serverTimestamp(),
-                            });
-                            return userCred;
-                          });
-                          if (context.mounted) {
-                            Navigator.of(context).pop();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Admin created successfully!'), backgroundColor: Colors.green),
-                            );
-                            _fetchUsers();
-                          }
-                        } on FirebaseAuthException catch (e) {
-                          setState(() => isLoading = false);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(e.message ?? 'Error'), backgroundColor: Colors.red),
-                          );
-                        } catch (e) {
-                          setState(() => isLoading = false);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Unexpected error'), backgroundColor: Colors.red),
-                          );
-                        }
-                      },
-                child: isLoading
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Create'),
-              ),
-            ],
           ),
         );
       },

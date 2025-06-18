@@ -72,6 +72,8 @@ class _RegisterFormState extends State<_RegisterForm> {
   String _selectedDialCode = '+351';
   bool _isLoading = false;
   String? _errorMessage;
+  bool _showPassword = false;
+  bool _showConfirmPassword = false;
 
   @override
   void dispose() {
@@ -265,11 +267,22 @@ class _RegisterFormState extends State<_RegisterForm> {
 
               TextFormField(
                 controller: _passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.lock),
+                obscureText: !_showPassword,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.lock),
                   labelText: 'Password',
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _showPassword ? Icons.visibility : Icons.visibility_off,
+                      color: Colors.grey,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _showPassword = !_showPassword;
+                      });
+                    },
+                  ),
                 ),
                 validator: (val) {
                   if (val == null || val.isEmpty) return 'Enter a password';
@@ -281,14 +294,24 @@ class _RegisterFormState extends State<_RegisterForm> {
                 },
               ),
               const SizedBox(height: 16),
-
               TextFormField(
                 controller: _confirmPasswordController,
-                obscureText: true,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.lock_outline),
-                  labelText: 'Repeat Password',
-                  border: OutlineInputBorder(),
+                obscureText: !_showConfirmPassword,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  labelText: 'Confirm Password',
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _showConfirmPassword ? Icons.visibility : Icons.visibility_off,
+                      color: Colors.grey,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _showConfirmPassword = !_showConfirmPassword;
+                      });
+                    },
+                  ),
                 ),
                 validator: (val) {
                   if (val != _passwordController.text) return 'Passwords do not match';
