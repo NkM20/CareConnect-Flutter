@@ -121,6 +121,7 @@ class _RegisterFormState extends State<_RegisterForm> {
             'dob': _dobController.text.trim(),
             'email': _emailController.text.trim(),
             'phone': fullPhone,
+            'countryCode': _selectedDialCode, // Save the prefix separately
             'role': _selectedRole?.toLowerCase(),
             'uid': credential.user!.uid,
             'created_at': FieldValue.serverTimestamp(),

@@ -57,7 +57,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         'address': _addressController.text,
         'dob': _dobController.text,
         'phone': _phoneController.text,
-        'countryCode': _countryCode,
+        'countryCode': _countryCode, // Ensure prefix is saved
       });
     }
   }
@@ -82,6 +82,47 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
     }
 
+    // Determine user role for header buttons
+    String? role = _role?.toLowerCase();
+    List<Widget> headerButtons = [];
+    if (role == 'admin') {
+      headerButtons = [
+        TextButton(
+          onPressed: () => Navigator.pushReplacementNamed(context, '/admin_dashboard'),
+          child: const Text('Dashboard', style: TextStyle(color: Colors.black)),
+        ),
+        const SizedBox(width: 16),
+        TextButton(
+          onPressed: () => Navigator.pushReplacementNamed(context, '/users_list'),
+          child: const Text('Users List', style: TextStyle(color: Colors.black)),
+        ),
+      ];
+    } else if (role == 'caregiver') {
+      headerButtons = [
+        TextButton(
+          onPressed: () => Navigator.pushReplacementNamed(context, '/caregiver_dashboard'),
+          child: const Text('Dashboard', style: TextStyle(color: Colors.black)),
+        ),
+        // Add more caregiver-specific buttons if needed
+      ];
+    } else if (role == 'family') {
+      headerButtons = [
+        TextButton(
+          onPressed: () => Navigator.pushReplacementNamed(context, '/family_dashboard'),
+          child: const Text('Dashboard', style: TextStyle(color: Colors.black)),
+        ),
+        // Add more family-specific buttons if needed
+      ];
+    } else if (role == 'older_adult') {
+      headerButtons = [
+        TextButton(
+          onPressed: () => Navigator.pushReplacementNamed(context, '/old_adult_dashboard'),
+          child: const Text('Dashboard', style: TextStyle(color: Colors.black)),
+        ),
+        // Add more older adult-specific buttons if needed
+      ];
+    }
+
     return Scaffold(
       appBar: AppBar(
         backgroundColor: const Color(0xFFD9D9D9),
@@ -90,6 +131,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             const Text('Care', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.green)),
             const Text('Connect', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue)),
+            const Spacer(),
+            ...headerButtons,
             const Spacer(),
             GestureDetector(
               onTapDown: (TapDownDetails details) {
@@ -323,57 +366,170 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildPasswordCard() {
-    return Card(
-      elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Change Password', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-            const SizedBox(height: 16),
-            const TextField(
-              obscureText: true,
-              decoration: InputDecoration(
-                labelText: 'Old Password',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const TextField(
-              obscureText: true,
-              decoration: InputDecoration(
-                labelText: 'New Password',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            const TextField(
-              obscureText: true,
-              decoration: InputDecoration(
-                labelText: 'Confirm New Password',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Password changed successfully!'),
-                    backgroundColor: Colors.green,
+    final oldPasswordController = TextEditingController();
+    final newPasswordController = TextEditingController();
+    final confirmPasswordController = TextEditingController();
+    bool showOldPassword = false;
+    bool showNewPassword = false;
+    bool showConfirmPassword = false;
+    String? errorMessage;
+    bool isLoading = false;
+
+    return StatefulBuilder(
+      builder: (context, setState) => Card(
+        elevation: 2,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Change Password', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              const SizedBox(height: 16),
+              TextField(
+                controller: oldPasswordController,
+                obscureText: !showOldPassword,
+                decoration: InputDecoration(
+                  labelText: 'Old Password',
+                  prefixIcon: const Icon(Icons.lock_outline),
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      showOldPassword ? Icons.visibility : Icons.visibility_off,
+                      color: Colors.grey,
+                    ),
+                    onPressed: () {
+                      setState(() => showOldPassword = !showOldPassword);
+                    },
                   ),
-                );
-              },
-              icon: const Icon(Icons.password),
-              label: const Text('Change Password'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.teal[100],
-                foregroundColor: Colors.teal[900],
-                minimumSize: const Size.fromHeight(40),
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: 16),
+              TextField(
+                controller: newPasswordController,
+                obscureText: !showNewPassword,
+                decoration: InputDecoration(
+                  labelText: 'New Password',
+                  prefixIcon: const Icon(Icons.lock),
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      showNewPassword ? Icons.visibility : Icons.visibility_off,
+                      color: Colors.grey,
+                    ),
+                    onPressed: () {
+                      setState(() => showNewPassword = !showNewPassword);
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: confirmPasswordController,
+                obscureText: !showConfirmPassword,
+                decoration: InputDecoration(
+                  labelText: 'Confirm New Password',
+                  prefixIcon: const Icon(Icons.lock),
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      showConfirmPassword ? Icons.visibility : Icons.visibility_off,
+                      color: Colors.grey,
+                    ),
+                    onPressed: () {
+                      setState(() => showConfirmPassword = !showConfirmPassword);
+                    },
+                  ),
+                ),
+              ),
+              if (errorMessage != null) ...[
+                const SizedBox(height: 10),
+                Text(errorMessage!, style: const TextStyle(color: Colors.red)),
+              ],
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                onPressed: isLoading
+                    ? null
+                    : () async {
+                        setState(() {
+                          errorMessage = null;
+                          isLoading = true;
+                        });
+                        final oldPassword = oldPasswordController.text.trim();
+                        final newPassword = newPasswordController.text.trim();
+                        final confirmPassword = confirmPasswordController.text.trim();
+
+                        if (oldPassword.isEmpty || newPassword.isEmpty || confirmPassword.isEmpty) {
+                          setState(() {
+                            errorMessage = 'All fields are required.';
+                            isLoading = false;
+                          });
+                          return;
+                        }
+                        if (newPassword != confirmPassword) {
+                          setState(() {
+                            errorMessage = 'New passwords do not match.';
+                            isLoading = false;
+                          });
+                          return;
+                        }
+                        if (newPassword.length < 6) {
+                          setState(() {
+                            errorMessage = 'New password must be at least 6 characters.';
+                            isLoading = false;
+                          });
+                          return;
+                        }
+                        try {
+                          final user = FirebaseAuth.instance.currentUser;
+                          if (user == null) throw Exception('User not found');
+                          final cred = EmailAuthProvider.credential(
+                            email: user.email!,
+                            password: oldPassword,
+                          );
+                          await user.reauthenticateWithCredential(cred);
+                          await user.updatePassword(newPassword);
+                          setState(() {
+                            isLoading = false;
+                          });
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Password changed successfully!'),
+                              backgroundColor: Colors.green,
+                            ),
+                          );
+                          oldPasswordController.clear();
+                          newPasswordController.clear();
+                          confirmPasswordController.clear();
+                        } on FirebaseAuthException catch (e) {
+                          setState(() {
+                            errorMessage = e.code == 'wrong-password'
+                                ? 'Old password is incorrect.'
+                                : (e.message ?? 'Failed to change password.');
+                            isLoading = false;
+                          });
+                        } catch (e) {
+                          setState(() {
+                            errorMessage = 'Failed to change password.';
+                            isLoading = false;
+                          });
+                        }
+                      },
+                icon: isLoading
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.teal),
+                      )
+                    : const Icon(Icons.password),
+                label: const Text('Change Password'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.teal[100],
+                  foregroundColor: Colors.teal[900],
+                  minimumSize: const Size.fromHeight(40),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -439,6 +595,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
               labelText: 'Phone Number',
               border: OutlineInputBorder(),
             ),
+            // Remove any prefix from the input box if present
+            onChanged: (val) {
+              if (_countryCode != null && val.startsWith(_countryCode!)) {
+                final clean = val.replaceFirst(_countryCode!, '').trimLeft();
+                _phoneController.value = TextEditingValue(
+                  text: clean,
+                  selection: TextSelection.collapsed(offset: clean.length),
+                );
+              }
+            },
           ),
         ),
       ],
