@@ -293,46 +293,52 @@ class _MedicationScreenState extends State<MedicationScreen> {
                       final day = _selectedDate;
                       final todayMeds = <Map<String, dynamic>>[];
 
+                      // --- CORREÇÃO: garantir que todas as tomas de todos os medicamentos aparecem ---
+                      // Adiciona cada toma como um item separado, mantendo a ordem por horário
                       for (final doc in meds) {
                         final data = doc.data();
                         final startDate = (data['start_date'] as Timestamp).toDate();
                         final endDate = (data['end_date'] as Timestamp).toDate();
                         if (day.isBefore(startDate) || day.isAfter(endDate)) continue;
 
-                        final firstHourStr = data['first_hour'] ?? "08:00";
                         final interval = (data['interval_hours'] ?? 0);
                         final times = (data['times_per_day'] ?? 1);
-                        final taken = data['taken'] ?? false;
 
+                        // Calcular o horário da primeira toma do dia selecionado
+                        DateTime firstTake;
+                        final firstHourStr = data['first_hour'] ?? "08:00";
                         final firstHourParts = firstHourStr.split(':');
                         int hour = int.tryParse(firstHourParts[0]) ?? 8;
                         int minute = int.tryParse(firstHourParts[1]) ?? 0;
+                        firstTake = DateTime(day.year, day.month, day.day, hour, minute);
+
+                        // Corrigir o cast do taken_list para evitar o erro de tipo
+                        final takenListRaw = data['taken_list'];
+                        final takenList = takenListRaw is Map
+                            ? Map<String, dynamic>.from(takenListRaw)
+                            : <String, dynamic>{};
+                        final takenDayRaw = takenList[DateFormat('yyyy-MM-dd').format(day)];
+                        final takenDayMap = takenDayRaw is Map
+                            ? Map<String, dynamic>.from(takenDayRaw)
+                            : <String, dynamic>{};
 
                         for (int i = 0; i < times; i++) {
-                          final medTime = DateTime(
-                            day.year,
-                            day.month,
-                            day.day,
-                            (hour + i * interval).toInt(),
-                            minute,
-                          );
-                          todayMeds.add({
-                            ...data,
-                            'docId': doc.id,
-                            'medTime': medTime,
-                            'taken': taken,
-                          });
+                          final medTime = firstTake.add(Duration(hours: i * (interval as num).toInt()));
+                          if (medTime.day == day.day && medTime.month == day.month && medTime.year == day.year) {
+                            final taken = takenDayMap['$i'] == true;
+                            todayMeds.add({
+                              ...data,
+                              'docId': doc.id,
+                              'medTime': medTime,
+                              'taken': taken,
+                              'doseIndex': i,
+                            });
+                          }
                         }
                       }
 
-                      if (todayMeds.isEmpty) {
-                        return const Center(
-                          child: Text(
-                            'No medications scheduled for this day.',
-                            style: TextStyle(fontSize: 22, color: Colors.black54, fontWeight: FontWeight.w500),
-                          ),
-                        );
-                      }
+                      // --- NOVO: ordenar todas as tomas por horário para exibir corretamente no horizontal scroll ---
+                      todayMeds.sort((a, b) => (a['medTime'] as DateTime).compareTo(b['medTime'] as DateTime));
 
                       return SizedBox(
                         height: 220, // aumenta a altura dos cards
@@ -443,18 +449,47 @@ class _MedicationScreenState extends State<MedicationScreen> {
                                         ElevatedButton(
                                           onPressed: canConfirm
                                               ? () async {
-                                                  await _confirmMedication(med['docId']);
+                                                  // Atualiza apenas a toma específica no taken_list
+                                                  final docId = med['docId'];
+                                                  final doseIndex = med['doseIndex'];
+                                                  final dateKey = DateFormat('yyyy-MM-dd').format(med['medTime']);
+                                                  final docRef = FirebaseFirestore.instance.collection('medications').doc(docId);
+                                                  await FirebaseFirestore.instance.runTransaction((transaction) async {
+                                                    final snap = await transaction.get(docRef);
+                                                    final data = snap.data() as Map<String, dynamic>;
+                                                    final takenList = Map<String, dynamic>.from(data['taken_list'] ?? {});
+                                                    final takenDayMap = Map<String, dynamic>.from(takenList[dateKey] ?? {});
+                                                    takenDayMap['$doseIndex'] = true;
+                                                    takenList[dateKey] = takenDayMap;
+                                                    transaction.update(docRef, {'taken_list': takenList});
+                                                  });
                                                   ScaffoldMessenger.of(context).showSnackBar(
                                                     SnackBar(
                                                       content: Text('Medication "$name" confirmed!'),
                                                       backgroundColor: Colors.green,
                                                     ),
                                                   );
+                                                  setState(() {});
                                                 }
                                               : null,
-                                          child: const Text('Confirm', style: TextStyle(fontSize: 18, color: Colors.white)),
+                                          child: canConfirm
+                                              ? const Text('Confirm', style: TextStyle(fontSize: 18, color: Colors.white))
+                                              : missed
+                                                  ? Row(
+                                                      mainAxisAlignment: MainAxisAlignment.center,
+                                                      children: const [
+                                                        Icon(Icons.cancel, color: Colors.red, size: 22),
+                                                        SizedBox(width: 4),
+                                                        Text('Missed', style: TextStyle(fontSize: 18, color: Colors.red, fontWeight: FontWeight.bold)),
+                                                      ],
+                                                    )
+                                                  : const Text('Confirm', style: TextStyle(fontSize: 18, color: Colors.white)),
                                           style: ElevatedButton.styleFrom(
-                                            backgroundColor: canConfirm ? Colors.blue : Colors.grey,
+                                            backgroundColor: missed
+                                                ? Colors.red
+                                                : canConfirm
+                                                    ? Colors.blue
+                                                    : Colors.grey,
                                             minimumSize: const Size(100, 40),
                                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                             shape: RoundedRectangleBorder(
