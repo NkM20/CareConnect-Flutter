@@ -58,6 +58,7 @@ class MyApp extends StatelessWidget {
         '/about_us': (context) => const AboutUsScreen(),
         '/patients': (context) => const PatientListScreen(),
         '/manage_patients': (context) => const PatientListScreen(),
+        '/manage_patients_caregiver': (context) => const PatientListScreen(),
         '/profile': (context) => const ProfileScreen(),
         '/manage_caregivers': (context) => const ManageCaregiversScreen(),
         '/medication_screen': (context) => const MedicationScreen(),

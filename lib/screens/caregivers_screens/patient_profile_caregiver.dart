@@ -26,7 +26,7 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
     super.didChangeDependencies();
     if (!_didFetch) {
       final args = ModalRoute.of(context)?.settings.arguments;
-      // Aceita tanto 'uid' quanto 'id' como parâmetro para compatibilidade
+      // Accepts both 'uid' and 'id' as parameter for compatibility
       if (args is Map && (args['uid'] != null || args['id'] != null)) {
         patientUid = (args['uid'] ?? args['id'])?.toString();
         setState(() {
@@ -105,25 +105,46 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
     if (patientUid == null) return;
     List<Map<String, dynamic>> all = [];
 
-    final caregiverRelationSnapshot = await FirebaseFirestore.instance
+    // Fetch caregivers from both possible relation collections
+    final caregiversPatientsSnapshot = await FirebaseFirestore.instance
         .collection('caregivers_patients')
         .where('patient_id', isEqualTo: patientUid)
         .get();
 
-    final caregiverIds = caregiverRelationSnapshot.docs
-        .map((doc) => doc['caregiver_id'])
-        .where((id) => id != null)
-        .toList();
+    final caregiverPatientsSnapshot = await FirebaseFirestore.instance
+        .collection('caregiver_patients')
+        .where('patient_id', isEqualTo: patientUid)
+        .get();
 
-    if (caregiverIds.isNotEmpty) {
-      for (var i = 0; i < caregiverIds.length; i += 10) {
-        final batchIds = caregiverIds.skip(i).take(10).toList();
-        final caregiverSnapshot = await FirebaseFirestore.instance
+    // Merge all caregiver ids from both collections
+    final caregiverIds = [
+      ...caregiversPatientsSnapshot.docs.map((doc) => doc['caregiver_id']),
+      ...caregiverPatientsSnapshot.docs.map((doc) => doc['caregiver_id']),
+    ].where((id) => id != null).toSet();
+
+    // Fetch family members
+    final familyRelationSnapshot = await FirebaseFirestore.instance
+        .collection('family_patients')
+        .where('patient_id', isEqualTo: patientUid)
+        .get();
+
+    final familyIds = familyRelationSnapshot.docs
+        .map((doc) => doc['family_id'])
+        .where((id) => id != null)
+        .toSet();
+
+    // Combine all unique user ids
+    final allIds = {...caregiverIds, ...familyIds}.toList();
+
+    if (allIds.isNotEmpty) {
+      for (var i = 0; i < allIds.length; i += 10) {
+        final batchIds = allIds.skip(i).take(10).toList();
+        final usersSnapshot = await FirebaseFirestore.instance
             .collection('users')
             .where(FieldPath.documentId, whereIn: batchIds)
             .get();
 
-        all.addAll(caregiverSnapshot.docs.map((doc) {
+        all.addAll(usersSnapshot.docs.map((doc) {
           final data = doc.data();
           return {
             'name': data['name'] ?? 'Unknown',
@@ -131,7 +152,7 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
             'phone': data['phone'] ?? '',
             'image': (data['profileImage'] ?? data['image'] ?? '').toString(),
             'uid': doc.id,
-            'role': data['role'] ?? 'caregiver',
+            'role': data['role'] ?? '',
           };
         }));
       }
@@ -411,7 +432,7 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                             Navigator.of(context).pop();
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('Task adicionada para ${patient?['name'] ?? 'o paciente'}!'),
+                                content: Text('Task added for ${patient?['name'] ?? 'the patient'}!'),
                                 backgroundColor: Colors.green,
                                 duration: const Duration(seconds: 3),
                               ),
@@ -844,7 +865,7 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: const Color(0xFFCFCFCF), // <-- Header color is set here
+        backgroundColor: const Color(0xFFCFCFCF),
         title: Row(
           children: [
             RichText(
@@ -912,11 +933,11 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Painel lateral (banner vertical)
+              // Sidebar (vertical banner)
               Container(
                 width: 320,
                 decoration: const BoxDecoration(
-                  color: Color.fromARGB(255, 161, 161, 161), // <-- Change this to your desired color
+                  color: Color.fromARGB(255, 161, 161, 161),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
                 child: Column(
@@ -990,7 +1011,6 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                       ],
                     ),
                     const SizedBox(height: 24),
-                    // --- 3 botões de ação ---
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
@@ -1037,11 +1057,10 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                         ),
                       ),
                     ),
-                    // --- fim dos botões ---
                   ],
                 ),
               ),
-              // Conteúdo principal à direita
+              // Main content on the right
               Expanded(
                 child: Container(
                   color: const Color(0xFFF7F6FB),
@@ -1050,7 +1069,7 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // PRIMEIRA LINHA: Assigned Tasks e Medications lado a lado
+                        // FIRST ROW: Assigned Tasks and Medications side by side
                         Center(
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 1200),
@@ -1305,14 +1324,14 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                           ),
                         ),
                         const SizedBox(height: 28),
-                        // SEGUNDA LINHA: Caregivers à esquerda, Alert History à direita
+                        // SECOND ROW: Caregivers on the left, Alert History on the right
                         Center(
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 1200),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                // Caregivers Card (à esquerda)
+                                // Caregivers Card (left)
                                 Expanded(
                                   flex: 3,
                                   child: Card(
@@ -1339,7 +1358,8 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                                               ],
                                             ),
                                             const SizedBox(height: 18),
-                                            Expanded(
+                                            SizedBox(
+                                              height: 180,
                                               child: caregivers.isEmpty
                                                   ? const Text('No caregivers associated.', style: TextStyle(color: Colors.grey))
                                                   : ListView.separated(
@@ -1350,6 +1370,10 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                                                         final cg = caregivers[idx];
                                                         return Container(
                                                           width: 200,
+                                                          constraints: const BoxConstraints(
+                                                            minHeight: 0,
+                                                            maxHeight: 170, // Limit max height to avoid overflow
+                                                          ),
                                                           decoration: BoxDecoration(
                                                             gradient: LinearGradient(
                                                               colors: [
@@ -1372,74 +1396,82 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                                                               width: 1.2,
                                                             ),
                                                           ),
-                                                          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
-                                                          child: Column(
-                                                            mainAxisSize: MainAxisSize.min,
-                                                            children: [
-                                                              CircleAvatar(
-                                                                radius: 36,
-                                                                backgroundColor: Colors.blue[50],
-                                                                backgroundImage: (cg['image'] as String).startsWith('http')
-                                                                    ? NetworkImage(cg['image'])
-                                                                    : AssetImage(
-                                                                        cg['image'].isNotEmpty
-                                                                            ? cg['image']
-                                                                            : 'assets/images/default-profile-picture.png',
-                                                                      ) as ImageProvider,
-                                                              ),
-                                                              const SizedBox(height: 10),
-                                                              Row(
-                                                                mainAxisAlignment: MainAxisAlignment.center,
-                                                                children: [
-                                                                  Flexible(
-                                                                    child: Text(
-                                                                      cg['name'],
-                                                                      style: TextStyle(
-                                                                        fontWeight: FontWeight.bold,
-                                                                        fontSize: 16,
-                                                                        color: Colors.blue[900],
+                                                          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                                                          child: SingleChildScrollView(
+                                                            child: Column(
+                                                              mainAxisSize: MainAxisSize.min,
+                                                              children: [
+                                                                CircleAvatar(
+                                                                  radius: 36,
+                                                                  backgroundColor: Colors.blue[50],
+                                                                  backgroundImage: (cg['image'] as String).startsWith('http')
+                                                                      ? NetworkImage(cg['image'])
+                                                                      : AssetImage(
+                                                                          cg['image'].isNotEmpty
+                                                                              ? cg['image']
+                                                                              : 'assets/images/default-profile-picture.png',
+                                                                        ) as ImageProvider,
+                                                                ),
+                                                                const SizedBox(height: 10),
+                                                                Row(
+                                                                  mainAxisAlignment: MainAxisAlignment.center,
+                                                                  children: [
+                                                                    Flexible(
+                                                                      child: Text(
+                                                                        cg['name'],
+                                                                        style: TextStyle(
+                                                                          fontWeight: FontWeight.bold,
+                                                                          fontSize: 16,
+                                                                          color: Colors.blue[900],
+                                                                        ),
+                                                                        overflow: TextOverflow.ellipsis,
+                                                                        textAlign: TextAlign.center,
                                                                       ),
-                                                                      overflow: TextOverflow.ellipsis,
-                                                                      textAlign: TextAlign.center,
                                                                     ),
-                                                                  ),
-                                                                  const SizedBox(width: 6),
-                                                                  const Icon(Icons.medical_services, size: 16, color: Colors.blue),
-                                                                ],
-                                                              ),
-                                                              const SizedBox(height: 6),
-                                                              Row(
-                                                                mainAxisAlignment: MainAxisAlignment.center,
-                                                                children: [
-                                                                  const Icon(Icons.email, size: 15, color: Colors.blueGrey),
-                                                                  const SizedBox(width: 4),
-                                                                  Flexible(
-                                                                    child: Text(
-                                                                      cg['email'],
-                                                                      style: const TextStyle(fontSize: 13, color: Colors.black87),
-                                                                      overflow: TextOverflow.ellipsis,
-                                                                      textAlign: TextAlign.center,
+                                                                    const SizedBox(width: 6),
+                                                                    Icon(
+                                                                      cg['role'] == 'family'
+                                                                          ? Icons.family_restroom
+                                                                          : Icons.medical_services,
+                                                                      size: 16,
+                                                                      color: Colors.blue,
                                                                     ),
-                                                                  ),
-                                                                ],
-                                                              ),
-                                                              const SizedBox(height: 4),
-                                                              Row(
-                                                                mainAxisAlignment: MainAxisAlignment.center,
-                                                                children: [
-                                                                  const Icon(Icons.phone, size: 15, color: Colors.teal),
-                                                                  const SizedBox(width: 4),
-                                                                  Flexible(
-                                                                    child: Text(
-                                                                      cg['phone'].toString().isNotEmpty ? cg['phone'] : '-',
-                                                                      style: const TextStyle(fontSize: 13, color: Colors.black87),
-                                                                      overflow: TextOverflow.ellipsis,
-                                                                      textAlign: TextAlign.center,
+                                                                  ],
+                                                                ),
+                                                                const SizedBox(height: 6),
+                                                                Row(
+                                                                  mainAxisAlignment: MainAxisAlignment.center,
+                                                                  children: [
+                                                                    const Icon(Icons.email, size: 15, color: Colors.blueGrey),
+                                                                    const SizedBox(width: 4),
+                                                                    Flexible(
+                                                                      child: Text(
+                                                                        cg['email'],
+                                                                        style: const TextStyle(fontSize: 13, color: Colors.black87),
+                                                                        overflow: TextOverflow.ellipsis,
+                                                                        textAlign: TextAlign.center,
+                                                                      ),
                                                                     ),
-                                                                  ),
-                                                                ],
-                                                              ),
-                                                            ],
+                                                                  ],
+                                                                ),
+                                                                const SizedBox(height: 4),
+                                                                Row(
+                                                                  mainAxisAlignment: MainAxisAlignment.center,
+                                                                  children: [
+                                                                    const Icon(Icons.phone, size: 15, color: Colors.teal),
+                                                                    const SizedBox(width: 4),
+                                                                    Flexible(
+                                                                      child: Text(
+                                                                        cg['phone'].toString().isNotEmpty ? cg['phone'] : '-',
+                                                                        style: const TextStyle(fontSize: 13, color: Colors.black87),
+                                                                        overflow: TextOverflow.ellipsis,
+                                                                        textAlign: TextAlign.center,
+                                                                      ),
+                                                                    ),
+                                                                  ],
+                                                                ),
+                                                              ],
+                                                            ),
                                                           ),
                                                         );
                                                       },
@@ -1452,7 +1484,7 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                                   ),
                                 ),
                                 const SizedBox(width: 32),
-                                // Alert History Card (à direita)
+                                // Alert History Card (right)
                                 Expanded(
                                   flex: 2,
                                   child: Card(
@@ -1480,7 +1512,7 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                                           if (alerts.isEmpty)
                                             const Text('No alerts.', style: TextStyle(color: Colors.grey)),
                                           Container(
-                                            height: 260,
+                                            height: 180,
                                             child: alerts.isEmpty
                                                 ? const SizedBox.shrink()
                                                 : ListView.builder(
