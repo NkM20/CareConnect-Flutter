@@ -596,6 +596,32 @@ class _ManagePatientsFamilyScreenState extends State<ManagePatientsFamilyScreen>
                                           child: const Text('Remove'),
                                         ),
                                       ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: OutlinedButton(
+                                          onPressed: () {
+                                            Navigator.pushNamed(
+                                              context,
+                                              '/patient_profile_family',
+                                              arguments: {'uid': person['uid']},
+                                            );
+                                          },
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: Colors.blue,
+                                            side: const BorderSide(color: Colors.blue),
+                                            padding: const EdgeInsets.symmetric(vertical: 10),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            textStyle: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w500,
+                                              letterSpacing: 0.1,
+                                            ),
+                                          ),
+                                          child: const Text('View'),
+                                        ),
+                                      ),
                                     ],
                                   ),
                                 ],
