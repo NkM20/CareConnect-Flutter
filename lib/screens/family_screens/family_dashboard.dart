@@ -353,6 +353,18 @@ class _FamilyDashboardState extends State<FamilyDashboard> {
                               'status': 'pending',
                             });
                             Navigator.of(context).pop();
+                            // Mensagem de confirmação após adicionar a task
+                            final patientName = patients.firstWhere(
+                              (p) => p['uid'] == selectedPatientId,
+                              orElse: () => {'name': 'o paciente'},
+                            )['name'];
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Task added to $patientName task list!'),
+                                backgroundColor: Colors.green,
+                                duration: const Duration(seconds: 3),
+                              ),
+                            );
                             fetchAll();
                           }
                         },
