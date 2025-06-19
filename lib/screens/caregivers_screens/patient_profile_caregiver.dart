@@ -844,7 +844,7 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: const Color(0xFFD9D9D9),
+        backgroundColor: const Color(0xFFCFCFCF), // <-- Header color is set here
         title: Row(
           children: [
             RichText(
@@ -915,15 +915,9 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
               // Painel lateral (banner vertical)
               Container(
                 width: 320,
-                height: constraints.maxHeight,
                 decoration: const BoxDecoration(
-                  color: Color(0xFF424242),
-                  borderRadius: BorderRadius.only(
-                    topRight: Radius.circular(32),
-                    bottomRight: Radius.circular(32),
-                  ),
+                  color: Color.fromARGB(255, 161, 161, 161), // <-- Change this to your desired color
                 ),
-                margin: const EdgeInsets.only(top: 18, left: 0, bottom: 0),
                 padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
