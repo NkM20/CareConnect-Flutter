@@ -42,10 +42,15 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
   }
 
   Future<void> fetchAll() async {
-    await fetchPatient();
-    await fetchTasks();
-    await fetchAlerts();
-    await fetchCaregivers();
+    try {
+      await fetchPatient();
+      await fetchTasks();
+      await fetchAlerts();
+      await fetchCaregivers();
+    } catch (e, st) {
+      debugPrint('Error in fetchAll: $e\n$st');
+      if (mounted) setState(() => loading = false);
+    }
   }
 
   Future<void> fetchPatient() async {
@@ -58,6 +63,7 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
           'name': data['name'] ?? 'Unknown',
           'age': _calculateAge(data['dob']),
           'email': data['email'] ?? '',
+          'phone': data['phone'] ?? '',
           'image': (data['profileImage'] ?? data['image'] ?? '').toString(),
         };
       });
@@ -624,8 +630,7 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
           Text(task),
           Text(time, style: const TextStyle(fontWeight: FontWeight.bold)),
         ],
-      ),
-    );
+      ));
   }
 
   Widget _buildAlertRow(String alert, String date) {
@@ -788,495 +793,559 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
           ),
         ],
       ),
-      body: loading || patient == null
-          ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Modern Profile Card
-                  Container(
-                    width: double.infinity,
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(0xFF2F8369), Color(0xFF4FC3F7)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.only(
-                        bottomLeft: Radius.circular(32),
-                        bottomRight: Radius.circular(32),
-                      ),
-                    ),
-                    padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 32),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        CircleAvatar(
-                          radius: 54,
-                          backgroundColor: Colors.white,
-                          child: CircleAvatar(
-                            radius: 50,
-                            backgroundImage: (patient!['image'] as String).startsWith('http')
-                                ? NetworkImage(patient!['image'])
-                                : AssetImage(
-                                    patient!['image'].isNotEmpty
-                                        ? patient!['image']
-                                        : 'assets/images/default-profile-picture.png',
-                                  ) as ImageProvider,
-                          ),
-                        ),
-                        const SizedBox(width: 32),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                patient!['name'],
-                                style: const TextStyle(
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.bold,
-                                  color: Colors.white,
-                                  letterSpacing: 1.2,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  Icon(Icons.cake, color: Colors.white70, size: 22),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Age: ${patient!['age']}',
-                                    style: const TextStyle(color: Colors.white70, fontSize: 18),
-                                  ),
-                                  const SizedBox(width: 18),
-                                  Icon(Icons.email, color: Colors.white70, size: 22),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    patient!['email'],
-                                    style: const TextStyle(color: Colors.white70, fontSize: 18),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 18),
-                              Row(
-                                children: [
-                                  ElevatedButton.icon(
-                                    onPressed: _showAddTaskDialog,
-                                    icon: const Icon(Icons.add_task, color: Colors.white),
-                                    label: const Text('Add Task', style: TextStyle(color: Colors.white)),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.green[700],
-                                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                      elevation: 0,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  ElevatedButton.icon(
-                                    onPressed: _showAddMedicationDialog,
-                                    icon: const Icon(Icons.medication, color: Colors.white),
-                                    label: const Text('Add Medication', style: TextStyle(color: Colors.white)),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.blue[700],
-                                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                      elevation: 0,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  OutlinedButton(
-                                    onPressed: () => Navigator.pushNamed(context, '/manage_caregivers_family', arguments: {'uid': patientUid}),
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: Colors.indigo,
-                                      side: const BorderSide(color: Colors.indigo),
-                                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                    ),
-                                    child: const Text('Manage Caregivers'),
-                                  ),
-                                ],
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Column(
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.delete_forever, color: Colors.red, size: 32),
-                              tooltip: 'Remove from CareConnect',
-                              onPressed: () => _showRemoveConfirmation(context),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Painel lateral (banner vertical)
+              Container(
+                width: 320,
+                height: constraints.maxHeight,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF424242),
+                  borderRadius: BorderRadius.only(
+                    topRight: Radius.circular(32),
+                    bottomRight: Radius.circular(32),
                   ),
-                  const SizedBox(height: 32),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                margin: const EdgeInsets.only(top: 18, left: 0, bottom: 0),
+                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    CircleAvatar(
+                      radius: 54,
+                      backgroundColor: Colors.white,
+                      child: CircleAvatar(
+                        radius: 50,
+                        backgroundImage: (patient!['image'] as String).startsWith('http')
+                            ? NetworkImage(patient!['image'])
+                            : AssetImage(
+                                patient!['image'].isNotEmpty
+                                    ? patient!['image']
+                                    : 'assets/images/default-profile-picture.png',
+                              ) as ImageProvider,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      patient!['name'],
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                        letterSpacing: 1.1,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 18),
+                    Row(
                       children: [
-                        // Health Status Card
+                        const Icon(Icons.email, color: Colors.white70, size: 20),
+                        const SizedBox(width: 8),
                         Expanded(
-                          flex: 2,
-                          child: Card(
-                            elevation: 4,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                            child: Padding(
-                              padding: const EdgeInsets.all(24.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: const [
-                                      Icon(Icons.favorite, color: Colors.redAccent, size: 26),
-                                      SizedBox(width: 8),
-                                      Text(
-                                        'Health Status',
-                                        style: TextStyle(
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 18),
-                                  _buildHealthStatusRow('Last Check-In', _getLastCheckin()),
-                                  _buildHealthStatusRow('Medication', _getMedicationStatus()),
-                                  _buildHealthStatusRow(
-                                    'Last Alert',
-                                    alerts.isNotEmpty ? _formatDate(alerts.first['date']) : 'No alerts',
-                                  ),
-                                  const SizedBox(height: 18),
-                                  ElevatedButton(
-                                    onPressed: () => Navigator.pushNamed(context, '/reports', arguments: {'uid': patientUid}),
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.blue,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                      padding: const EdgeInsets.symmetric(vertical: 12),
-                                    ),
-                                    child: const Text('View Full Report', style: TextStyle(color: Colors.white)),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 32),
-                        // Assigned Tasks Card
-                        Expanded(
-                          flex: 3,
-                          child: Card(
-                            elevation: 4,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                            child: Padding(
-                              padding: const EdgeInsets.all(24.0),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: const [
-                                      Icon(Icons.checklist, color: Colors.green, size: 26),
-                                      SizedBox(width: 8),
-                                      Text(
-                                        'Assigned Tasks',
-                                        style: TextStyle(
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 18),
-                                  if (tasks.isEmpty)
-                                    const Text('No tasks assigned.', style: TextStyle(color: Colors.grey)),
-                                  // Tabela responsiva para alinhar colunas e ocupar toda a largura
-                                  LayoutBuilder(
-                                    builder: (context, constraints) {
-                                      // Ajuste os tamanhos das colunas conforme o espaço disponível
-                                      final nameCol = constraints.maxWidth * 0.45;
-                                      final hourCol = constraints.maxWidth * 0.20;
-                                      final statusCol = constraints.maxWidth * 0.25;
-                                      return Column(
-                                        children: [
-                                          // Cabeçalho da tabela
-                                          Row(
-                                            children: [
-                                              SizedBox(
-                                                width: nameCol,
-                                                child: const Text(
-                                                  'Task',
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.black54,
-                                                    fontSize: 15,
-                                                  ),
-                                                ),
-                                              ),
-                                              SizedBox(
-                                                width: hourCol,
-                                                child: const Text(
-                                                  'Hour',
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.black54,
-                                                    fontSize: 15,
-                                                  ),
-                                                  textAlign: TextAlign.center,
-                                                ),
-                                              ),
-                                              SizedBox(
-                                                width: statusCol,
-                                                child: const Text(
-                                                  'Status',
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.bold,
-                                                    color: Colors.black54,
-                                                    fontSize: 15,
-                                                  ),
-                                                  textAlign: TextAlign.center,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 6),
-                                          ...tasks.take(6).map((task) => Container(
-                                                margin: const EdgeInsets.only(bottom: 8),
-                                                child: Row(
-                                                  children: [
-                                                    SizedBox(
-                                                      width: nameCol,
-                                                      child: Text(
-                                                        task['name'] ?? '-',
-                                                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-                                                        overflow: TextOverflow.ellipsis,
-                                                      ),
-                                                    ),
-                                                    SizedBox(
-                                                      width: hourCol,
-                                                      child: Text(
-                                                        _formatDate(task['date'], timeOnly: true),
-                                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.blueGrey),
-                                                        textAlign: TextAlign.center,
-                                                      ),
-                                                    ),
-                                                    SizedBox(
-                                                      width: statusCol,
-                                                      child: Container(
-                                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                        decoration: BoxDecoration(
-                                                          color: _getTaskStatusColor(task['status']).withOpacity(0.15),
-                                                          borderRadius: BorderRadius.circular(6),
-                                                        ),
-                                                        child: Text(
-                                                          _getTaskStatusText(task['status']),
-                                                          style: TextStyle(
-                                                            color: _getTaskStatusColor(task['status']),
-                                                            fontWeight: FontWeight.bold,
-                                                            fontSize: 13,
-                                                          ),
-                                                          textAlign: TextAlign.center,
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              )),
-                                        ],
-                                      );
-                                    },
-                                  ),
-                                ],
-                              ),
-                            ),
+                          child: Text(
+                            patient!['email'],
+                            style: const TextStyle(color: Colors.white70, fontSize: 15),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
                     ),
-                  ),
-                  const SizedBox(height: 32),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Card(
-                      elevation: 4,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                      child: Padding(
-                        padding: const EdgeInsets.all(24.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: const [
-                                Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 26),
-                                SizedBox(width: 8),
-                                Text(
-                                  'Alert History',
-                                  style: TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 18),
-                            if (alerts.isEmpty)
-                              const Text('No alerts.', style: TextStyle(color: Colors.grey)),
-                            ...alerts.map((alert) => Container(
-                                  margin: const EdgeInsets.only(bottom: 10),
-                                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                                  decoration: BoxDecoration(
-                                    color: Colors.orange[50],
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          alert['message'] ?? '-',
-                                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ),
-                                      Text(
-                                        _formatDate(alert['date']),
-                                        style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 14),
-                                      ),
-                                    ],
-                                  ),
-                               )),
-                          ],
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const Icon(Icons.phone, color: Colors.white70, size: 20),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            (patient!['phone'] ?? '').toString().isNotEmpty ? patient!['phone'] : '-',
+                            style: const TextStyle(color: Colors.white70, fontSize: 15),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        const Icon(Icons.cake, color: Colors.white70, size: 20),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Age: ${patient!['age']}',
+                          style: const TextStyle(color: Colors.white70, fontSize: 15),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _showAddTaskDialog,
+                        icon: const Icon(Icons.add_task, color: Colors.white),
+                        label: const Text('Add Task', style: TextStyle(color: Colors.white)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green[700],
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          elevation: 0,
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 32),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: _showAddMedicationDialog,
+                        icon: const Icon(Icons.medication, color: Colors.white),
+                        label: const Text('Add Medication', style: TextStyle(color: Colors.white)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blue[700],
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          elevation: 0,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    IconButton(
+                      icon: const Icon(Icons.delete_forever, color: Colors.red, size: 32),
+                      tooltip: 'Remove from CareConnect',
+                      onPressed: () => _showRemoveConfirmation(context),
+                    ),
+                  ],
+                ),
+              ),
+              // Conteúdo principal à direita
+              Expanded(
+                child: Container(
+                  color: const Color(0xFFF7F6FB),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.group, color: Colors.indigo, size: 26),
-                            const SizedBox(width: 8),
-                            const Text(
-                              'Caregivers & Family Members',
-                              style: TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            const Spacer(),
-                            ElevatedButton.icon(
-                              onPressed: _showAddCaregiverDialog,
-                              icon: const Icon(Icons.person_add, color: Colors.white),
-                              label: const Text('Add Caregiver', style: TextStyle(color: Colors.white)),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.indigo,
-                                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 18),
-                        caregivers.isEmpty
-                            ? const Text('No caregivers or family members associated.', style: TextStyle(color: Colors.grey))
-                            : Wrap(
-                                spacing: 18,
-                                runSpacing: 18,
-                                children: caregivers.map((cg) {
-                                  return SizedBox(
-                                    width: 260,
+                        // PRIMEIRA LINHA: Assigned Tasks e Health Status lado a lado
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1200),
+                            child: SizedBox(
+                              height: 400,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Assigned Tasks Card
+                                  Expanded(
+                                    flex: 3,
                                     child: Card(
-                                      elevation: 3,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                                      elevation: 4,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
                                       child: Padding(
-                                        padding: const EdgeInsets.all(16),
-                                        child: Row(
+                                        padding: const EdgeInsets.all(24.0),
+                                        child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
-                                            CircleAvatar(
-                                              radius: 28,
-                                              backgroundColor: Colors.grey[200],
-                                              backgroundImage: (cg['image'] as String).startsWith('http')
-                                                  ? NetworkImage(cg['image'])
-                                                  : AssetImage(
-                                                      cg['image'].isNotEmpty
-                                                          ? cg['image']
-                                                          : 'assets/images/default-profile-picture.png',
-                                                    ) as ImageProvider,
+                                            Row(
+                                              children: const [
+                                                Icon(Icons.checklist, color: Colors.green, size: 26),
+                                                SizedBox(width: 8),
+                                                Text(
+                                                  'Assigned Tasks',
+                                                  style: TextStyle(
+                                                    fontSize: 20,
+                                                    fontWeight: FontWeight.bold,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
-                                            const SizedBox(width: 14),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Row(
-                                                    children: [
-                                                      Text(
-                                                        cg['name'],
-                                                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17),
-                                                        overflow: TextOverflow.ellipsis,
-                                                      ),
-                                                      const SizedBox(width: 6),
-                                                      if (cg['role'] == 'caregiver')
-                                                        const Icon(Icons.medical_services, size: 16, color: Colors.blue)
-                                                      else if (cg['role'] == 'family')
-                                                        const Icon(Icons.family_restroom, size: 16, color: Colors.green),
-                                                    ],
-                                                  ),
-                                                  const SizedBox(height: 4),
-                                                  Row(
-                                                    children: [
-                                                      const Icon(Icons.phone, size: 16, color: Colors.green),
-                                                      const SizedBox(width: 4),
-                                                      Flexible(
-                                                        child: Text(
-                                                          cg['phone'].toString().isNotEmpty ? cg['phone'] : '-',
-                                                          style: const TextStyle(fontSize: 14, color: Colors.black87),
-                                                          overflow: TextOverflow.ellipsis,
+                                            const SizedBox(height: 18),
+                                            if (tasks.isEmpty)
+                                              const Text('No tasks assigned.', style: TextStyle(color: Colors.grey)),
+                                            LayoutBuilder(
+                                              builder: (context, constraints) {
+                                                final nameCol = constraints.maxWidth * 0.45;
+                                                final hourCol = constraints.maxWidth * 0.20;
+                                                final statusCol = constraints.maxWidth * 0.25;
+                                                return Column(
+                                                  children: [
+                                                    Row(
+                                                      children: [
+                                                        SizedBox(
+                                                          width: nameCol,
+                                                          child: const Text(
+                                                            'Task',
+                                                            style: TextStyle(
+                                                              fontWeight: FontWeight.bold,
+                                                              color: Colors.black54,
+                                                              fontSize: 15,
+                                                            ),
+                                                          ),
                                                         ),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                  const SizedBox(height: 2),
-                                                  Row(
-                                                    children: [
-                                                      const Icon(Icons.email, size: 16, color: Colors.blue),
-                                                      const SizedBox(width: 4),
-                                                      Flexible(
-                                                        child: Text(
-                                                          cg['email'],
-                                                          style: const TextStyle(fontSize: 14, color: Colors.black87),
-                                                          overflow: TextOverflow.ellipsis,
+                                                        SizedBox(
+                                                          width: hourCol,
+                                                          child: const Text(
+                                                            'Hour',
+                                                            style: TextStyle(
+                                                              fontWeight: FontWeight.bold,
+                                                              color: Colors.black54,
+                                                              fontSize: 15,
+                                                            ),
+                                                            textAlign: TextAlign.center,
+                                                          ),
                                                         ),
-                                                      ),
-                                                    ],
+                                                        SizedBox(
+                                                          width: statusCol,
+                                                          child: const Text(
+                                                            'Status',
+                                                            style: TextStyle(
+                                                              fontWeight: FontWeight.bold,
+                                                              color: Colors.black54,
+                                                              fontSize: 15,
+                                                            ),
+                                                            textAlign: TextAlign.center,
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                    const SizedBox(height: 6),
+                                                    Container(
+                                                      height: 260,
+                                                      child: tasks.isEmpty
+                                                          ? const SizedBox.shrink()
+                                                          : ListView.builder(
+                                                              itemCount: tasks.length,
+                                                              itemBuilder: (context, idx) {
+                                                                final task = tasks[idx];
+                                                                return Container(
+                                                                  margin: const EdgeInsets.only(bottom: 8),
+                                                                  child: Row(
+                                                                    children: [
+                                                                      SizedBox(
+                                                                        width: nameCol,
+                                                                        child: Text(
+                                                                          task['name'] ?? '-',
+                                                                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                                                                          overflow: TextOverflow.ellipsis,
+                                                                        ),
+                                                                      ),
+                                                                      SizedBox(
+                                                                        width: hourCol,
+                                                                        child: Text(
+                                                                          _formatDate(task['date'], timeOnly: true),
+                                                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.blueGrey),
+                                                                          textAlign: TextAlign.center,
+                                                                        ),
+                                                                      ),
+                                                                      SizedBox(
+                                                                        width: statusCol,
+                                                                        child: Container(
+                                                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                                                          decoration: BoxDecoration(
+                                                                            color: _getTaskStatusColor(task['status']).withOpacity(0.15),
+                                                                            borderRadius: BorderRadius.circular(6),
+                                                                          ),
+                                                                          child: Text(
+                                                                            _getTaskStatusText(task['status']),
+                                                                            style: TextStyle(
+                                                                              color: _getTaskStatusColor(task['status']),
+                                                                              fontWeight: FontWeight.bold,
+                                                                              fontSize: 13,
+                                                                            ),
+                                                                            textAlign: TextAlign.center,
+                                                                          ),
+                                                                        ),
+                                                                      ),
+                                                                    ],
+                                                                  ));
+                                                              },
+                                                            ),
+                                                    ),
+                                                  ],
+                                                );
+                                              },
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 32),
+                                  // Health Status Card
+                                  Expanded(
+                                    flex: 2,
+                                    child: Card(
+                                      elevation: 4,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(24.0),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: const [
+                                                Icon(Icons.favorite, color: Colors.redAccent, size: 26),
+                                                SizedBox(width: 8),
+                                                Text(
+                                                  'Health Status',
+                                                  style: TextStyle(
+                                                    fontSize: 20,
+                                                    fontWeight: FontWeight.bold,
                                                   ),
-                                                ],
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 18),
+                                            _buildHealthStatusRow('Last Check-In', _getLastCheckin()),
+                                            _buildHealthStatusRow('Medication', _getMedicationStatus()),
+                                            _buildHealthStatusRow(
+                                              'Last Alert',
+                                              alerts.isNotEmpty ? _formatDate(alerts.first['date']) : 'No alerts',
+                                            ),
+                                            const Spacer(),
+                                            SizedBox(
+                                              width: double.infinity,
+                                              child: ElevatedButton(
+                                                onPressed: () => Navigator.pushNamed(context, '/reports', arguments: {'uid': patientUid}),
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: Colors.blue,
+                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                                ),
+                                                child: const Text('View Full Report', style: TextStyle(color: Colors.white)),
                                               ),
                                             ),
                                           ],
                                         ),
                                       ),
                                     ),
-                                  );
-                                }).toList(),
+                                  ),
+                                ],
                               ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 28),
+                        // SEGUNDA LINHA: Alert History à esquerda, Caregivers & Family Members à direita
+                        Center(
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1200),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Alert History Card
+                                Expanded(
+                                  flex: 2,
+                                  child: Card(
+                                    elevation: 4,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(24.0),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: const [
+                                              Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 26),
+                                              SizedBox(width: 8),
+                                              Text(
+                                                'Alert History',
+                                                style: TextStyle(
+                                                  fontSize: 20,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 18),
+                                          if (alerts.isEmpty)
+                                            const Text('No alerts.', style: TextStyle(color: Colors.grey)),
+                                          Container(
+                                            height: 260,
+                                            child: alerts.isEmpty
+                                                ? const SizedBox.shrink()
+                                                : ListView.builder(
+                                                    itemCount: alerts.length,
+                                                    itemBuilder: (context, idx) {
+                                                      final alert = alerts[idx];
+                                                      return Container(
+                                                        margin: const EdgeInsets.only(bottom: 10),
+                                                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.orange[50],
+                                                          borderRadius: BorderRadius.circular(8),
+                                                        ),
+                                                        child: Row(
+                                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                          children: [
+                                                            Flexible(
+                                                              child: Text(
+                                                                alert['message'] ?? '-',
+                                                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                                                                overflow: TextOverflow.ellipsis,
+                                                              ),
+                                                            ),
+                                                            Text(
+                                                              _formatDate(alert['date']),
+                                                              style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 14),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      );
+                                                    },
+                                                  ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 32),
+                                // Caregivers & Family Members Card (com fundo igual aos outros cards)
+                                Expanded(
+                                  flex: 3,
+                                  child: Card(
+                                    elevation: 4,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(24.0),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              const Icon(Icons.group, color: Colors.indigo, size: 26),
+                                              const SizedBox(width: 8),
+                                              const Text(
+                                                'Caregivers & Family Members',
+                                                style: TextStyle(
+                                                  fontSize: 20,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                              const Spacer(),
+                                              ElevatedButton.icon(
+                                                onPressed: _showAddCaregiverDialog,
+                                                icon: const Icon(Icons.person_add, color: Colors.white),
+                                                label: const Text('Add Caregiver', style: TextStyle(color: Colors.white)),
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: Colors.indigo,
+                                                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 18),
+                                          caregivers.isEmpty
+                                              ? const Text('No caregivers or family members associated.', style: TextStyle(color: Colors.grey))
+                                              : Wrap(
+                                                  spacing: 18,
+                                                  runSpacing: 18,
+                                                  children: caregivers.map((cg) {
+                                                    return Container(
+                                                      width: 200,
+                                                      decoration: BoxDecoration(
+                                                        color: Colors.white,
+                                                        borderRadius: BorderRadius.circular(16),
+                                                        boxShadow: [
+                                                          BoxShadow(
+                                                            color: Colors.grey.withOpacity(0.08),
+                                                            blurRadius: 8,
+                                                            offset: const Offset(0, 2),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+                                                      child: Column(
+                                                        mainAxisSize: MainAxisSize.min,
+                                                        children: [
+                                                          CircleAvatar(
+                                                            radius: 36,
+                                                            backgroundColor: Colors.grey[200],
+                                                            backgroundImage: (cg['image'] as String).startsWith('http')
+                                                                ? NetworkImage(cg['image'])
+                                                                : AssetImage(
+                                                                    cg['image'].isNotEmpty
+                                                                        ? cg['image']
+                                                                        : 'assets/images/default-profile-picture.png',
+                                                                  ) as ImageProvider,
+                                                          ),
+                                                          const SizedBox(height: 10),
+                                                          Row(
+                                                            mainAxisAlignment: MainAxisAlignment.center,
+                                                            children: [
+                                                              Flexible(
+                                                                child: Text(
+                                                                  cg['name'],
+                                                                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                                                                  overflow: TextOverflow.ellipsis,
+                                                                  textAlign: TextAlign.center,
+                                                                ),
+                                                              ),
+                                                              const SizedBox(width: 6),
+                                                              if (cg['role'] == 'caregiver')
+                                                                const Icon(Icons.medical_services, size: 16, color: Colors.blue)
+                                                              else if (cg['role'] == 'family')
+                                                                const Icon(Icons.family_restroom, size: 16, color: Colors.green),
+                                                            ],
+                                                          ),
+                                                          const SizedBox(height: 6),
+                                                          Row(
+                                                            mainAxisAlignment: MainAxisAlignment.center,
+                                                            children: [
+                                                              const Icon(Icons.email, size: 15, color: Colors.blue),
+                                                              const SizedBox(width: 4),
+                                                              Flexible(
+                                                                child: Text(
+                                                                  cg['email'],
+                                                                  style: const TextStyle(fontSize: 13, color: Colors.black87),
+                                                                  overflow: TextOverflow.ellipsis,
+                                                                  textAlign: TextAlign.center,
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                          const SizedBox(height: 4),
+                                                          Row(
+                                                            mainAxisAlignment: MainAxisAlignment.center,
+                                                            children: [
+                                                              const Icon(Icons.phone, size: 15, color: Colors.green),
+                                                              const SizedBox(width: 4),
+                                                              Flexible(
+                                                                child: Text(
+                                                                  cg['phone'].toString().isNotEmpty ? cg['phone'] : '-',
+                                                                  style: const TextStyle(fontSize: 13, color: Colors.black87),
+                                                                  overflow: TextOverflow.ellipsis,
+                                                                  textAlign: TextAlign.center,
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    );
+                                                  }).toList(),
+                                                ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                         const SizedBox(height: 32),
                       ],
                     ),
                   ),
-                  // ...existing code...
-                ],
+                ),
               ),
-            ),
+            ],
+          );
+        },
+      ),
     );
   }
 }
