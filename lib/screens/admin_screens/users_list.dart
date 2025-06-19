@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:csv/csv.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
+import 'package:pdf/pdf.dart';
 
 class UsersListScreen extends StatefulWidget {
   const UsersListScreen({super.key});
@@ -18,6 +23,9 @@ class _UsersListScreenState extends State<UsersListScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _sortColumn = 'name';
   bool _sortAscending = true;
+
+  // Add this field to your state:
+  String _selectedRole = 'all';
 
   @override
   void initState() {
@@ -46,16 +54,24 @@ class _UsersListScreenState extends State<UsersListScreen> {
     });
   }
 
-  void _onSearchChanged() {
+  // Add this method to your state:
+  void _applyFilters() {
     final query = _searchController.text.toLowerCase();
     setState(() {
       _filteredUsers = _users.where((user) {
         final name = (user['name'] ?? '').toString().toLowerCase();
         final email = (user['email'] ?? '').toString().toLowerCase();
-        return name.contains(query) || email.contains(query);
+        final role = (user['role'] ?? '').toString();
+        final matchesSearch = name.contains(query) || email.contains(query);
+        final matchesRole = _selectedRole == 'all' || role == _selectedRole;
+        return matchesSearch && matchesRole;
       }).toList();
       _currentPage = 0;
     });
+  }
+
+  void _onSearchChanged() {
+    _applyFilters();
   }
 
   Future<void> _toggleAdmin(int globalIndex, bool isAdmin) async {
@@ -123,6 +139,151 @@ class _UsersListScreenState extends State<UsersListScreen> {
       return _sortAscending ? cmp : -cmp;
     });
     return sorted;
+  }
+
+  Future<void> _exportUsersToCSV() async {
+    // Cabeçalhos
+    List<List<String>> rows = [
+      ['Name', 'Email', 'Role', 'Last Login']
+    ];
+    // Dados
+    for (final user in _sortUsers(_filteredUsers)) {
+      String lastLoginStr = '-';
+      final lastLogin = user['last_login'];
+      if (lastLogin != null) {
+        DateTime dt;
+        if (lastLogin is Timestamp) {
+          dt = lastLogin.toDate();
+        } else if (lastLogin is DateTime) {
+          dt = lastLogin;
+        } else {
+          dt = DateTime.tryParse(lastLogin.toString()) ?? DateTime(1970);
+        }
+        lastLoginStr =
+            '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year} '
+            '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+      }
+      rows.add([
+        user['name'] ?? '',
+        user['email'] ?? '',
+        user['role'] ?? '',
+        lastLoginStr,
+      ]);
+    }
+    String csvData = const ListToCsvConverter().convert(rows);
+
+    // Partilha o CSV (ou podes guardar num ficheiro)
+    await Share.share(csvData, subject: 'Exported Users');
+  }
+
+  Future<void> _exportUsersToPDF() async {
+    final pdf = pw.Document();
+    final users = _sortUsers(_filteredUsers);
+
+    // Estatísticas
+    int admins = users.where((u) => (u['role'] ?? '').toString() == 'admin').length;
+    int caregivers = users.where((u) => (u['role'] ?? '').toString() == 'caregiver').length;
+    int family = users.where((u) => (u['role'] ?? '').toString() == 'family').length;
+    int olderAdults = users.where((u) => (u['role'] ?? '').toString() == 'older_adult').length;
+    int others = users.where((u) =>
+      !['admin', 'caregiver', 'family', 'older_adult'].contains((u['role'] ?? '').toString())
+    ).length;
+
+    // Pie chart data (render as a simple table, since PieChart/BarChart is not available in pdf/widgets)
+    final pieLabels = <String>[];
+    final pieValues = <num>[];
+    if (admins > 0) {
+      pieLabels.add('Admins');
+      pieValues.add(admins);
+    }
+    if (caregivers > 0) {
+      pieLabels.add('Caregivers');
+      pieValues.add(caregivers);
+    }
+    if (family > 0) {
+      pieLabels.add('Family');
+      pieValues.add(family);
+    }
+    if (olderAdults > 0) {
+      pieLabels.add('Older Adults');
+      pieValues.add(olderAdults);
+    }
+    if (others > 0) {
+      pieLabels.add('Others');
+      pieValues.add(others);
+    }
+
+    pdf.addPage(
+      pw.MultiPage(
+        build: (pw.Context context) => [
+          pw.Center(
+            child: pw.Column(
+              children: [
+                pw.Text(
+                  'CareConnect Users Statistics',
+                  style: pw.TextStyle(
+                    fontSize: 28,
+                    fontWeight: pw.FontWeight.bold,
+                  ),
+                ),
+                pw.SizedBox(height: 6),
+                pw.Divider(thickness: 2),
+                pw.SizedBox(height: 16),
+              ],
+            ),
+          ),
+          pw.Text('User Distribution', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 8),
+          if (pieValues.isNotEmpty)
+            pw.Table.fromTextArray(
+              headers: ['Role', 'Count'],
+              data: List.generate(pieLabels.length, (i) => [pieLabels[i], pieValues[i].toString()]),
+              headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+              cellAlignment: pw.Alignment.centerLeft,
+              cellStyle: const pw.TextStyle(fontSize: 10),
+              headerDecoration: pw.BoxDecoration(color: PdfColor.fromInt(0xFFE0E0E0)),
+            ),
+          pw.SizedBox(height: 18),
+          pw.Text('Users Table', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+          pw.SizedBox(height: 8),
+          pw.Table.fromTextArray(
+            headers: ['Name', 'Email', 'Role', 'Last Login'],
+            data: users.map((user) {
+              String lastLoginStr = '-';
+              final lastLogin = user['last_login'];
+              if (lastLogin != null) {
+                DateTime dt;
+                if (lastLogin is Timestamp) {
+                  dt = lastLogin.toDate();
+                } else if (lastLogin is DateTime) {
+                  dt = lastLogin;
+                } else {
+                  dt = DateTime.tryParse(lastLogin.toString()) ?? DateTime(1970);
+                }
+                lastLoginStr =
+                    '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year} '
+                    '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+              }
+              return [
+                user['name'] ?? '',
+                user['email'] ?? '',
+                user['role'] ?? '',
+                lastLoginStr,
+              ];
+            }).toList(),
+            headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
+            cellAlignment: pw.Alignment.centerLeft,
+            cellStyle: const pw.TextStyle(fontSize: 10),
+            headerDecoration: pw.BoxDecoration(color: PdfColor.fromInt(0xFFE0E0E0)),
+          ),
+        ],
+      ),
+    );
+
+    await Printing.layoutPdf(
+      onLayout: (format) async => pdf.save(),
+      name: 'users_report.pdf',
+    );
   }
 
   @override
@@ -207,14 +368,11 @@ class _UsersListScreenState extends State<UsersListScreen> {
                 PopupMenuButton<String>(
                   icon: const Icon(Icons.filter_list),
                   tooltip: 'Filter by role',
+                  initialValue: _selectedRole,
                   onSelected: (role) {
                     setState(() {
-                      if (role == 'all') {
-                        _filteredUsers = List.from(_users);
-                      } else {
-                        _filteredUsers = _users.where((user) => user['role'] == role).toList();
-                      }
-                      _currentPage = 0;
+                      _selectedRole = role;
+                      _applyFilters();
                     });
                   },
                   itemBuilder: (context) => [
@@ -278,7 +436,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                     icon: const Icon(Icons.admin_panel_settings, color: Colors.white, size: 22),
                     label: const Text('Create Admin', style: TextStyle(color: Colors.white, fontSize: 16)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.indigo, // Changed from red to indigo
+                      backgroundColor: Colors.indigo,
                       padding: const EdgeInsets.symmetric(horizontal: 18),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -288,6 +446,25 @@ class _UsersListScreenState extends State<UsersListScreen> {
                     onPressed: () {
                       _showCreateAdminDialog(context);
                     },
+                  ),
+                ),
+                const SizedBox(width: 12),
+                // Remove o botão Export CSV
+                // Adiciona só o botão Export PDF
+                SizedBox(
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    icon: const Icon(Icons.picture_as_pdf, color: Colors.white, size: 22),
+                    label: const Text('Export PDF', style: TextStyle(color: Colors.white, fontSize: 16)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      elevation: 0,
+                    ),
+                    onPressed: _filteredUsers.isEmpty ? null : _exportUsersToPDF,
                   ),
                 ),
               ],
@@ -305,21 +482,20 @@ class _UsersListScreenState extends State<UsersListScreen> {
                     return data;
                   }).toList();
 
-                  // Aplica filtros de pesquisa e role
-                  List<Map<String, dynamic>> filtered = allUsers;
+                  // Always apply both filters (search and role) here!
                   final query = _searchController.text.toLowerCase();
-                  if (query.isNotEmpty) {
-                    filtered = filtered.where((user) {
-                      final name = (user['name'] ?? '').toString().toLowerCase();
-                      final email = (user['email'] ?? '').toString().toLowerCase();
-                      return name.contains(query) || email.contains(query);
-                    }).toList();
-                  }
-                  // Se quiseres manter o filtro de role, adapta aqui
+                  final selectedRole = _selectedRole;
+                  List<Map<String, dynamic>> filtered = allUsers.where((user) {
+                    final name = (user['name'] ?? '').toString().toLowerCase();
+                    final email = (user['email'] ?? '').toString().toLowerCase();
+                    final role = (user['role'] ?? '').toString();
+                    final matchesSearch = name.contains(query) || email.contains(query);
+                    final matchesRole = selectedRole == 'all' || role == selectedRole;
+                    return matchesSearch && matchesRole;
+                  }).toList();
 
                   // Ordena os utilizadores
                   final sortedUsers = _sortUsers(filtered);
-
                   final int totalPages = (sortedUsers.length / _rowsPerPage).ceil();
                   final List<Map<String, dynamic>> paginatedUsers = sortedUsers.skip(_currentPage * _rowsPerPage).take(_rowsPerPage).toList();
 
