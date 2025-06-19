@@ -1,9 +1,311 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
-class ManageCaregiversScreen extends StatelessWidget {
+class ManageCaregiversScreen extends StatefulWidget {
   const ManageCaregiversScreen({super.key});
+
+  @override
+  State<ManageCaregiversScreen> createState() => _ManageCaregiversScreenState();
+}
+
+class _ManageCaregiversScreenState extends State<ManageCaregiversScreen> {
+  final FirebaseAuth _auth = FirebaseAuth.instance;
+  List<Map<String, dynamic>> caregivers = [];
+  String searchQuery = '';
+  String roleFilter = 'all'; // 'all', 'caregiver', 'family'
+
+  @override
+  void initState() {
+    super.initState();
+    fetchCaregivers();
+  }
+
+  Future<void> fetchCaregivers() async {
+    final currentUser = _auth.currentUser;
+    if (currentUser == null) return;
+
+    final relationSnapshot = await FirebaseFirestore.instance
+        .collection('caregiver_patients')
+        .where('patient_id', isEqualTo: currentUser.uid)
+        .get();
+
+    final caregiverIds = relationSnapshot.docs.map((doc) => doc['caregiver_id']).toList();
+
+    if (caregiverIds.isEmpty) {
+      setState(() => caregivers = []);
+      return;
+    }
+
+    Query usersQuery = FirebaseFirestore.instance
+        .collection('users')
+        .where(FieldPath.documentId, whereIn: caregiverIds);
+
+    if (roleFilter == 'caregiver' || roleFilter == 'family') {
+      usersQuery = usersQuery.where('role', isEqualTo: roleFilter);
+    }
+
+    final userSnapshot = await usersQuery.get();
+
+    setState(() {
+      caregivers = userSnapshot.docs.map((doc) {
+        final data = doc.data() as Map<String, dynamic>;
+        return {
+          'name': data['name'] ?? 'Unknown',
+          'role': data['role'] ?? '',
+          'image': data['image'] ?? 'assets/images/default-profile-picture.png',
+          'phone': data['phone'] ?? '', // Adiciona telefone
+          'uid': doc.id,
+        };
+      }).toList();
+    });
+  }
+
+  void addCaregiverDialog() {
+    final TextEditingController emailController = TextEditingController();
+    String? errorText;
+    bool isLoading = false;
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Dialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+              backgroundColor: const Color(0xFFF7FAFC),
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircleAvatar(
+                        radius: 38,
+                        backgroundColor: Colors.green,
+                        child: Icon(Icons.group_add, color: Colors.white, size: 40),
+                      ),
+                      const SizedBox(height: 18),
+                      const Text(
+                        'Add Caregiver or Family',
+                        style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: Color(0xFF2F8369)),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Enter the email of the caregiver or family member you want to add to your care list.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 16, color: Colors.black54),
+                      ),
+                      const SizedBox(height: 24),
+                      TextField(
+                        controller: emailController,
+                        style: const TextStyle(fontSize: 20),
+                        decoration: InputDecoration(
+                          labelText: 'Caregiver/Family Email',
+                          labelStyle: const TextStyle(fontSize: 18, color: Colors.black87),
+                          prefixIcon: const Icon(Icons.email, color: Color(0xFF2F8369)),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          filled: true,
+                          fillColor: Colors.white,
+                          errorText: errorText,
+                        ),
+                        keyboardType: TextInputType.emailAddress,
+                        onChanged: (_) {
+                          if (errorText != null) setModalState(() => errorText = null);
+                        },
+                      ),
+                      const SizedBox(height: 22),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton.icon(
+                            icon: const Icon(Icons.cancel, color: Colors.black54),
+                            label: const Text('Cancel', style: TextStyle(fontSize: 18, color: Colors.black)),
+                            onPressed: () => Navigator.of(context).pop(),
+                            style: TextButton.styleFrom(
+                              backgroundColor: Colors.grey.shade200,
+                              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          ElevatedButton.icon(
+                            icon: isLoading
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.check_circle, color: Colors.white),
+                            label: const Text('Link', style: TextStyle(fontSize: 20, color: Colors.white)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF2F8369),
+                              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            onPressed: isLoading
+                                ? null
+                                : () async {
+                                    final email = emailController.text.trim();
+                                    if (email.isEmpty) {
+                                      setModalState(() => errorText = 'Please enter an email.');
+                                      return;
+                                    }
+                                    if (!RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+").hasMatch(email)) {
+                                      setModalState(() => errorText = 'Enter a valid email.');
+                                      return;
+                                    }
+                                    setModalState(() => isLoading = true);
+
+                                    final result = await FirebaseFirestore.instance
+                                        .collection('users')
+                                        .where('email', isEqualTo: email)
+                                        .limit(1)
+                                        .get();
+
+                                    if (result.docs.isEmpty ||
+                                        !(result.docs.first['role'] == 'caregiver' || result.docs.first['role'] == 'family')) {
+                                      setModalState(() {
+                                        isLoading = false;
+                                        errorText = 'Caregiver or family member not found.';
+                                      });
+                                      return;
+                                    }
+
+                                    final caregiverId = result.docs.first.id;
+                                    final patientId = _auth.currentUser!.uid;
+
+                                    // Verificar se já está associado
+                                    final existingRelation = await FirebaseFirestore.instance
+                                        .collection('caregiver_patients')
+                                        .where('caregiver_id', isEqualTo: caregiverId)
+                                        .where('patient_id', isEqualTo: patientId)
+                                        .limit(1)
+                                        .get();
+
+                                    if (existingRelation.docs.isNotEmpty) {
+                                      setModalState(() {
+                                        isLoading = false;
+                                        errorText = 'This user is already linked to you.';
+                                      });
+                                      return;
+                                    }
+
+                                    if (caregivers.any((c) => c['uid'] == caregiverId)) {
+                                      setModalState(() {
+                                        isLoading = false;
+                                        errorText = 'This user is already linked to you.';
+                                      });
+                                      return;
+                                    }
+
+                                    await FirebaseFirestore.instance.collection('caregiver_patients').add({
+                                      'caregiver_id': caregiverId,
+                                      'patient_id': patientId,
+                                    });
+
+                                    setModalState(() => isLoading = false);
+                                    Navigator.of(context).pop();
+                                    fetchCaregivers();
+                                  },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  void _confirmRemoveCaregiver(String name, String uid) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return Dialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 350),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircleAvatar(
+                    radius: 32,
+                    backgroundColor: Colors.red,
+                    child: Icon(Icons.warning_amber_rounded, color: Colors.white, size: 38),
+                  ),
+                  const SizedBox(height: 16),
+                  Text('Remove $name?', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Are you sure you want to remove this caregiver/family member? You will no longer have access to their information.',
+                    style: TextStyle(fontSize: 15, color: Colors.black54),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton.icon(
+                        icon: const Icon(Icons.cancel, color: Colors.black54),
+                        label: const Text('Cancel', style: TextStyle(color: Colors.black)),
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: TextButton.styleFrom(
+                          backgroundColor: Colors.grey.shade200,
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      ElevatedButton.icon(
+                        icon: const Icon(Icons.delete, color: Colors.white),
+                        label: const Text('Remove', style: TextStyle(fontSize: 16, color: Colors.white)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        onPressed: () async {
+                          final patientId = _auth.currentUser!.uid;
+                          final snapshot = await FirebaseFirestore.instance
+                              .collection('caregiver_patients')
+                              .where('caregiver_id', isEqualTo: uid)
+                              .where('patient_id', isEqualTo: patientId)
+                              .get();
+                          for (var doc in snapshot.docs) {
+                            await doc.reference.delete();
+                          }
+                          Navigator.of(context).pop();
+                          fetchCaregivers();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('$name has been removed.')),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    final filteredCaregivers = caregivers.where((c) =>
+      c['name'].toLowerCase().contains(searchQuery.toLowerCase()) &&
+      (roleFilter == 'all' || c['role'] == roleFilter)
+    ).toList();
+
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -13,54 +315,32 @@ class ManageCaregiversScreen extends StatelessWidget {
             RichText(
               text: const TextSpan(
                 children: [
-                  TextSpan(
-                    text: 'Care',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green,
-                    ),
-                  ),
-                  TextSpan(
-                    text: 'Connect',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.blue,
-                    ),
-                  ),
+                  TextSpan(text: 'Care', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.green)),
+                  TextSpan(text: 'Connect', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue)),
                 ],
               ),
             ),
             const Spacer(),
             TextButton(
-              onPressed: () {
-                Navigator.pushNamed(context, '/old_adult_dashboard');
-              },
+              onPressed: () => Navigator.pushNamed(context, '/old_adult_dashboard'),
               child: Text(
                 'Dashboard',
                 style: TextStyle(
-                  color:
-                      ModalRoute.of(context)?.settings.name ==
-                              '/old_adult_dashboard'
-                          ? Colors.blue
-                          : Colors.black,
+                  color: ModalRoute.of(context)?.settings.name == '/old_adult_dashboard'
+                      ? Colors.blue
+                      : Colors.black,
                 ),
               ),
             ),
             const SizedBox(width: 16),
             TextButton(
-              onPressed: () {
-                Navigator.pushNamed(context, '/manage_caregivers');
-              },
+              onPressed: () {},
               child: Text(
                 'Caregivers',
                 style: TextStyle(
-                  color:
-                      ModalRoute.of(context)?.settings.name ==
-                              '/manage_caregivers'
-                          ? Colors.blue
-                          : Colors.black,
+                  color: ModalRoute.of(context)?.settings.name == '/manage_caregivers'
+                      ? Colors.blue
+                      : Colors.black,
                 ),
               ),
             ),
@@ -70,9 +350,7 @@ class ManageCaregiversScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications, color: Colors.black),
-            onPressed: () {
-              // Handle notifications
-            },
+            onPressed: () {},
           ),
           IconButton(
             icon: const Icon(Icons.emergency, color: Colors.red),
@@ -99,7 +377,7 @@ class ManageCaregiversScreen extends StatelessWidget {
                     actions: [
                       TextButton(
                         onPressed: () {
-                          Navigator.of(context).pop(); // Close the dialog
+                          Navigator.of(context).pop();
                         },
                         style: TextButton.styleFrom(
                           foregroundColor: Colors.black,
@@ -109,7 +387,7 @@ class ManageCaregiversScreen extends StatelessWidget {
                       ),
                       ElevatedButton(
                         onPressed: () {
-                          Navigator.of(context).pop(); // Close the dialog
+                          Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('Emergency activated! Help is on the way.'),
@@ -132,306 +410,226 @@ class ManageCaregiversScreen extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
             onPressed: () {
-              Navigator.pushNamed(context, '/profile'); // Navigate to profile
+              Navigator.pushNamed(context, '/profile');
             },
           ),
           IconButton(
-            icon: const Icon(
-              Icons.logout,
-              color: Colors.black,
-            ), // Logout button
+            icon: const Icon(Icons.logout, color: Colors.black),
             onPressed: () {
-              Navigator.pushNamed(
-                context,
-                '/home_screen',
-              ); // Navigate to home_screen
+              Navigator.pushNamed(context, '/home_screen');
             },
           ),
         ],
       ),
-       body: Padding(
+      body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Your Caregivers',
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-            ),
+            const Text('Caregivers & Family Members', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
-            const Text(
-              'You currently have 2 caregivers',
-              style: TextStyle(fontSize: 16, color: Colors.grey),
-            ),
+            Text('You currently have ${caregivers.length} caregivers/family members',
+                style: const TextStyle(fontSize: 16, color: Colors.grey)),
             const SizedBox(height: 16),
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final isSmallScreen = constraints.maxWidth < 600;
-
-                return Wrap(
-                  spacing: 8.0,
-                  runSpacing: 8.0,
-                  alignment: WrapAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: isSmallScreen ? constraints.maxWidth * 0.8 : constraints.maxWidth * 0.5,
-                      child: TextField(
-                        decoration: InputDecoration(
-                          prefixIcon: const Icon(Icons.search),
-                          hintText: 'Search by name',
-                          hintStyle: const TextStyle(color: Colors.grey),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(8.0),
-                          ),
-                        ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    onChanged: (value) => setState(() => searchQuery = value),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      hintText: 'Search by name',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                DropdownButton<String>(
+                  value: roleFilter,
+                  onChanged: (value) {
+                    setState(() {
+                      roleFilter = value!;
+                    });
+                    fetchCaregivers();
+                  },
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'all',
+                      child: Row(
+                        children: [
+                          Icon(Icons.people, color: Colors.green),
+                          SizedBox(width: 6),
+                          Text('All'),
+                        ],
                       ),
                     ),
-                    SizedBox(
-                      width: isSmallScreen ? constraints.maxWidth * 0.9 : null,
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          showDialog(
-                            context: context,
-                            builder: (BuildContext context) {
-                              return AlertDialog(
-                                title: const Text('Add Caregiver'),
-                                content: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Text(
-                                      'Email of Caregiver',
-                                      style: TextStyle(fontSize: 16),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    TextField(
-                                      decoration: InputDecoration(
-                                        hintText: 'Enter email',
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8.0),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () {
-                                      Navigator.of(context).pop(); // Close the dialog
-                                    },
-                                    style: TextButton.styleFrom(
-                                      backgroundColor: Colors.grey[600],
-                                    ),
-                                    child: const Text(
-                                      'Cancel',
-                                      style: TextStyle(color: Colors.white), // Ensure white text
-                                    ),
-                                  ),
-                                  ElevatedButton(
-                                    onPressed: () {
-                                      Navigator.of(context).pop(); // Close the dialog
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text('Caregiver added!'),
-                                          duration: Duration(seconds: 2),
-                                        ),
-                                      );
-                                    },
-                                    style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
-                                    child: const Text(
-                                      'Link Caregiver',
-                                      style: TextStyle(color: Colors.white), // Ensure white text
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          );
-                        },
-                        icon: const Icon(Icons.add, color: Colors.white),
-                        label: const Text(
-                          'Add Caregiver',
-                          style: TextStyle(color: Colors.white), // Ensure white text
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        ),
+                    DropdownMenuItem(
+                      value: 'caregiver',
+                      child: Row(
+                        children: [
+                          Icon(Icons.medical_services, color: Colors.blue),
+                          SizedBox(width: 6),
+                          Text('Caregivers'),
+                        ],
+                      ),
+                    ),
+                    DropdownMenuItem(
+                      value: 'family',
+                      child: Row(
+                        children: [
+                          Icon(Icons.family_restroom, color: Colors.orange),
+                          SizedBox(width: 6),
+                          Text('Family'),
+                        ],
                       ),
                     ),
                   ],
-                );
-              },
+                  style: const TextStyle(fontSize: 16, color: Colors.black),
+                  underline: Container(height: 2, color: Colors.green),
+                  dropdownColor: Colors.white,
+                ),
+                const SizedBox(width: 12),
+                SizedBox(
+                  height: 48,
+                  child: ElevatedButton.icon(
+                    onPressed: addCaregiverDialog,
+                    icon: const Icon(Icons.person_add_alt_1, color: Colors.white),
+                    label: const Text('Add Caregiver', style: TextStyle(color: Colors.white)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      minimumSize: const Size(0, 48),
+                      maximumSize: const Size(double.infinity, 48),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final crossAxisCount = constraints.maxWidth > 800
-                      ? 5
-                      : constraints.maxWidth > 600
-                          ? 3
-                          : 2;
-
-                  final List<Map<String, dynamic>> persons = [
-                    {'name': 'Beatriz Correia', 'age': 29, 'image': 'assets/images/old-adult-image.png'},
-                    {'name': 'José Costa', 'age': 31, 'image': 'assets/images/default-profile-picture.png'},
-                  ];
-
+                  final crossAxisCount = constraints.maxWidth > 800 ? 5 : constraints.maxWidth > 600 ? 3 : 2;
                   return GridView.builder(
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: crossAxisCount,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
                     ),
-                    itemCount: persons.length, // Ensure itemCount matches the list length
+                    itemCount: filteredCaregivers.length,
                     itemBuilder: (context, index) {
-                      final person = persons[index]; // Access only valid indices
+                      final person = filteredCaregivers[index];
                       return Card(
+                        color: const Color(0xFFF7FAFC),
+                        elevation: 8,
+                        shadowColor: Colors.black.withOpacity(0.10),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(8),
                         ),
-                        elevation: 4,
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             Expanded(
-                              flex: 7, // 70% of the card height
-                              child: Container(
-                                decoration: BoxDecoration(
-                                  color: Colors.grey[300],
-                                  borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                                ),
-                                alignment: Alignment.center,
-                                child: const Icon(
-                                  Icons.person,
-                                  size: 60, // Icon size remains the same
-                                  color: Colors.grey,
+                              flex: 60,
+                              child: ClipRRect(
+                                borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+                                child: Image.asset(
+                                  person['image'],
+                                  width: double.infinity,
+                                  fit: BoxFit.cover,
                                 ),
                               ),
                             ),
-                            Expanded(
-                              flex: 3, // 30% of the card height
-                              child: Padding(
-                                padding: const EdgeInsets.all(8.0),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    RichText(
-                                      text: TextSpan(
-                                        children: [
-                                          const TextSpan(
-                                            text: 'Name: ',
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.black87,
-                                            ),
+                            Container(
+                              height: 2,
+                              color: Colors.grey.shade200,
+                              margin: const EdgeInsets.symmetric(vertical: 2),
+                            ),
+                            Padding(
+                              padding: const EdgeInsets.all(12.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.person, size: 20, color: Colors.blueGrey),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: Text(
+                                          person['name'],
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 17,
+                                            letterSpacing: 0.2,
+                                            color: Colors.black87,
                                           ),
-                                          TextSpan(
-                                            text: person['name'],
-                                            style: const TextStyle(
-                                              fontSize: 14,
-                                              color: Colors.black87,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    RichText(
-                                      text: TextSpan(
-                                        children: [
-                                          const TextSpan(
-                                            text: 'Age: ',
-                                            style: TextStyle(
-                                              fontSize: 14,
-                                              fontWeight: FontWeight.bold,
-                                              color: Colors.black87,
-                                            ),
-                                          ),
-                                          TextSpan(
-                                            text: '${person['age']}',
-                                            style: const TextStyle(
-                                              fontSize: 14,
-                                              color: Colors.black87,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Center(
-                                      child: ElevatedButton(
-                                        onPressed: () {
-                                          showDialog(
-                                            context: context,
-                                            builder: (BuildContext context) {
-                                              return AlertDialog(
-                                                title: const Text('Remove Caregiver'),
-                                                content: Column(
-                                                  mainAxisSize: MainAxisSize.min,
-                                                  children: [
-                                                    const Icon(Icons.warning, color: Colors.orange, size: 48),
-                                                    const SizedBox(height: 16),
-                                                    const Text(
-                                                      'Are you sure you want to remove this caregiver?',
-                                                      textAlign: TextAlign.center,
-                                                      style: TextStyle(fontSize: 16),
-                                                    ),
-                                                    const SizedBox(height: 8),
-                                                    const Text(
-                                                      'You will no longer have access to this caregiver’s information.',
-                                                      textAlign: TextAlign.center,
-                                                      style: TextStyle(fontSize: 14, color: Colors.grey),
-                                                    ),
-                                                  ],
-                                                ),
-                                                actions: [
-                                                  TextButton(
-                                                    onPressed: () {
-                                                      Navigator.of(context).pop();
-                                                    },
-                                                    style: TextButton.styleFrom(
-                                                      foregroundColor: Colors.black,
-                                                      backgroundColor: Colors.grey[300],
-                                                    ),
-                                                    child: const Text('Cancel'),
-                                                  ),
-                                                  ElevatedButton(
-                                                    onPressed: () {
-                                                      Navigator.of(context).pop();
-                                                      ScaffoldMessenger.of(context).showSnackBar(
-                                                        const SnackBar(
-                                                          content: Text('Caregiver removed!'),
-                                                          duration: Duration(seconds: 2),
-                                                        ),
-                                                      );
-                                                    },
-                                                    style: ElevatedButton.styleFrom(
-                                                      backgroundColor: Colors.red,
-                                                      foregroundColor: Colors.white,
-                                                    ),
-                                                    child: const Text('Remove'),
-                                                  ),
-                                                ],
-                                              );
-                                            },
-                                          );
-                                        },
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.red,
-                                          foregroundColor: Colors.white,
-                                          minimumSize: const Size(60, 30),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(4),
-                                          ),
+                                          overflow: TextOverflow.ellipsis,
                                         ),
-                                        child: const Text('Remove'),
                                       ),
-                                    ),
-                                  ],
-                                ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.badge, size: 18, color: Colors.green),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        // Primeira letra maiúscula
+                                        'Role: ${person['role'].isNotEmpty ? person['role'][0].toUpperCase() + person['role'].substring(1) : ''}',
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          color: Colors.black54,
+                                          letterSpacing: 0.1,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.phone, size: 18, color: Colors.blue),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        person['phone'].toString().isNotEmpty
+                                            ? 'Phone: ${person['phone']}'
+                                            : 'Phone: -',
+                                        style: const TextStyle(
+                                          fontSize: 15,
+                                          color: Colors.black54,
+                                          letterSpacing: 0.1,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: OutlinedButton(
+                                          onPressed: () => _confirmRemoveCaregiver(person['name'], person['uid']),
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: Colors.red,
+                                            side: const BorderSide(color: Colors.red),
+                                            padding: const EdgeInsets.symmetric(vertical: 10),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(8),
+                                            ),
+                                            textStyle: const TextStyle(
+                                              fontSize: 15,
+                                              fontWeight: FontWeight.w500,
+                                              letterSpacing: 0.1,
+                                            ),
+                                          ),
+                                          child: const Text('Remove'),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
                             ),
                           ],
