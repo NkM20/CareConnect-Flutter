@@ -1126,82 +1126,14 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                           ),
                         ),
                         const SizedBox(height: 28),
-                        // SEGUNDA LINHA: Alert History à esquerda, Caregivers & Family Members à direita
+                        // SEGUNDA LINHA: Caregivers & Family Members à esquerda, Alert History à direita
                         Center(
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 1200),
                             child: Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                // Alert History Card
-                                Expanded(
-                                  flex: 2,
-                                  child: Card(
-                                    elevation: 4,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(24.0),
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: const [
-                                              Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 26),
-                                              SizedBox(width: 8),
-                                              Text(
-                                                'Alert History',
-                                                style: TextStyle(
-                                                  fontSize: 20,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 18),
-                                          if (alerts.isEmpty)
-                                            const Text('No alerts.', style: TextStyle(color: Colors.grey)),
-                                          Container(
-                                            height: 260,
-                                            child: alerts.isEmpty
-                                                ? const SizedBox.shrink()
-                                                : ListView.builder(
-                                                    itemCount: alerts.length,
-                                                    itemBuilder: (context, idx) {
-                                                      final alert = alerts[idx];
-                                                      return Container(
-                                                        margin: const EdgeInsets.only(bottom: 10),
-                                                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                                                        decoration: BoxDecoration(
-                                                          color: Colors.orange[50],
-                                                          borderRadius: BorderRadius.circular(8),
-                                                        ),
-                                                        child: Row(
-                                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                                          children: [
-                                                            Flexible(
-                                                              child: Text(
-                                                                alert['message'] ?? '-',
-                                                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-                                                                overflow: TextOverflow.ellipsis,
-                                                              ),
-                                                            ),
-                                                            Text(
-                                                              _formatDate(alert['date']),
-                                                              style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 14),
-                                                            ),
-                                                          ],
-                                                        ),
-                                                      );
-                                                    },
-                                                  ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 32),
-                                // Caregivers & Family Members Card (altura igual ao Alert History e lista horizontal scrollable)
+                                // Caregivers & Family Members Card (à esquerda)
                                 Expanded(
                                   flex: 3,
                                   child: Card(
@@ -1210,7 +1142,7 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                     child: Padding(
                                       padding: const EdgeInsets.all(24.0),
                                       child: SizedBox(
-                                        height: 308, // 260 (lista) + 24 (padding top) + 24 (padding bottom)
+                                        height: 308,
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
                                           children: [
@@ -1226,14 +1158,13 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                                   ),
                                                 ),
                                                 const Spacer(),
-                                                // Remover const do ElevatedButton.icon e dos parâmetros style, shape, icon, label
                                                 ElevatedButton.icon(
                                                   onPressed: _showAddCaregiverDialog,
-                                                  icon: Icon(Icons.person_add, color: Colors.white),
-                                                  label: Text('Add Caregiver', style: TextStyle(color: Colors.white)),
+                                                  icon: const Icon(Icons.person_add, color: Colors.white),
+                                                  label: const Text('Add Caregiver', style: TextStyle(color: Colors.white)),
                                                   style: ElevatedButton.styleFrom(
                                                     backgroundColor: Colors.indigo,
-                                                    padding: EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                                                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                                                   ),
                                                 ),
@@ -1337,6 +1268,74 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                                   ),
                                           ],
                                         ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 32),
+                                // Alert History Card (à direita)
+                                Expanded(
+                                  flex: 2,
+                                  child: Card(
+                                    elevation: 4,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(24.0),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Row(
+                                            children: const [
+                                              Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 26),
+                                              SizedBox(width: 8),
+                                              Text(
+                                                'Alert History',
+                                                style: TextStyle(
+                                                  fontSize: 20,
+                                                  fontWeight: FontWeight.bold,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 18),
+                                          if (alerts.isEmpty)
+                                            const Text('No alerts.', style: TextStyle(color: Colors.grey)),
+                                          Container(
+                                            height: 260,
+                                            child: alerts.isEmpty
+                                                ? const SizedBox.shrink()
+                                                : ListView.builder(
+                                                    itemCount: alerts.length,
+                                                    itemBuilder: (context, idx) {
+                                                      final alert = alerts[idx];
+                                                      return Container(
+                                                        margin: const EdgeInsets.only(bottom: 10),
+                                                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.orange[50],
+                                                          borderRadius: BorderRadius.circular(8),
+                                                        ),
+                                                        child: Row(
+                                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                          children: [
+                                                            Flexible(
+                                                              child: Text(
+                                                                alert['message'] ?? '-',
+                                                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+                                                                overflow: TextOverflow.ellipsis,
+                                                              ),
+                                                            ),
+                                                            Text(
+                                                              _formatDate(alert['date']),
+                                                              style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 14),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      );
+                                                    },
+                                                  ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
