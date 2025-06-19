@@ -23,8 +23,11 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final args = ModalRoute.of(context)?.settings.arguments;
-    if (args != null && args is String) {
-      fetchPatient(args); 
+    if (args != null && args is Map<String, dynamic>) {
+      patient = Map<String, dynamic>.from(args);
+      fetchTasks();
+      fetchAlerts();
+      fetchMedications();
     }
   }
 

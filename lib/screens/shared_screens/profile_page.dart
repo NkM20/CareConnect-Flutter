@@ -26,6 +26,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _countryCode = '+351';
   bool _loading = true;
   String? _profileImageUrl;
+  bool _uploadingImage = false; // Add this line
 
   @override
   void initState() {
@@ -811,6 +812,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   radius: 60,
                   backgroundImage: imageProvider,
                   backgroundColor: Colors.grey[200],
+                  child: _uploadingImage
+                      ? Container(
+                          decoration: BoxDecoration(
+                            color: Colors.black.withOpacity(0.4),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Center(
+                            child: CircularProgressIndicator(
+                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          ),
+                        )
+                      : null,
                 ),
                 Positioned(
                   bottom: 0,
@@ -822,13 +836,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: InkWell(
                       borderRadius: BorderRadius.circular(20),
                       onTap: () async {
+                        setState(() {
+                          _uploadingImage = true;
+                        });
                         await uploadProfileImageWebSafe((updatedUrl) {
                           setState(() {
                             _profileImageUrl = updatedUrl;
+                            _uploadingImage = false;
                           });
                         });
+                        setState(() {
+                          _uploadingImage = false;
+                        });
                       },
-
                       child: const Padding(
                         padding: EdgeInsets.all(6),
                         child: Icon(

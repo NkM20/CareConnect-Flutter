@@ -52,7 +52,7 @@ class _PatientListScreenState extends State<PatientListScreen> {
               'name': data['name'] ?? 'Unknown',
               'age': _calculateAge(data['dob']),
               'image': (data['profileImage'] ?? data['image'] ?? '').toString(),
-
+              'phone': data['phone'] ?? '',
               'uid': doc.id,
             };
           }).toList();
@@ -648,12 +648,59 @@ class _PatientListScreenState extends State<PatientListScreen> {
                                         color: Colors.green,
                                       ),
                                       const SizedBox(width: 6),
-                                      Text(
-                                        'Age: ${person['age']}',
-                                        style: const TextStyle(
-                                          fontSize: 15,
-                                          color: Colors.black54,
-                                          letterSpacing: 0.1,
+                                      RichText(
+                                        text: TextSpan(
+                                          children: [
+                                            const TextSpan(
+                                              text: 'Age: ',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15,
+                                                color: Colors.black54,
+                                                letterSpacing: 0.1,
+                                              ),
+                                            ),
+                                            TextSpan(
+                                              text: '${person['age']}',
+                                              style: const TextStyle(
+                                                fontSize: 15,
+                                                color: Colors.black54,
+                                                letterSpacing: 0.1,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.phone, size: 18, color: Colors.blue),
+                                      const SizedBox(width: 6),
+                                      RichText(
+                                        text: TextSpan(
+                                          children: [
+                                            const TextSpan(
+                                              text: 'Phone: ',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15,
+                                                color: Colors.black54,
+                                                letterSpacing: 0.1,
+                                              ),
+                                            ),
+                                            TextSpan(
+                                              text: person['phone'].toString().isNotEmpty
+                                                  ? person['phone'].toString()
+                                                  : '-',
+                                              style: const TextStyle(
+                                                fontSize: 15,
+                                                color: Colors.black54,
+                                                letterSpacing: 0.1,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ],

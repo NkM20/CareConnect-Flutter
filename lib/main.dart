@@ -21,7 +21,7 @@ import 'screens/old_adults_screens/nutrition.dart';
 import 'screens/old_adults_screens/hydration.dart';
 import 'screens/family_screens/patient_profile_family.dart';
 import 'screens/family_screens/reports.dart';
-import 'screens/family_screens/manage_caregivers_family.dart';
+import 'screens/family_screens/manage_patients_family.dart';
 import 'screens/old_adults_screens/tasks.dart';
 import 'screens/old_adults_screens/check_in.dart';
 import 'screens/admin_screens/admin_dashboard.dart';
@@ -63,8 +63,7 @@ class MyApp extends StatelessWidget {
         '/patient_profile': (context) => const PatientProfileCaregiver(),
         '/patient_profile_family': (context) => FamilyPatientProfileScreen(),
         '/reports': (context) => ReportsScreen(),
-        '/manage_caregivers_family':
-            (context) => const ManageCaregiversFamilyScreen(),
+        '/manage_patients_family': (context) => const ManagePatientsFamilyScreen(),
         '/tasks': (context) => const TasksScreen(),
         '/check_in': (context) => const CheckInScreen(),
         '/admin_dashboard': (context) => const AdminDashboardScreen(),
