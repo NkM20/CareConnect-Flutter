@@ -710,12 +710,15 @@ class _PatientListScreenState extends State<PatientListScreen> {
                                     children: [
                                       Expanded(
                                         child: ElevatedButton(
-                                          onPressed: () {
-                                            Navigator.pushNamed(
+                                          onPressed: () async {
+                                            final result = await Navigator.pushNamed(
                                               context,
                                               '/patient_profile',
                                               arguments: person,
                                             );
+                                            if (result == true) {
+                                              fetchPatients();
+                                            }
                                           },
                                           style: ElevatedButton.styleFrom(
                                             backgroundColor: Colors.blue,

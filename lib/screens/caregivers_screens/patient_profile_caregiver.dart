@@ -723,25 +723,93 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
   Future<void> _showRemoveConfirmation() async {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirm Removal'),
-        content: const Text('Are you sure you want to remove this patient?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel'),
+      builder: (context) => Dialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 350),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircleAvatar(
+                  radius: 32,
+                  backgroundColor: Colors.red,
+                  child: Icon(
+                    Icons.warning_amber_rounded,
+                    color: Colors.white,
+                    size: 38,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Remove ${patient?['name'] ?? 'patient'}?',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Are you sure you want to remove this patient from your care list? You will no longer have access to their information.',
+                  style: TextStyle(fontSize: 15, color: Colors.black54),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton.icon(
+                      icon: const Icon(Icons.cancel, color: Colors.black54),
+                      label: const Text(
+                        'Cancel',
+                        style: TextStyle(color: Colors.black),
+                      ),
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        backgroundColor: Colors.grey.shade200,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    ElevatedButton.icon(
+                      icon: const Icon(Icons.delete, color: Colors.white),
+                      label: const Text(
+                        'Remove',
+                        style: TextStyle(fontSize: 16, color: Colors.white),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed: () async {
+                        Navigator.of(context).pop();
+                        await unlinkPatient();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('${patient?['name'] ?? 'Patient'} removed successfully.'), backgroundColor: Colors.green),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.of(context).pop();
-              await unlinkPatient();
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Patient removed successfully.'), backgroundColor: Colors.green),
-              );
-            },
-            child: const Text('Remove'),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -963,7 +1031,7 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                       width: double.infinity,
                       child: ElevatedButton.icon(
                         onPressed: () {
-                          // TODO: implementar _showRemoveConfirmation
+                          _showRemoveConfirmation();
                         },
                         icon: const Icon(Icons.delete_forever, color: Colors.white),
                         label: const Text('Remove Patient', style: TextStyle(color: Colors.white)),
