@@ -50,12 +50,17 @@ class _ManageCaregiversScreenState extends State<ManageCaregiversScreen> {
     setState(() {
       caregivers = userSnapshot.docs.map((doc) {
         final data = doc.data() as Map<String, dynamic>;
+        // Usa profileImage se existir, senão image
+        final profileImage = (data['profileImage'] ?? '').toString();
+        final image = (profileImage.isNotEmpty)
+            ? profileImage
+            : (data['image'] ?? 'assets/images/default-profile-picture.png').toString();
         return {
           'name': data['name'] ?? 'Unknown',
           'role': data['role'] ?? '',
-          'image': data['image'] ?? 'assets/images/default-profile-picture.png',
+          'image': image,
           'phone': data['phone'] ?? '',
-          'email': data['email'] ?? '', // Adiciona email
+          'email': data['email'] ?? '',
           'uid': doc.id,
         };
       }).toList();
@@ -538,11 +543,19 @@ class _ManageCaregiversScreenState extends State<ManageCaregiversScreen> {
                               flex: 60,
                               child: ClipRRect(
                                 borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-                                child: Image.asset(
-                                  person['image'],
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                ),
+                                child: (person['image'] != null && person['image'].toString().startsWith('http'))
+                                    ? Image.network(
+                                        person['image'],
+                                        width: double.infinity,
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (context, error, stackTrace) =>
+                                            Image.asset('assets/images/default-profile-picture.png', fit: BoxFit.cover),
+                                      )
+                                    : Image.asset(
+                                        person['image'] ?? 'assets/images/default-profile-picture.png',
+                                        width: double.infinity,
+                                        fit: BoxFit.cover,
+                                      ),
                               ),
                             ),
                             Container(
