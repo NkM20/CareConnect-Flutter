@@ -171,17 +171,22 @@ class _TasksScreenState extends State<TasksScreen> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    const Text(
-                      'Your Tasks',
-                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-                    ),
-                    const Spacer(),
-                    // Removido o botão antigo daqui
-                  ],
+                // Título e subtítulo centralizados como em check_in.dart
+                const SizedBox(height: 24),
+                const Center(
+                  child: Text(
+                    'Your Tasks',
+                    style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+                  ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
+                const Center(
+                  child: Text(
+                    'Manage and complete your daily tasks here.',
+                    style: TextStyle(fontSize: 18, color: Colors.grey),
+                  ),
+                ),
+                const SizedBox(height: 32),
                 Expanded(
                   child: _userId == null
                       ? const Center(child: CircularProgressIndicator())
@@ -353,10 +358,9 @@ class _TasksScreenState extends State<TasksScreen> {
                                           ],
                                         ),
                                       ),
-                                    ),
-                                  );
-                                },
-                              );
+                                    ));
+                                  },
+                                );
                             },
                           ),
                         ),

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:intl/intl.dart';
 
 class MedicationScreen extends StatefulWidget {
   const MedicationScreen({super.key});
@@ -8,14 +11,70 @@ class MedicationScreen extends StatefulWidget {
 }
 
 class _MedicationScreenState extends State<MedicationScreen> {
-  final List<Map<String, dynamic>> _medications = [
-    {'name': 'Amlodipine', 'dosage': '10 mg', 'time': '8:00 am', 'taken': true},
-    {'name': 'Lisinopril', 'dosage': '10 mg', 'time': '10:00 am', 'taken': false},
-    {'name': 'Omeprazole', 'dosage': '20 mg', 'time': '12:00 pm', 'taken': false},
-    {'name': 'Metformin', 'dosage': '500 mg', 'time': '5:00 pm', 'taken': false},
-    {'name': 'Amlodipine', 'dosage': '10 mg', 'time': '8:00 pm', 'taken': false},
-    {'name': 'Amlodipine', 'dosage': '10 mg', 'time': '8:00 pm', 'taken': false},
-  ];
+  String? _userId;
+  late Future<void> _loadUserFuture;
+  DateTime _selectedDate = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserFuture = _loadUserId();
+  }
+
+  Future<void> _loadUserId() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      // Busca o uid do Firestore (não do auth)
+      final userDoc = await FirebaseFirestore.instance
+          .collection('users')
+          .where('email', isEqualTo: user.email)
+          .limit(1)
+          .get();
+      if (userDoc.docs.isNotEmpty) {
+        setState(() {
+          _userId = userDoc.docs.first['uid'];
+        });
+      }
+    }
+  }
+
+  Stream<QuerySnapshot<Map<String, dynamic>>> _medicationStream() {
+    if (_userId == null) return const Stream.empty();
+    return FirebaseFirestore.instance
+        .collection('medications')
+        .where('patient_id', isEqualTo: _userId)
+        .snapshots();
+  }
+
+  Future<void> _confirmMedication(String docId) async {
+    await FirebaseFirestore.instance
+        .collection('medications')
+        .doc(docId)
+        .update({'taken': true});
+  }
+
+  // Simula envio de alerta (na prática, aqui só mostra um SnackBar)
+  void _sendAlert(String medName) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Alerta: $medName não foi tomada!'),
+        backgroundColor: Colors.red,
+      ),
+    );
+  }
+
+  bool _canConfirm(DateTime medTime, bool taken) {
+    final now = DateTime.now();
+    final start = medTime;
+    final end = medTime.add(const Duration(hours: 2));
+    return !taken && now.isAfter(start) && now.isBefore(end);
+  }
+
+  bool _missedMedication(DateTime medTime, bool taken) {
+    final now = DateTime.now();
+    final end = medTime.add(const Duration(hours: 2));
+    return !taken && now.isAfter(end);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -73,9 +132,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications, color: Colors.black),
-            onPressed: () {
-              // Handle notifications
-            },
+            onPressed: () {},
           ),
           IconButton(
             icon: const Icon(Icons.emergency, color: Colors.red),
@@ -102,7 +159,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
                     actions: [
                       TextButton(
                         onPressed: () {
-                          Navigator.of(context).pop(); // Close the dialog
+                          Navigator.of(context).pop();
                         },
                         style: TextButton.styleFrom(
                           foregroundColor: Colors.black,
@@ -112,7 +169,7 @@ class _MedicationScreenState extends State<MedicationScreen> {
                       ),
                       ElevatedButton(
                         onPressed: () {
-                          Navigator.of(context).pop(); // Close the dialog
+                          Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
                               content: Text('Emergency activated! Help is on the way.'),
@@ -146,101 +203,281 @@ class _MedicationScreenState extends State<MedicationScreen> {
           ),
         ],
       ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              const Text(
-                "Today's Medication",
-                style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 32),
-              Expanded(
-                child: GridView.builder(
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    childAspectRatio: 2.5,
-                  ),
-                  itemCount: _medications.length,
-                  itemBuilder: (context, index) {
-                    final medication = _medications[index];
-                    return _buildMedicationCard(
-                      index,
-                      medication['name'] as String,
-                      medication['dosage'] as String,
-                      medication['time'] as String,
-                      medication['taken'] as bool,
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMedicationCard(int index, String name, String dosage, String time, bool taken) {
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Colors.grey.shade300),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              name,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold), // Increased font size
-            ),
-            const SizedBox(height: 8),
-            Text(
-              dosage,
-              style: const TextStyle(fontSize: 18, color: Colors.grey), // Increased font size
-            ),
-            const Spacer(), // Pushes the time and button to the bottom
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      body: FutureBuilder(
+        future: _loadUserFuture,
+        builder: (context, snapshot) {
+          if (_userId == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                Text(
-                  time,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                const SizedBox(height: 24),
+                // Seletor de data
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: () {
+                        setState(() {
+                          _selectedDate = _selectedDate.subtract(const Duration(days: 1));
+                        });
+                      },
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.calendar_today, size: 20),
+                      label: Text(
+                        DateFormat('dd/MM/yyyy').format(_selectedDate),
+                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                      ),
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: _selectedDate,
+                          firstDate: DateTime.now().subtract(const Duration(days: 365)),
+                          lastDate: DateTime.now().add(const Duration(days: 365)),
+                        );
+                        if (picked != null) {
+                          setState(() {
+                            _selectedDate = picked;
+                          });
+                        }
+                      },
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: () {
+                        setState(() {
+                          _selectedDate = _selectedDate.add(const Duration(days: 1));
+                        });
+                      },
+                    ),
+                  ],
                 ),
-                SizedBox(
-                  height: 40, // Maintain consistent height for the button/icon area
-                  child: taken
-                      ? const Icon(Icons.check_circle, color: Color(0xFF2F8369), size: 24)
-                      : ElevatedButton(
-                          onPressed: () {
-                            setState(() {
-                              _medications[index]['taken'] = true;
-                            });
+                const SizedBox(height: 8),
+                const Center(
+                  child: Text(
+                    "Today's Medication",
+                    style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Center(
+                  child: Text(
+                    'Confirm your medication intake below.',
+                    style: TextStyle(fontSize: 18, color: Colors.grey),
+                  ),
+                ),
+                const SizedBox(height: 32),
+                Expanded(
+                  child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                    stream: _medicationStream(),
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
+                      if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                        return const Center(
+                          child: Text(
+                            'No medications scheduled for this day.',
+                            style: TextStyle(fontSize: 22, color: Colors.black54, fontWeight: FontWeight.w500),
+                          ),
+                        );
+                      }
+                      final meds = snapshot.data!.docs;
+
+                      // Gera todas as tomas do dia selecionado para todos os medicamentos
+                      final day = _selectedDate;
+                      final todayMeds = <Map<String, dynamic>>[];
+
+                      for (final doc in meds) {
+                        final data = doc.data();
+                        final startDate = (data['start_date'] as Timestamp).toDate();
+                        final endDate = (data['end_date'] as Timestamp).toDate();
+                        if (day.isBefore(startDate) || day.isAfter(endDate)) continue;
+
+                        final firstHourStr = data['first_hour'] ?? "08:00";
+                        final interval = (data['interval_hours'] ?? 0);
+                        final times = (data['times_per_day'] ?? 1);
+                        final taken = data['taken'] ?? false;
+
+                        final firstHourParts = firstHourStr.split(':');
+                        int hour = int.tryParse(firstHourParts[0]) ?? 8;
+                        int minute = int.tryParse(firstHourParts[1]) ?? 0;
+
+                        for (int i = 0; i < times; i++) {
+                          final medTime = DateTime(
+                            day.year,
+                            day.month,
+                            day.day,
+                            (hour + i * interval).toInt(),
+                            minute,
+                          );
+                          todayMeds.add({
+                            ...data,
+                            'docId': doc.id,
+                            'medTime': medTime,
+                            'taken': taken,
+                          });
+                        }
+                      }
+
+                      if (todayMeds.isEmpty) {
+                        return const Center(
+                          child: Text(
+                            'No medications scheduled for this day.',
+                            style: TextStyle(fontSize: 22, color: Colors.black54, fontWeight: FontWeight.w500),
+                          ),
+                        );
+                      }
+
+                      return SizedBox(
+                        height: 220, // aumenta a altura dos cards
+                        child: ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: todayMeds.length,
+                          itemBuilder: (context, idx) {
+                            final med = todayMeds[idx];
+                            final name = med['name'] ?? '';
+                            final dosage = med['dosage'] ?? '';
+                            final description = med['description'] ?? '';
+                            final taken = med['taken'] ?? false;
+                            final medTime = med['medTime'] as DateTime;
+                            final canConfirm = _canConfirm(medTime, taken);
+                            final missed = _missedMedication(medTime, taken);
+
+                            return Container(
+                              width: MediaQuery.of(context).size.width / 3.1, // 3 cards por linha
+                              margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              child: Card(
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                  side: BorderSide(
+                                    color: missed
+                                        ? Colors.red.shade200
+                                        : taken
+                                            ? Colors.green.shade200
+                                            : Colors.blue.shade100,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                color: missed
+                                    ? Colors.red.shade50
+                                    : taken
+                                        ? Colors.green.shade50
+                                        : Colors.blue.shade50,
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16), // aumenta o padding
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.medication,
+                                        size: 40,
+                                        color: missed
+                                            ? Colors.red
+                                            : taken
+                                                ? Colors.green
+                                                : Colors.blue,
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        name,
+                                        style: TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.bold,
+                                          color: missed
+                                              ? Colors.red[900]
+                                              : taken
+                                                  ? Colors.green[900]
+                                                  : Colors.blue[900],
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      Text(
+                                        dosage,
+                                        style: const TextStyle(fontSize: 18, color: Colors.black87, fontWeight: FontWeight.w500),
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                      ),
+                                      if (description.toString().isNotEmpty)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 6.0),
+                                          child: Text(
+                                            description,
+                                            style: const TextStyle(fontSize: 16, color: Colors.black54, fontStyle: FontStyle.italic),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            textAlign: TextAlign.center,
+                                          ),
+                                        ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        DateFormat('HH:mm').format(medTime),
+                                        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      if (taken)
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: const [
+                                            Icon(Icons.check_circle, color: Colors.green, size: 22),
+                                            SizedBox(width: 4),
+                                            Text('Taken', style: TextStyle(fontSize: 18, color: Colors.green, fontWeight: FontWeight.bold)),
+                                          ],
+                                        )
+                                      else if (missed)
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: const [
+                                            Icon(Icons.cancel, color: Colors.red, size: 22),
+                                            SizedBox(width: 4),
+                                            Text('Missed', style: TextStyle(fontSize: 18, color: Colors.red, fontWeight: FontWeight.bold)),
+                                          ],
+                                        )
+                                      else
+                                        ElevatedButton(
+                                          onPressed: canConfirm
+                                              ? () async {
+                                                  await _confirmMedication(med['docId']);
+                                                  ScaffoldMessenger.of(context).showSnackBar(
+                                                    SnackBar(
+                                                      content: Text('Medication "$name" confirmed!'),
+                                                      backgroundColor: Colors.green,
+                                                    ),
+                                                  );
+                                                }
+                                              : null,
+                                          child: const Text('Confirm', style: TextStyle(fontSize: 18, color: Colors.white)),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: canConfirm ? Colors.blue : Colors.grey,
+                                            minimumSize: const Size(100, 40),
+                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius: BorderRadius.circular(10),
+                                            ),
+                                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
                           },
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF2F8369),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                          ),
-                          child: const Text(
-                            'Confirm',
-                            style: TextStyle(fontSize: 16, color: Colors.white),
-                          ),
                         ),
+                      );
+                    },
+                  ),
                 ),
               ],
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

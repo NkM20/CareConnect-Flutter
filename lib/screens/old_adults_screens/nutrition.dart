@@ -142,11 +142,21 @@ class _NutritionScreenState extends State<NutritionScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            const Text(
-              "Today's Meals",
-              style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+            const SizedBox(height: 24),
+            const Center(
+              child: Text(
+                "Today's Meals",
+                style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+              ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            const Center(
+              child: Text(
+                'Confirm your meals for a healthy day.',
+                style: TextStyle(fontSize: 18, color: Colors.grey),
+              ),
+            ),
+            const SizedBox(height: 32),
             Expanded(
               child: GridView.count(
                 crossAxisCount: 3, // 3 columns for the cards

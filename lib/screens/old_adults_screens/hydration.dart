@@ -152,12 +152,20 @@ class _HydrationScreenState extends State<HydrationScreen> {
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
+            const SizedBox(height: 24),
             const Center(
               child: Text(
                 "Hydration",
                 style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Center(
+              child: Text(
+                'Confirm your hydration throughout the day.',
+                style: TextStyle(fontSize: 18, color: Colors.grey),
               ),
             ),
             const SizedBox(height: 32),
