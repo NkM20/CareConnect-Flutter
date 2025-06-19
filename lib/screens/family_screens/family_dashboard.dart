@@ -147,133 +147,228 @@ class _FamilyDashboardState extends State<FamilyDashboard> {
     }
   }
 
-  void _showAddPatientDialog() {
-    final TextEditingController emailController = TextEditingController();
-    String? errorText;
-    bool isLoading = false;
+  void _showAddTaskDialog() {
+    final TextEditingController nameController = TextEditingController();
+    final TextEditingController descController = TextEditingController();
+    DateTime? selectedDate;
+    TimeOfDay? selectedTime;
+    final TextEditingController dateController = TextEditingController();
+    final TextEditingController timeController = TextEditingController();
+    String? selectedPatientId = patients.isNotEmpty ? patients.first['uid'] : null;
 
     showDialog(
       context: context,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return AlertDialog(
-              title: const Text('Add Older Adult'),
-              content: Column(
+      builder: (_) => StatefulBuilder(
+        builder: (context, setState) => Dialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          backgroundColor: const Color(0xFFF7FAFC),
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: SingleChildScrollView(
+              child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('Email of older adult', style: TextStyle(fontSize: 16)),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: emailController,
-                    decoration: InputDecoration(
-                      hintText: 'Enter email',
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(8.0)),
-                      errorText: errorText,
+                  CircleAvatar(
+                    radius: 38,
+                    backgroundColor: const Color(0xFF2F8369),
+                    child: Icon(Icons.add_task, color: Colors.white, size: 40),
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'Add New Task',
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2F8369),
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Fill in the details below to add a new task.',
+                    style: TextStyle(fontSize: 16, color: Colors.black54),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 22),
+                  // Dropdown para selecionar o paciente
+                  DropdownButtonFormField<String>(
+                    value: selectedPatientId,
+                    decoration: InputDecoration(
+                      labelText: 'Select Older Adult *',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                    items: patients.map((p) {
+                      return DropdownMenuItem<String>(
+                        value: p['uid'],
+                        child: Text(p['name']),
+                      );
+                    }).toList(),
+                    onChanged: (value) {
+                      setState(() {
+                        selectedPatientId = value;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: nameController,
+                    style: const TextStyle(fontSize: 20),
+                    decoration: InputDecoration(
+                      labelText: 'Task Name *',
+                      labelStyle: const TextStyle(fontSize: 18, color: Colors.black87),
+                      prefixIcon: const Icon(Icons.edit, color: Color(0xFF2F8369)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: descController,
+                    maxLines: 3,
+                    style: const TextStyle(fontSize: 18),
+                    decoration: InputDecoration(
+                      labelText: 'Description',
+                      labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
+                      prefixIcon: const Icon(Icons.notes, color: Color(0xFF2F8369)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () async {
+                            final pickedDate = await showDatePicker(
+                              context: context,
+                              initialDate: selectedDate ?? DateTime.now(),
+                              firstDate: DateTime(2000),
+                              lastDate: DateTime(2100),
+                            );
+                            if (pickedDate != null) {
+                              setState(() {
+                                selectedDate = pickedDate;
+                                dateController.text = "${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}";
+                              });
+                            }
+                          },
+                          child: AbsorbPointer(
+                            child: TextField(
+                              controller: dateController,
+                              readOnly: true,
+                              style: const TextStyle(fontSize: 18),
+                              decoration: InputDecoration(
+                                labelText: 'Date *',
+                                labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
+                                prefixIcon: const Icon(Icons.calendar_today, color: Color(0xFF2F8369)),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                filled: true,
+                                fillColor: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () async {
+                            final pickedTime = await showTimePicker(
+                              context: context,
+                              initialTime: selectedTime ?? TimeOfDay.now(),
+                            );
+                            if (pickedTime != null) {
+                              setState(() {
+                                selectedTime = pickedTime;
+                                timeController.text = pickedTime.format(context);
+                              });
+                            }
+                          },
+                          child: AbsorbPointer(
+                            child: TextField(
+                              controller: timeController,
+                              readOnly: true,
+                              style: const TextStyle(fontSize: 18),
+                              decoration: InputDecoration(
+                                labelText: 'Hour',
+                                labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
+                                prefixIcon: const Icon(Icons.access_time, color: Color(0xFF2F8369)),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                filled: true,
+                                fillColor: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 28),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton.icon(
+                        icon: const Icon(Icons.cancel, color: Colors.black54),
+                        label: const Text('Cancel', style: TextStyle(fontSize: 18, color: Colors.black)),
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: TextButton.styleFrom(
+                          backgroundColor: Colors.grey.shade200,
+                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      ElevatedButton.icon(
+                        icon: const Icon(Icons.check_circle, color: Colors.white),
+                        label: const Text('Add Task', style: TextStyle(fontSize: 20, color: Colors.white)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2F8369),
+                          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        onPressed: () async {
+                          if (nameController.text.trim().isEmpty || selectedDate == null || selectedPatientId == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Name, Date and Older Adult are required.'), backgroundColor: Colors.red),
+                            );
+                            return;
+                          }
+                          if (selectedTime != null) {
+                            final dateTime = DateTime(
+                              selectedDate!.year,
+                              selectedDate!.month,
+                              selectedDate!.day,
+                              selectedTime!.hour,
+                              selectedTime!.minute,
+                            );
+                            await FirebaseFirestore.instance.collection('tasks').add({
+                              'name': nameController.text.trim(),
+                              'description': descController.text.trim(),
+                              'date': Timestamp.fromDate(dateTime),
+                              'patient_id': selectedPatientId,
+                              'status': 'pending',
+                            });
+                            Navigator.of(context).pop();
+                            fetchAll();
+                          }
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  style: TextButton.styleFrom(backgroundColor: Colors.grey[600]),
-                  child: const Text('Cancel', style: TextStyle(color: Colors.white)),
-                ),
-                ElevatedButton(
-                  onPressed: isLoading
-                      ? null
-                      : () async {
-                          final email = emailController.text.trim();
-                          if (email.isEmpty) {
-                            setModalState(() => errorText = 'Please enter an email.');
-                            return;
-                          }
-                          if (!RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+").hasMatch(email)) {
-                            setModalState(() => errorText = 'Enter a valid email.');
-                            return;
-                          }
-                          setModalState(() => isLoading = true);
-
-                          final result = await FirebaseFirestore.instance
-                              .collection('users')
-                              .where('email', isEqualTo: email)
-                              .limit(1)
-                              .get();
-
-                          if (result.docs.isEmpty || result.docs.first['role'] != 'older_adult') {
-                            setModalState(() {
-                              isLoading = false;
-                              errorText = 'Older adult not found.';
-                            });
-                            return;
-                          }
-
-                          final userId = result.docs.first.id;
-                          final familyId = _auth.currentUser!.uid;
-
-                          final existingRelation = await FirebaseFirestore.instance
-                              .collection('family_patients')
-                              .where('family_id', isEqualTo: familyId)
-                              .where('patient_id', isEqualTo: userId)
-                              .limit(1)
-                              .get();
-
-                          if (existingRelation.docs.isNotEmpty) {
-                            setModalState(() {
-                              isLoading = false;
-                              errorText = 'This older adult is already linked to you.';
-                            });
-                            return;
-                          }
-
-                          await FirebaseFirestore.instance
-                              .collection('family_patients')
-                              .add({
-                                'family_id': familyId,
-                                'patient_id': userId,
-                              });
-
-                          setModalState(() => isLoading = false);
-                          Navigator.of(context).pop();
-                          fetchAll();
-                        },
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.blue),
-                  child: isLoading
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                        )
-                      : const Text('Link Patient', style: TextStyle(color: Colors.white)),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  void _showAddTaskDialog() {
-    // Implement as needed
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Add Task'),
-        content: const Text('Task creation not implemented in this mockup.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            ),
           ),
-        ],
-      ),
-    );
+        ),
+      ));
   }
 
   void _showAddMedicationDialog() {
-    // Implement as needed
+    // Placeholder para evitar erro de getter não definido
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -287,6 +382,163 @@ class _FamilyDashboardState extends State<FamilyDashboard> {
         ],
       ),
     );
+  }
+
+  void _showAddPatientDialog() {
+    final TextEditingController emailController = TextEditingController();
+    String? errorText;
+    bool isLoading = false;
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return StatefulBuilder(
+          builder: (context, setModalState) {
+            return Dialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 350),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircleAvatar(
+                        radius: 32,
+                        backgroundColor: Colors.green,
+                        child: Icon(
+                          Icons.person_add,
+                          color: Colors.white,
+                          size: 38,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Add Older Adult',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Enter the email of the older adult you want to add to your family list.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 15, color: Colors.black54),
+                      ),
+                      const SizedBox(height: 24),
+                      TextField(
+                        controller: emailController,
+                        decoration: InputDecoration(
+                          labelText: 'Older Adult Email',
+                          prefixIcon: const Icon(Icons.email),
+                          border: const OutlineInputBorder(),
+                          errorText: errorText,
+                        ),
+                        keyboardType: TextInputType.emailAddress,
+                        onChanged: (_) {
+                          if (errorText != null) setModalState(() => errorText = null);
+                        },
+                      ),
+                      const SizedBox(height: 18),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton.icon(
+                            icon: const Icon(Icons.cancel, color: Colors.black54),
+                            label: const Text('Cancel', style: TextStyle(color: Colors.black)),
+                            onPressed: () => Navigator.of(context).pop(),
+                            style: TextButton.styleFrom(
+                              backgroundColor: Colors.grey.shade200,
+                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          ElevatedButton.icon(
+                            icon: isLoading
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.check, color: Colors.white),
+                            label: const Text('Link', style: TextStyle(fontSize: 16, color: Colors.white)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green,
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            onPressed: isLoading
+                                ? null
+                                : () async {
+                                    final email = emailController.text.trim();
+                                    if (email.isEmpty) {
+                                      setModalState(() => errorText = 'Please enter an email.');
+                                      return;
+                                    }
+                                    if (!RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+").hasMatch(email)) {
+                                      setModalState(() => errorText = 'Enter a valid email.');
+                                      return;
+                                    }
+                                    setModalState(() => isLoading = true);
+
+                                    final result = await FirebaseFirestore.instance
+                                        .collection('users')
+                                        .where('email', isEqualTo: email)
+                                        .limit(1)
+                                        .get();
+
+                                    if (result.docs.isEmpty || result.docs.first['role'] != 'older_adult') {
+                                      setModalState(() {
+                                        isLoading = false;
+                                        errorText = 'Older adult not found.';
+                                      });
+                                      return;
+                                    }
+
+                                    final userId = result.docs.first.id;
+                                    final familyId = _auth.currentUser!.uid;
+
+                                    final existingRelation = await FirebaseFirestore.instance
+                                        .collection('family_patients')
+                                        .where('family_id', isEqualTo: familyId)
+                                        .where('patient_id', isEqualTo: userId)
+                                        .limit(1)
+                                        .get();
+
+                                    if (existingRelation.docs.isNotEmpty) {
+                                      setModalState(() {
+                                        isLoading = false;
+                                        errorText = 'This older adult is already linked to you.';
+                                      });
+                                      return;
+                                    }
+
+                                    await FirebaseFirestore.instance
+                                        .collection('family_patients')
+                                        .add({
+                                          'family_id': familyId,
+                                          'patient_id': userId,
+                                        });
+
+                                    setModalState(() => isLoading = false);
+                                    Navigator.of(context).pop();
+                                    fetchAll();
+                                  },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ));
+            },
+          );
+        },
+      );
   }
 
   @override
