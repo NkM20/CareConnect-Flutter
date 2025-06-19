@@ -78,120 +78,137 @@ class _PatientListScreenState extends State<PatientListScreen> {
       context: context,
       builder: (BuildContext context) {
         return StatefulBuilder(
-          builder: (context, setState) => Dialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 350),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const CircleAvatar(
-                      radius: 32,
-                      backgroundColor: Colors.green,
-                      child: Icon(Icons.person_add, color: Colors.white, size: 38),
-                    ),
-                    const SizedBox(height: 16),
-                    const Text('Add Patient', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Enter the email of the older adult you want to add to your care list.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 15, color: Colors.black54),
-                    ),
-                    const SizedBox(height: 24),
-                    TextField(
-                      controller: emailController,
-                      decoration: InputDecoration(
-                        labelText: 'Older Adult Email',
-                        prefixIcon: const Icon(Icons.email),
-                        border: const OutlineInputBorder(),
-                        errorText: errorText,
+          builder: (context, setModalState) {
+            return Dialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 350),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircleAvatar(
+                        radius: 32,
+                        backgroundColor: Colors.green,
+                        child: Icon(Icons.person_add, color: Colors.white, size: 38),
                       ),
-                      keyboardType: TextInputType.emailAddress,
-                      onChanged: (_) {
-                        if (errorText != null) setState(() => errorText = null);
-                      },
-                    ),
-                    const SizedBox(height: 18),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        TextButton.icon(
-                          icon: const Icon(Icons.cancel, color: Colors.black54),
-                          label: const Text('Cancel', style: TextStyle(color: Colors.black)),
-                          onPressed: () => Navigator.of(context).pop(),
-                          style: TextButton.styleFrom(
-                            backgroundColor: Colors.grey.shade200,
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                          ),
+                      const SizedBox(height: 16),
+                      const Text('Add Patient', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Enter the email of the older adult you want to add to your care list.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 15, color: Colors.black54),
+                      ),
+                      const SizedBox(height: 24),
+                      TextField(
+                        controller: emailController,
+                        decoration: InputDecoration(
+                          labelText: 'Older Adult Email',
+                          prefixIcon: const Icon(Icons.email),
+                          border: const OutlineInputBorder(),
+                          errorText: errorText,
                         ),
-                        const SizedBox(width: 12),
-                        ElevatedButton.icon(
-                          icon: isLoading
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                )
-                              : const Icon(Icons.check, color: Colors.white),
-                          label: const Text('Link Patient', style: TextStyle(fontSize: 16, color: Colors.white)),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.green,
-                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        keyboardType: TextInputType.emailAddress,
+                        onChanged: (_) {
+                          if (errorText != null) setModalState(() => errorText = null);
+                        },
+                      ),
+                      const SizedBox(height: 18),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          TextButton.icon(
+                            icon: const Icon(Icons.cancel, color: Colors.black54),
+                            label: const Text('Cancel', style: TextStyle(color: Colors.black)),
+                            onPressed: () => Navigator.of(context).pop(),
+                            style: TextButton.styleFrom(
+                              backgroundColor: Colors.grey.shade200,
+                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
                           ),
-                          onPressed: isLoading
-                              ? null
-                              : () async {
-                                  final email = emailController.text.trim();
-                                  if (email.isEmpty) {
-                                    setState(() => errorText = 'Please enter an email.');
-                                    return;
-                                  }
-                                  if (!RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+").hasMatch(email)) {
-                                    setState(() => errorText = 'Enter a valid email.');
-                                    return;
-                                  }
-                                  setState(() => isLoading = true);
+                          const SizedBox(width: 12),
+                          ElevatedButton.icon(
+                            icon: isLoading
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.check, color: Colors.white),
+                            label: const Text('Link Patient', style: TextStyle(fontSize: 16, color: Colors.white)),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green,
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            onPressed: isLoading
+                                ? null
+                                : () async {
+                                    final email = emailController.text.trim();
+                                    if (email.isEmpty) {
+                                      setModalState(() => errorText = 'Please enter an email.');
+                                      return;
+                                    }
+                                    if (!RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+").hasMatch(email)) {
+                                      setModalState(() => errorText = 'Enter a valid email.');
+                                      return;
+                                    }
+                                    setModalState(() => isLoading = true);
 
-                                  final result = await FirebaseFirestore.instance
-                                      .collection('users')
-                                      .where('email', isEqualTo: email)
-                                      .limit(1)
-                                      .get();
+                                    final result = await FirebaseFirestore.instance
+                                        .collection('users')
+                                        .where('email', isEqualTo: email)
+                                        .limit(1)
+                                        .get();
 
-                                  if (result.docs.isEmpty || result.docs.first['role'] != 'older_adult') {
-                                    setState(() {
-                                      isLoading = false;
-                                      errorText = 'Older adult not found.';
+                                    if (result.docs.isEmpty || result.docs.first['role'] != 'older_adult') {
+                                      setModalState(() {
+                                        isLoading = false;
+                                        errorText = 'Older adult not found.';
+                                      });
+                                      return;
+                                    }
+
+                                    final userId = result.docs.first.id;
+                                    final caregiverId = _auth.currentUser!.uid;
+
+                                    final existingRelation = await FirebaseFirestore.instance
+                                        .collection('caregiver_patients')
+                                        .where('caregiver_id', isEqualTo: caregiverId)
+                                        .where('patient_id', isEqualTo: userId)
+                                        .limit(1)
+                                        .get();
+
+                                    if (existingRelation.docs.isNotEmpty) {
+                                      setModalState(() {
+                                        isLoading = false;
+                                        errorText = 'This older adult is already linked to you.';
+                                      });
+                                      return;
+                                    }
+
+                                    await FirebaseFirestore.instance.collection('caregiver_patients').add({
+                                      'caregiver_id': caregiverId,
+                                      'patient_id': userId,
                                     });
-                                    return;
-                                  }
 
-                                  final userId = result.docs.first.id;
-                                  final caregiverId = _auth.currentUser!.uid;
-
-                                  await FirebaseFirestore.instance.collection('caregiver_patients').add({
-                                    'caregiver_id': caregiverId,
-                                    'patient_id': userId,
-                                  });
-
-                                  setState(() => isLoading = false);
-                                  Navigator.of(context).pop();
-                                  fetchPatients();
-                                },
-                        ),
-                      ],
-                    ),
-                  ],
+                                    setModalState(() => isLoading = false);
+                                    Navigator.of(context).pop();
+                                    fetchPatients();
+                                  },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ),
-        ); // <-- fecha StatefulBuilder corretamente
+            );
+          },
+        );
       },
     );
   }
@@ -359,7 +376,7 @@ class _PatientListScreenState extends State<PatientListScreen> {
                 ),
                 const SizedBox(width: 12),
                 SizedBox(
-                  height: 48, // altura padrão do TextField
+                  height: 48,
                   child: ElevatedButton.icon(
                     onPressed: addPatientDialog,
                     icon: const Icon(Icons.person_add_alt_1, color: Colors.white),
@@ -370,7 +387,7 @@ class _PatientListScreenState extends State<PatientListScreen> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      minimumSize: const Size(0, 48), // força altura igual ao TextField
+                      minimumSize: const Size(0, 48),
                       maximumSize: const Size(double.infinity, 48),
                     ),
                   ),
@@ -396,7 +413,7 @@ class _PatientListScreenState extends State<PatientListScreen> {
                         elevation: 8,
                         shadowColor: Colors.black.withOpacity(0.10),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8), // igual ao da search box
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.center,
@@ -404,7 +421,7 @@ class _PatientListScreenState extends State<PatientListScreen> {
                             Expanded(
                               flex: 60,
                               child: ClipRRect(
-                                borderRadius: const BorderRadius.vertical(top: Radius.circular(8)), // igual ao da search box
+                                borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
                                 child: Image.asset(
                                   person['image'],
                                   width: double.infinity,
@@ -412,7 +429,6 @@ class _PatientListScreenState extends State<PatientListScreen> {
                                 ),
                               ),
                             ),
-                            // Separador visual entre imagem e conteúdo
                             Container(
                               height: 2,
                               color: Colors.grey.shade200,
@@ -423,7 +439,6 @@ class _PatientListScreenState extends State<PatientListScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  // Nome com ícone de utilizador
                                   Row(
                                     children: [
                                       const Icon(Icons.person, size: 20, color: Colors.blueGrey),
@@ -443,7 +458,6 @@ class _PatientListScreenState extends State<PatientListScreen> {
                                     ],
                                   ),
                                   const SizedBox(height: 6),
-                                  // Idade com ícone de calendário
                                   Row(
                                     children: [
                                       const Icon(Icons.calendar_today, size: 18, color: Colors.green),
@@ -459,7 +473,6 @@ class _PatientListScreenState extends State<PatientListScreen> {
                                     ],
                                   ),
                                   const SizedBox(height: 14),
-                                  // Botões alinhados horizontalmente com espaçamento igual
                                   Row(
                                     children: [
                                       Expanded(

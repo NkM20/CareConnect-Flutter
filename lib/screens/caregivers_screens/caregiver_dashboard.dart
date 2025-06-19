@@ -70,10 +70,15 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
         .where('caregiver_id', isEqualTo: caregiverId)
         .get();
 
+    final Set<String> seenPatientIds = {};
     final List<Map<String, dynamic>> patients = [];
 
     for (var doc in links.docs) {
-      final patientRef = await FirebaseFirestore.instance.collection('users').doc(doc['patient_id']).get();
+      final patientId = doc['patient_id'];
+      if (seenPatientIds.contains(patientId)) continue; // Prevent duplicates
+      seenPatientIds.add(patientId);
+
+      final patientRef = await FirebaseFirestore.instance.collection('users').doc(patientId).get();
       if (patientRef.exists) {
         final data = patientRef.data()!..['id'] = patientRef.id;
         patients.add({
@@ -248,23 +253,148 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
                   Row(
                     children: [
                       ElevatedButton.icon(
-                        onPressed: () {
-                          showDialog(
+                        onPressed: () async {
+                          await showDialog(
                             context: context,
-                            builder: (_) => AlertDialog(
-                              title: const Text('Add Patient'),
-                              content: TextField(
-                                controller: _emailController,
-                                decoration: const InputDecoration(labelText: 'Older Adult Email'),
-                              ),
-                              actions: [
-                                TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-                                ElevatedButton(onPressed: () {
-                                  linkPatientToCaregiver(_emailController.text);
-                                  Navigator.pop(context);
-                                }, child: const Text('Link')),
-                              ],
-                            ),
+                            builder: (context) {
+                              final TextEditingController _dialogEmailController = TextEditingController();
+                              String? errorText;
+                              bool isLoading = false;
+                              return StatefulBuilder(
+                                builder: (context, setState) {
+                                  return Dialog(
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                                    backgroundColor: const Color(0xFFF6F1FA),
+                                    child: Container(
+                                      constraints: const BoxConstraints(maxWidth: 400),
+                                      padding: const EdgeInsets.all(28),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const CircleAvatar(
+                                            radius: 32,
+                                            backgroundColor: Color(0xFF4CAF50),
+                                            child: Icon(Icons.person_add, color: Colors.white, size: 38),
+                                          ),
+                                          const SizedBox(height: 16),
+                                          const Text(
+                                            'Add Patient',
+                                            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          const Text(
+                                            'Enter the email of the older adult you want to add\nto your care list.',
+                                            style: TextStyle(fontSize: 15, color: Colors.black54),
+                                            textAlign: TextAlign.center,
+                                          ),
+                                          const SizedBox(height: 24),
+                                          TextField(
+                                            controller: _dialogEmailController,
+                                            decoration: InputDecoration(
+                                              labelText: 'Older Adult Email',
+                                              prefixIcon: const Icon(Icons.email_outlined),
+                                              border: const OutlineInputBorder(),
+                                              errorText: errorText,
+                                            ),
+                                            keyboardType: TextInputType.emailAddress,
+                                            onChanged: (_) {
+                                              if (errorText != null) setState(() => errorText = null);
+                                            },
+                                          ),
+                                          const SizedBox(height: 24),
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              ElevatedButton.icon(
+                                                onPressed: () => Navigator.of(context).pop(),
+                                                icon: const Icon(Icons.cancel, color: Colors.black),
+                                                label: const Text('Cancel', style: TextStyle(color: Colors.black)),
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: Colors.white,
+                                                  elevation: 0,
+                                                  side: BorderSide.none,
+                                                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                                ),
+                                              ),
+                                              const SizedBox(width: 16),
+                                              ElevatedButton.icon(
+                                                onPressed: isLoading
+                                                    ? null
+                                                    : () async {
+                                                        final email = _dialogEmailController.text.trim();
+                                                        if (email.isEmpty) {
+                                                          setState(() => errorText = 'Please enter an email.');
+                                                          return;
+                                                        }
+                                                        if (!RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+").hasMatch(email)) {
+                                                          setState(() => errorText = 'Enter a valid email.');
+                                                          return;
+                                                        }
+                                                        setState(() => isLoading = true);
+
+                                                        // Busca o user com o email e role correto
+                                                        final userResult = await FirebaseFirestore.instance
+                                                            .collection('users')
+                                                            .where('email', isEqualTo: email)
+                                                            .where('role', isEqualTo: 'older_adult')
+                                                            .limit(1)
+                                                            .get();
+
+                                                        if (userResult.docs.isEmpty) {
+                                                          setState(() {
+                                                            isLoading = false;
+                                                            errorText = 'Older adult not found.';
+                                                          });
+                                                          return;
+                                                        }
+
+                                                        final patientId = userResult.docs.first.id;
+                                                        final caregiverId = FirebaseAuth.instance.currentUser!.uid;
+
+                                                        // Verifica se já existe relação
+                                                        final existing = await FirebaseFirestore.instance
+                                                            .collection('caregiver_patients')
+                                                            .where('caregiver_id', isEqualTo: caregiverId)
+                                                            .where('patient_id', isEqualTo: patientId)
+                                                            .limit(1)
+                                                            .get();
+
+                                                        if (existing.docs.isNotEmpty) {
+                                                          setState(() {
+                                                            isLoading = false;
+                                                            errorText = 'This older adult is already linked to you.';
+                                                          });
+                                                          return;
+                                                        }
+
+                                                        await linkPatientToCaregiver(email);
+                                                        setState(() => isLoading = false);
+                                                        Navigator.of(context).pop();
+                                                      },
+                                                icon: isLoading
+                                                    ? const SizedBox(
+                                                        width: 18,
+                                                        height: 18,
+                                                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                                      )
+                                                    : const Icon(Icons.check, color: Colors.white),
+                                                label: const Text('Link Patient', style: TextStyle(color: Colors.white)),
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: const Color(0xFF4CAF50),
+                                                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
                           );
                         },
                         icon: const Icon(Icons.person_add, color: Colors.white),
