@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'firebase_options.dart'; 
+import 'firebase_options.dart';
 
 // Screens
 import 'screens/caregivers_screens/caregiver_dashboard.dart';
@@ -30,9 +30,7 @@ import 'screens/old_adults_screens/help.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(const MyApp());
 }
 
@@ -43,15 +41,9 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'CareConnect',
-      theme: ThemeData(
-        primarySwatch: Colors.blue,
-      ),
-      supportedLocales: const [Locale("en"), Locale("pt")],
-      localizationsDelegates: const [
-        CountryLocalizations.delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-      ],
+      theme: ThemeData(primarySwatch: Colors.blue),
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      supportedLocales: [Locale('en'), Locale('pt')],
       initialRoute: '/',
       routes: {
         '/': (context) => const HomeScreen(),
@@ -71,7 +63,8 @@ class MyApp extends StatelessWidget {
         '/patient_profile': (context) => const PatientProfileCaregiver(),
         '/patient_profile_family': (context) => FamilyPatientProfileScreen(),
         '/reports': (context) => ReportsScreen(),
-        '/manage_caregivers_family': (context) => const ManageCaregiversFamilyScreen(),
+        '/manage_caregivers_family':
+            (context) => const ManageCaregiversFamilyScreen(),
         '/tasks': (context) => const TasksScreen(),
         '/check_in': (context) => const CheckInScreen(),
         '/admin_dashboard': (context) => const AdminDashboardScreen(),

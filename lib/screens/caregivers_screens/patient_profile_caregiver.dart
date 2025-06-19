@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:uuid/uuid.dart';
 
 class PatientProfileCaregiver extends StatefulWidget {
@@ -12,7 +13,7 @@ class PatientProfileCaregiver extends StatefulWidget {
 }
 
 class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
-  late Map<String, dynamic> patient;
+  Map<String, dynamic>? patient;
   List<Map<String, dynamic>> tasks = [];
   List<Map<String, dynamic>> alerts = [];
   List<Map<String, dynamic>> medications = [];
@@ -22,8 +23,21 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final args = ModalRoute.of(context)?.settings.arguments;
-    if (args != null && args is Map<String, dynamic>) {
-      patient = args;
+    if (args != null && args is String) {
+      fetchPatient(args); 
+    }
+  }
+
+  Future<void> fetchPatient(String patientId) async {
+    final snapshot =
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(patientId)
+            .get();
+    if (snapshot.exists) {
+      setState(() {
+        patient = snapshot.data()!..['id'] = snapshot.id;
+      });
       fetchTasks();
       fetchAlerts();
       fetchMedications();
@@ -34,9 +48,8 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
     final snapshot =
         await FirebaseFirestore.instance
             .collection('tasks')
-            .where('patient_id', isEqualTo: patient['id'])
+            .where('patient_id', isEqualTo: patient!['id'])
             .get();
-
     setState(() {
       tasks = snapshot.docs.map((doc) => doc.data()).toList();
     });
@@ -46,9 +59,8 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
     final snapshot =
         await FirebaseFirestore.instance
             .collection('medications')
-            .where('patient_id', isEqualTo: patient['id'])
+            .where('patient_id', isEqualTo: patient!['id'])
             .get();
-
     setState(() {
       medications = snapshot.docs.map((doc) => doc.data()).toList();
     });
@@ -58,9 +70,8 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
     final snapshot =
         await FirebaseFirestore.instance
             .collection('alerts')
-            .where('patient_id', isEqualTo: patient['id'])
+            .where('patient_id', isEqualTo: patient!['id'])
             .get();
-
     setState(() {
       alerts = snapshot.docs.map((doc) => doc.data()).toList();
     });
@@ -82,8 +93,8 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
   }
 
   Future<void> unlinkPatient() async {
-    final caregiverId = patient['caregiver_id'];
-    final patientId = patient['id'];
+    final caregiverId = FirebaseAuth.instance.currentUser?.uid;
+    final patientId = patient!['id'];
 
     final query =
         await FirebaseFirestore.instance
@@ -101,152 +112,17 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
     }
   }
 
-  void addTask() async {
-    final TextEditingController nameController = TextEditingController();
-    final TextEditingController timeController = TextEditingController();
-    TimeOfDay? selectedTime;
-
-    showDialog(
-      context: context,
-      builder:
-          (_) => AlertDialog(
-            title: const Text('Add Task'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameController,
-                  decoration: const InputDecoration(labelText: 'Task Name'),
-                ),
-                TextField(
-                  controller: timeController,
-                  readOnly: true,
-                  decoration: const InputDecoration(labelText: 'Time'),
-                  onTap: () async {
-                    final TimeOfDay? pickedTime = await showTimePicker(
-                      context: context,
-                      initialTime: TimeOfDay.now(),
-                    );
-                    if (pickedTime != null) {
-                      selectedTime = pickedTime;
-                      timeController.text = pickedTime.format(context);
-                    }
-                  },
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  if (nameController.text.isEmpty || selectedTime == null)
-                    return;
-                  final newTask = {
-                    'id': const Uuid().v4(),
-                    'patient_id': patient['id'],
-                    'name': nameController.text,
-                    'time': selectedTime!.format(context),
-                  };
-                  await FirebaseFirestore.instance
-                      .collection('tasks')
-                      .add(newTask);
-                  fetchTasks();
-                  Navigator.pop(context);
-                },
-                child: const Text('Add'),
-              ),
-            ],
-          ),
-    );
-  }
-
-  void addMedication() async {
-    final TextEditingController nameController = TextEditingController();
-    final TextEditingController dosageController = TextEditingController();
-    final TextEditingController timeController = TextEditingController();
-    TimeOfDay? selectedTime;
-
-    showDialog(
-      context: context,
-      builder:
-          (_) => AlertDialog(
-            title: const Text('Add Medication'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: nameController,
-                  decoration: const InputDecoration(labelText: 'Name'),
-                ),
-                TextField(
-                  controller: dosageController,
-                  decoration: const InputDecoration(labelText: 'Dosage'),
-                ),
-                TextField(
-                  controller: timeController,
-                  readOnly: true,
-                  decoration: const InputDecoration(labelText: 'Time'),
-                  onTap: () async {
-                    final TimeOfDay? pickedTime = await showTimePicker(
-                      context: context,
-                      initialTime: TimeOfDay.now(),
-                    );
-                    if (pickedTime != null) {
-                      selectedTime = pickedTime;
-                      timeController.text = pickedTime.format(context);
-                    }
-                  },
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
-              ),
-              ElevatedButton(
-                onPressed: () async {
-                  if (nameController.text.isEmpty ||
-                      dosageController.text.isEmpty ||
-                      selectedTime == null)
-                    return;
-                  final newMed = {
-                    'id': const Uuid().v4(),
-                    'patient_id': patient['id'],
-                    'name': nameController.text,
-                    'dosage': dosageController.text,
-                    'time': selectedTime!.format(context),
-                    'taken': false,
-                  };
-                  await FirebaseFirestore.instance
-                      .collection('medications')
-                      .add(newMed);
-                  fetchMedications();
-                  Navigator.pop(context);
-                },
-                child: const Text('Add'),
-              ),
-            ],
-          ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    if (patient.isEmpty) {
-      return const Scaffold(
-        body: Center(child: Text('No patient data provided.')),
-      );
+    if (patient == null) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    final String name = patient['name'] ?? 'Unnamed';
-    final String email = patient['email'] ?? 'No email';
-    final String image =
-        patient['image'] ?? 'assets/images/default-profile-picture.png';
-    final int age = calculateAge(patient['dob'] ?? '');
+    final String name = patient!['name'] ?? 'Unnamed';
+    final String email = patient!['email'] ?? 'No email';
+    final String imageUrl =
+        (patient!['profileImage'] ?? patient!['image'] ?? '').toString();
+    final int age = calculateAge(patient!['dob'] ?? '');
 
     final filteredTasks =
         tasks
@@ -267,58 +143,8 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
 
     return Scaffold(
       appBar: AppBar(
-        automaticallyImplyLeading: false,
+        title: const Text('Patient Profile'),
         backgroundColor: const Color(0xFFD9D9D9),
-        title: Row(
-          children: [
-            RichText(
-              text: const TextSpan(
-                children: [
-                  TextSpan(
-                    text: 'Care',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.green,
-                    ),
-                  ),
-                  TextSpan(
-                    text: 'Connect',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.blue,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Spacer(),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextButton(
-                  onPressed:
-                      () =>
-                          Navigator.pushNamed(context, '/caregiver_dashboard'),
-                  child: const Text(
-                    'Dashboard',
-                    style: TextStyle(color: Colors.black),
-                  ),
-                ),
-                const SizedBox(width: 16),
-                TextButton(
-                  onPressed: () => Navigator.pushNamed(context, '/patients'),
-                  child: const Text(
-                    'Patients',
-                    style: TextStyle(color: Colors.blue),
-                  ),
-                ),
-              ],
-            ),
-            const Spacer(),
-          ],
-        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.notifications, color: Colors.black),
@@ -341,7 +167,17 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
             children: [
               Row(
                 children: [
-                  CircleAvatar(backgroundImage: AssetImage(image), radius: 40),
+                  CircleAvatar(
+                    radius: 40,
+                    backgroundImage:
+                        imageUrl.startsWith('http')
+                            ? NetworkImage(imageUrl)
+                            : const AssetImage(
+                                  'assets/images/default-profile-picture.png',
+                                )
+                                as ImageProvider,
+                    backgroundColor: Colors.grey[200],
+                  ),
                   const SizedBox(width: 16),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -365,20 +201,6 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.red,
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  ElevatedButton(
-                    onPressed: addTask,
-                    child: const Text('Add Task'),
-                  ),
-                  const SizedBox(width: 16),
-                  ElevatedButton(
-                    onPressed: addMedication,
-                    child: const Text('Add Medication'),
                   ),
                 ],
               ),
@@ -431,11 +253,6 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                             .toList(),
                   ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () {},
-                child: const Text('Download Report'),
               ),
             ],
           ),

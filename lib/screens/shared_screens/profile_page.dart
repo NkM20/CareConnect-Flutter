@@ -1,9 +1,12 @@
-import 'dart:io';
+import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:country_code_picker/country_code_picker.dart';
 import 'package:badges/badges.dart' as badges;
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:image_picker/image_picker.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -35,7 +38,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (user != null) {
       _emailController.text = user.email ?? '';
       // Fetch additional user data from Firestore
-      final doc = await FirebaseFirestore.instance.collection('users').doc(user.uid).get();
+      final doc =
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(user.uid)
+              .get();
       final data = doc.data();
       if (data != null) {
         _nameController.text = data['name'] ?? '';
@@ -55,13 +62,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _updateUserData() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user != null) {
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-        'name': _nameController.text,
-        'address': _addressController.text,
-        'dob': _dobController.text,
-        'phone': _phoneController.text,
-        'countryCode': _countryCode, // Ensure prefix is saved
+      await FirebaseFirestore.instance.collection('users').doc(user.uid).update(
+        {
+          'name': _nameController.text,
+          'address': _addressController.text,
+          'dob': _dobController.text,
+          'phone': _phoneController.text,
+          'countryCode': _countryCode, // Ensure prefix is saved
+        },
+      );
+    }
+  }
+
+  Future<void> uploadProfileImageWebSafe(
+    Function(String) onImageUpdated,
+  ) async {
+    final picker = ImagePicker();
+    final pickedImage = await picker.pickImage(source: ImageSource.gallery);
+    if (pickedImage == null) return;
+
+    try {
+      // Read file bytes safely on web
+      final bytes = await pickedImage.readAsBytes();
+
+      // Create storage reference
+      final uid = FirebaseAuth.instance.currentUser!.uid;
+      final storageRef = FirebaseStorage.instance.ref().child(
+        'profile_images/$uid.jpg',
+      );
+
+      // Upload as binary data
+      await storageRef.putData(bytes);
+
+      // Get download URL
+      final imageUrl = await storageRef.getDownloadURL();
+
+      // Save image URL to Firestore
+      await FirebaseFirestore.instance.collection('users').doc(uid).update({
+        'profileImage': imageUrl,
       });
+
+      // Trigger UI update or callback
+      onImageUpdated(imageUrl);
+    } catch (e) {
+      print('Error uploading image: $e');
     }
   }
 
@@ -71,7 +115,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return text
         .replaceAll('_', ' ')
         .split(' ')
-        .map((w) => w.isNotEmpty ? '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}' : '')
+        .map(
+          (w) =>
+              w.isNotEmpty
+                  ? '${w[0].toUpperCase()}${w.substring(1).toLowerCase()}'
+                  : '',
+        )
         .join(' ');
   }
 
@@ -80,9 +129,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final isWideScreen = MediaQuery.of(context).size.width > 800;
 
     if (_loading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     String? role = _role?.toLowerCase();
@@ -97,11 +144,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               const Text(
                 'Care',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.green),
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.green,
+                ),
               ),
               const Text(
                 'Connect',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue),
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.blue,
+                ),
               ),
               const Spacer(),
               TextButton(
@@ -111,9 +166,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Text(
                   'Dashboard',
                   style: TextStyle(
-                    color: ModalRoute.of(context)?.settings.name == '/admin_dashboard'
-                        ? Colors.blue
-                        : Colors.black,
+                    color:
+                        ModalRoute.of(context)?.settings.name ==
+                                '/admin_dashboard'
+                            ? Colors.blue
+                            : Colors.black,
                   ),
                 ),
               ),
@@ -125,9 +182,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Text(
                   'Users List',
                   style: TextStyle(
-                    color: ModalRoute.of(context)?.settings.name == '/users_list'
-                        ? Colors.blue
-                        : Colors.black,
+                    color:
+                        ModalRoute.of(context)?.settings.name == '/users_list'
+                            ? Colors.blue
+                            : Colors.black,
                   ),
                 ),
               ),
@@ -152,34 +210,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
         body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
           child: Center(
-            child: isWideScreen
-                ? IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: _buildProfileCard()),
-                        const SizedBox(width: 24),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              _buildUserDataCard(),
-                              const SizedBox(height: 16),
-                              _buildPasswordCard(),
-                            ],
+            child:
+                isWideScreen
+                    ? IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: _buildProfileCard()),
+                          const SizedBox(width: 24),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                _buildUserDataCard(),
+                                const SizedBox(height: 16),
+                                _buildPasswordCard(),
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
+                      ),
+                    )
+                    : Column(
+                      children: [
+                        _buildProfileCard(),
+                        const SizedBox(height: 24),
+                        _buildUserDataCard(),
+                        const SizedBox(height: 16),
+                        _buildPasswordCard(),
                       ],
                     ),
-                  )
-                : Column(
-                    children: [
-                      _buildProfileCard(),
-                      const SizedBox(height: 24),
-                      _buildUserDataCard(),
-                      const SizedBox(height: 16),
-                      _buildPasswordCard(),
-                    ],
-                  ),
           ),
         ),
       );
@@ -224,9 +283,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Text(
                   'Dashboard',
                   style: TextStyle(
-                    color: ModalRoute.of(context)?.settings.name == '/old_adult_dashboard'
-                        ? Colors.blue
-                        : Colors.black,
+                    color:
+                        ModalRoute.of(context)?.settings.name ==
+                                '/old_adult_dashboard'
+                            ? Colors.blue
+                            : Colors.black,
                   ),
                 ),
               ),
@@ -238,9 +299,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Text(
                   'Caregivers',
                   style: TextStyle(
-                    color: ModalRoute.of(context)?.settings.name == '/caregiver_dashboard'
-                        ? Colors.blue
-                        : Colors.black,
+                    color:
+                        ModalRoute.of(context)?.settings.name ==
+                                '/caregiver_dashboard'
+                            ? Colors.blue
+                            : Colors.black,
                   ),
                 ),
               ),
@@ -292,7 +355,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             Navigator.of(context).pop();
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Emergency activated! Help is on the way.'),
+                                content: Text(
+                                  'Emergency activated! Help is on the way.',
+                                ),
                                 backgroundColor: Colors.red,
                               ),
                             );
@@ -326,34 +391,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
         body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
           child: Center(
-            child: isWideScreen
-                ? IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: _buildProfileCard()),
-                        const SizedBox(width: 24),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              _buildUserDataCard(),
-                              const SizedBox(height: 16),
-                              _buildPasswordCard(),
-                            ],
+            child:
+                isWideScreen
+                    ? IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: _buildProfileCard()),
+                          const SizedBox(width: 24),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                _buildUserDataCard(),
+                                const SizedBox(height: 16),
+                                _buildPasswordCard(),
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
+                      ),
+                    )
+                    : Column(
+                      children: [
+                        _buildProfileCard(),
+                        const SizedBox(height: 24),
+                        _buildUserDataCard(),
+                        const SizedBox(height: 16),
+                        _buildPasswordCard(),
                       ],
                     ),
-                  )
-                : Column(
-                    children: [
-                      _buildProfileCard(),
-                      const SizedBox(height: 24),
-                      _buildUserDataCard(),
-                      const SizedBox(height: 16),
-                      _buildPasswordCard(),
-                    ],
-                  ),
           ),
         ),
       );
@@ -398,9 +464,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Text(
                   'Dashboard',
                   style: TextStyle(
-                    color: ModalRoute.of(context)?.settings.name == '/family_dashboard'
-                        ? Colors.blue
-                        : Colors.black,
+                    color:
+                        ModalRoute.of(context)?.settings.name ==
+                                '/family_dashboard'
+                            ? Colors.blue
+                            : Colors.black,
                   ),
                 ),
               ),
@@ -431,34 +499,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
         body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
           child: Center(
-            child: isWideScreen
-                ? IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: _buildProfileCard()),
-                        const SizedBox(width: 24),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              _buildUserDataCard(),
-                              const SizedBox(height: 16),
-                              _buildPasswordCard(),
-                            ],
+            child:
+                isWideScreen
+                    ? IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: _buildProfileCard()),
+                          const SizedBox(width: 24),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                _buildUserDataCard(),
+                                const SizedBox(height: 16),
+                                _buildPasswordCard(),
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
+                      ),
+                    )
+                    : Column(
+                      children: [
+                        _buildProfileCard(),
+                        const SizedBox(height: 24),
+                        _buildUserDataCard(),
+                        const SizedBox(height: 16),
+                        _buildPasswordCard(),
                       ],
                     ),
-                  )
-                : Column(
-                    children: [
-                      _buildProfileCard(),
-                      const SizedBox(height: 24),
-                      _buildUserDataCard(),
-                      const SizedBox(height: 16),
-                      _buildPasswordCard(),
-                    ],
-                  ),
           ),
         ),
       );
@@ -506,9 +575,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: Text(
                       'Dashboard',
                       style: TextStyle(
-                        color: ModalRoute.of(context)?.settings.name == '/caregiver_dashboard'
-                            ? Colors.blue
-                            : Colors.black,
+                        color:
+                            ModalRoute.of(context)?.settings.name ==
+                                    '/caregiver_dashboard'
+                                ? Colors.blue
+                                : Colors.black,
                       ),
                     ),
                   ),
@@ -520,9 +591,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     child: Text(
                       'Patients',
                       style: TextStyle(
-                        color: ModalRoute.of(context)?.settings.name == '/patients'
-                            ? Colors.blue
-                            : Colors.black,
+                        color:
+                            ModalRoute.of(context)?.settings.name == '/patients'
+                                ? Colors.blue
+                                : Colors.black,
                       ),
                     ),
                   ),
@@ -555,34 +627,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
         body: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
           child: Center(
-            child: isWideScreen
-                ? IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(child: _buildProfileCard()),
-                        const SizedBox(width: 24),
-                        Expanded(
-                          child: Column(
-                            children: [
-                              _buildUserDataCard(),
-                              const SizedBox(height: 16),
-                              _buildPasswordCard(),
-                            ],
+            child:
+                isWideScreen
+                    ? IntrinsicHeight(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: _buildProfileCard()),
+                          const SizedBox(width: 24),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                _buildUserDataCard(),
+                                const SizedBox(height: 16),
+                                _buildPasswordCard(),
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
+                      ),
+                    )
+                    : Column(
+                      children: [
+                        _buildProfileCard(),
+                        const SizedBox(height: 24),
+                        _buildUserDataCard(),
+                        const SizedBox(height: 16),
+                        _buildPasswordCard(),
                       ],
                     ),
-                  )
-                : Column(
-                    children: [
-                      _buildProfileCard(),
-                      const SizedBox(height: 24),
-                      _buildUserDataCard(),
-                      const SizedBox(height: 16),
-                      _buildPasswordCard(),
-                    ],
-                  ),
           ),
         ),
       );
@@ -596,14 +669,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
         automaticallyImplyLeading: false,
         title: Row(
           children: [
-            const Text('Care', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.green)),
-            const Text('Connect', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: Colors.blue)),
+            const Text(
+              'Care',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: Colors.green,
+              ),
+            ),
+            const Text(
+              'Connect',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: Colors.blue,
+              ),
+            ),
             const Spacer(),
             // ...existing code for headerButtons...
             const Spacer(),
             GestureDetector(
               onTapDown: (TapDownDetails details) {
-                final RenderBox renderBox = context.findRenderObject() as RenderBox;
+                final RenderBox renderBox =
+                    context.findRenderObject() as RenderBox;
                 final Offset offset = renderBox.localToGlobal(Offset.zero);
                 showMenu(
                   context: context,
@@ -623,70 +711,89 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     PopupMenuItem(
                       child: ListTile(
                         leading: const Icon(Icons.update, color: Colors.green),
-                        title: const Text('Your profile was updated successfully.'),
+                        title: const Text(
+                          'Your profile was updated successfully.',
+                        ),
                       ),
                     ),
                   ],
                 );
               },
               child: badges.Badge(
-                badgeContent: const Text('1', style: TextStyle(color: Colors.white, fontSize: 12)),
+                badgeContent: const Text(
+                  '1',
+                  style: TextStyle(color: Colors.white, fontSize: 12),
+                ),
                 position: badges.BadgePosition.topEnd(top: -5, end: -5),
                 child: const Icon(Icons.notifications, color: Colors.black),
               ),
             ),
-            IconButton(icon: const Icon(Icons.account_circle, color: Colors.black), onPressed: () {}),
+            IconButton(
+              icon: const Icon(Icons.account_circle, color: Colors.black),
+              onPressed: () {},
+            ),
             IconButton(
               icon: const Icon(Icons.logout, color: Colors.black),
               onPressed: () {
-                Navigator.pushReplacementNamed(context, '/home_screen'); // Navigate to the main screen
+                Navigator.pushReplacementNamed(
+                  context,
+                  '/home_screen',
+                ); // Navigate to the main screen
               },
             ),
           ],
         ),
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 48, 24, 24), // Added top margin of 48
+        padding: const EdgeInsets.fromLTRB(
+          24,
+          48,
+          24,
+          24,
+        ), // Added top margin of 48
         child: Center(
-          child: isWideScreen
-              ? IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(child: _buildProfileCard()),
-                      const SizedBox(width: 24),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            _buildUserDataCard(),
-                            const SizedBox(height: 16),
-                            _buildPasswordCard(),
-                          ],
+          child:
+              isWideScreen
+                  ? IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: _buildProfileCard()),
+                        const SizedBox(width: 24),
+                        Expanded(
+                          child: Column(
+                            children: [
+                              _buildUserDataCard(),
+                              const SizedBox(height: 16),
+                              _buildPasswordCard(),
+                            ],
+                          ),
                         ),
-                      ),
+                      ],
+                    ),
+                  )
+                  : Column(
+                    children: [
+                      _buildProfileCard(),
+                      const SizedBox(height: 24),
+                      _buildUserDataCard(),
+                      const SizedBox(height: 16),
+                      _buildPasswordCard(),
                     ],
                   ),
-                )
-              : Column(
-                  children: [
-                    _buildProfileCard(),
-                    const SizedBox(height: 24),
-                    _buildUserDataCard(),
-                    const SizedBox(height: 16),
-                    _buildPasswordCard(),
-                  ],
-                ),
         ),
       ),
     );
   }
 
   Widget _buildProfileCard() {
-    final imageProvider = (_profileImageUrl != null &&
-            _profileImageUrl!.isNotEmpty &&
-            !_profileImageUrl!.startsWith('assets/'))
-        ? NetworkImage(_profileImageUrl!)
-        : const AssetImage('assets/images/default-profile-image.png') as ImageProvider;
+    final imageProvider =
+        (_profileImageUrl != null &&
+                _profileImageUrl!.isNotEmpty &&
+                !_profileImageUrl!.startsWith('assets/'))
+            ? NetworkImage(_profileImageUrl!)
+            : const AssetImage('assets/images/default-profile-image.png')
+                as ImageProvider;
 
     return Card(
       elevation: 3,
@@ -714,14 +821,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     elevation: 2,
                     child: InkWell(
                       borderRadius: BorderRadius.circular(20),
-                      onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Profile image change coming soon!')),
-                        );
+                      onTap: () async {
+                        await uploadProfileImageWebSafe((updatedUrl) {
+                          setState(() {
+                            _profileImageUrl = updatedUrl;
+                          });
+                        });
                       },
+
                       child: const Padding(
                         padding: EdgeInsets.all(6),
-                        child: Icon(Icons.camera_alt, size: 20, color: Colors.indigo),
+                        child: Icon(
+                          Icons.camera_alt,
+                          size: 20,
+                          color: Colors.indigo,
+                        ),
                       ),
                     ),
                   ),
@@ -731,7 +845,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 18),
             Text(
               _nameController.text,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+              style: const TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 0.5,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
@@ -754,19 +872,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     _role == 'admin'
                         ? Icons.admin_panel_settings
                         : _role == 'caregiver'
-                            ? Icons.health_and_safety
-                            : _role == 'family'
-                                ? Icons.family_restroom
-                                : _role == 'older_adult'
-                                    ? Icons.elderly
-                                    : Icons.person_outline,
+                        ? Icons.health_and_safety
+                        : _role == 'family'
+                        ? Icons.family_restroom
+                        : _role == 'older_adult'
+                        ? Icons.elderly
+                        : Icons.person_outline,
                     color: Colors.indigo,
                     size: 18,
                   ),
                   const SizedBox(width: 6),
                   Text(
                     _capitalizeWords(_role),
-                    style: const TextStyle(color: Colors.indigo, fontWeight: FontWeight.w500),
+                    style: const TextStyle(
+                      color: Colors.indigo,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ],
               ),
@@ -784,13 +905,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Navigator.pushReplacementNamed(context, '/home_screen');
                     },
                     icon: const Icon(Icons.logout, color: Colors.red),
-                    label: const Text('Logout', style: TextStyle(color: Colors.red)),
+                    label: const Text(
+                      'Logout',
+                      style: TextStyle(color: Colors.red),
+                    ),
                     style: OutlinedButton.styleFrom(
                       side: const BorderSide(color: Colors.red),
                       foregroundColor: Colors.red,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       textStyle: const TextStyle(fontWeight: FontWeight.w600),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                   ),
                 ),
@@ -810,98 +936,194 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           bool isDeleting = false;
                           // FIX: Return the Dialog directly, not inside a StatefulBuilder
                           return Dialog(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
                             child: Padding(
                               padding: const EdgeInsets.all(24),
                               child: ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 320),
+                                constraints: const BoxConstraints(
+                                  maxWidth: 320,
+                                ),
                                 child: StatefulBuilder(
-                                  builder: (context, setState) => Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Icon(Icons.warning_amber_rounded, size: 56, color: Colors.red),
-                                      const SizedBox(height: 16),
-                                      const Text(
-                                        'Delete Account',
-                                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 22),
-                                      ),
-                                      const SizedBox(height: 12),
-                                      const Text(
-                                        'To confirm, please type:\n"I want to delete my account"',
-                                        style: TextStyle(fontSize: 15, color: Colors.black87),
-                                        textAlign: TextAlign.center,
-                                      ),
-                                      const SizedBox(height: 18),
-                                      TextField(
-                                        controller: confirmController,
-                                        decoration: InputDecoration(
-                                          border: const OutlineInputBorder(),
-                                          labelText: 'Confirmation text',
-                                          errorText: errorText,
-                                        ),
-                                        onChanged: (_) {
-                                          if (errorText != null) {
-                                            setState(() => errorText = null);
-                                          }
-                                        },
-                                      ),
-                                      const SizedBox(height: 24),
-                                      Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                  builder:
+                                      (context, setState) => Column(
+                                        mainAxisSize: MainAxisSize.min,
                                         children: [
-                                          TextButton.icon(
-                                            icon: const Icon(Icons.cancel, color: Colors.black54),
-                                            label: const Text('Cancel', style: TextStyle(color: Colors.black)),
-                                            onPressed: () => Navigator.of(context).pop(),
-                                            style: TextButton.styleFrom(
-                                              backgroundColor: Colors.grey.shade200,
-                                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                          const Icon(
+                                            Icons.warning_amber_rounded,
+                                            size: 56,
+                                            color: Colors.red,
+                                          ),
+                                          const SizedBox(height: 16),
+                                          const Text(
+                                            'Delete Account',
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 22,
                                             ),
                                           ),
-                                          ElevatedButton.icon(
-                                            icon: isDeleting
-                                                ? const SizedBox(
-                                                    width: 18,
-                                                    height: 18,
-                                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                                  )
-                                                : const Icon(Icons.delete_forever, color: Colors.white),
-                                            label: const Text('Delete', style: TextStyle(color: Colors.white)),
-                                            style: ElevatedButton.styleFrom(
-                                              backgroundColor: Colors.red,
-                                              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
-                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                          const SizedBox(height: 12),
+                                          const Text(
+                                            'To confirm, please type:\n"I want to delete my account"',
+                                            style: TextStyle(
+                                              fontSize: 15,
+                                              color: Colors.black87,
                                             ),
-                                            onPressed: isDeleting
-                                                ? null
-                                                : () async {
-                                                    if (confirmController.text.trim() != "I want to delete my account") {
-                                                      setState(() => errorText = 'Text does not match.');
-                                                      return;
-                                                    }
-                                                    setState(() => isDeleting = true);
-                                                    final user = FirebaseAuth.instance.currentUser;
-                                                    if (user != null) {
-                                                      await FirebaseFirestore.instance.collection('users').doc(user.uid).delete();
-                                                      await user.delete();
-                                                    }
-                                                    if (context.mounted) {
-                                                      Navigator.of(context).pop();
-                                                      Navigator.pushNamed(context, '/home_screen');
-                                                      ScaffoldMessenger.of(context).showSnackBar(
-                                                        const SnackBar(
-                                                          content: Text('Account deleted successfully.'),
-                                                          backgroundColor: Colors.red,
+                                            textAlign: TextAlign.center,
+                                          ),
+                                          const SizedBox(height: 18),
+                                          TextField(
+                                            controller: confirmController,
+                                            decoration: InputDecoration(
+                                              border:
+                                                  const OutlineInputBorder(),
+                                              labelText: 'Confirmation text',
+                                              errorText: errorText,
+                                            ),
+                                            onChanged: (_) {
+                                              if (errorText != null) {
+                                                setState(
+                                                  () => errorText = null,
+                                                );
+                                              }
+                                            },
+                                          ),
+                                          const SizedBox(height: 24),
+                                          Row(
+                                            mainAxisAlignment:
+                                                MainAxisAlignment.spaceEvenly,
+                                            children: [
+                                              TextButton.icon(
+                                                icon: const Icon(
+                                                  Icons.cancel,
+                                                  color: Colors.black54,
+                                                ),
+                                                label: const Text(
+                                                  'Cancel',
+                                                  style: TextStyle(
+                                                    color: Colors.black,
+                                                  ),
+                                                ),
+                                                onPressed:
+                                                    () =>
+                                                        Navigator.of(
+                                                          context,
+                                                        ).pop(),
+                                                style: TextButton.styleFrom(
+                                                  backgroundColor:
+                                                      Colors.grey.shade200,
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 24,
+                                                        vertical: 12,
+                                                      ),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          8,
                                                         ),
-                                                      );
-                                                    }
-                                                  },
+                                                  ),
+                                                ),
+                                              ),
+                                              ElevatedButton.icon(
+                                                icon:
+                                                    isDeleting
+                                                        ? const SizedBox(
+                                                          width: 18,
+                                                          height: 18,
+                                                          child:
+                                                              CircularProgressIndicator(
+                                                                strokeWidth: 2,
+                                                                color:
+                                                                    Colors
+                                                                        .white,
+                                                              ),
+                                                        )
+                                                        : const Icon(
+                                                          Icons.delete_forever,
+                                                          color: Colors.white,
+                                                        ),
+                                                label: const Text(
+                                                  'Delete',
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                                style: ElevatedButton.styleFrom(
+                                                  backgroundColor: Colors.red,
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 28,
+                                                        vertical: 12,
+                                                      ),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          8,
+                                                        ),
+                                                  ),
+                                                ),
+                                                onPressed:
+                                                    isDeleting
+                                                        ? null
+                                                        : () async {
+                                                          if (confirmController
+                                                                  .text
+                                                                  .trim() !=
+                                                              "I want to delete my account") {
+                                                            setState(
+                                                              () =>
+                                                                  errorText =
+                                                                      'Text does not match.',
+                                                            );
+                                                            return;
+                                                          }
+                                                          setState(
+                                                            () =>
+                                                                isDeleting =
+                                                                    true,
+                                                          );
+                                                          final user =
+                                                              FirebaseAuth
+                                                                  .instance
+                                                                  .currentUser;
+                                                          if (user != null) {
+                                                            await FirebaseFirestore
+                                                                .instance
+                                                                .collection(
+                                                                  'users',
+                                                                )
+                                                                .doc(user.uid)
+                                                                .delete();
+                                                            await user.delete();
+                                                          }
+                                                          if (context.mounted) {
+                                                            Navigator.of(
+                                                              context,
+                                                            ).pop();
+                                                            Navigator.pushNamed(
+                                                              context,
+                                                              '/home_screen',
+                                                            );
+                                                            ScaffoldMessenger.of(
+                                                              context,
+                                                            ).showSnackBar(
+                                                              const SnackBar(
+                                                                content: Text(
+                                                                  'Account deleted successfully.',
+                                                                ),
+                                                                backgroundColor:
+                                                                    Colors.red,
+                                                              ),
+                                                            );
+                                                          }
+                                                        },
+                                              ),
+                                            ],
                                           ),
                                         ],
                                       ),
-                                    ],
-                                  ),
                                 ),
                               ),
                             ),
@@ -910,13 +1132,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       );
                     },
                     icon: const Icon(Icons.delete, color: Colors.white),
-                    label: const Text('Delete Account', style: TextStyle(color: Colors.white)),
+                    label: const Text(
+                      'Delete Account',
+                      style: TextStyle(color: Colors.white),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.red,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       textStyle: const TextStyle(fontWeight: FontWeight.w600),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                     ),
                   ),
                 ),
@@ -993,7 +1220,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Change Password', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const Text(
+                  'Change Password',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
                 const SizedBox(height: 16),
                 TextField(
                   controller: oldPasswordController,
@@ -1004,7 +1234,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
                       icon: Icon(
-                        showOldPassword ? Icons.visibility : Icons.visibility_off,
+                        showOldPassword
+                            ? Icons.visibility
+                            : Icons.visibility_off,
                         color: Colors.grey,
                       ),
                       onPressed: () {
@@ -1023,7 +1255,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
                       icon: Icon(
-                        showNewPassword ? Icons.visibility : Icons.visibility_off,
+                        showNewPassword
+                            ? Icons.visibility
+                            : Icons.visibility_off,
                         color: Colors.grey,
                       ),
                       onPressed: () {
@@ -1042,95 +1276,118 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     border: const OutlineInputBorder(),
                     suffixIcon: IconButton(
                       icon: Icon(
-                        showConfirmPassword ? Icons.visibility : Icons.visibility_off,
+                        showConfirmPassword
+                            ? Icons.visibility
+                            : Icons.visibility_off,
                         color: Colors.grey,
                       ),
                       onPressed: () {
-                        setState(() => showConfirmPassword = !showConfirmPassword);
+                        setState(
+                          () => showConfirmPassword = !showConfirmPassword,
+                        );
                       },
                     ),
                   ),
                 ),
                 if (errorMessage != null) ...[
                   const SizedBox(height: 10),
-                  Text(errorMessage!, style: const TextStyle(color: Colors.red)),
+                  Text(
+                    errorMessage!,
+                    style: const TextStyle(color: Colors.red),
+                  ),
                 ],
                 const SizedBox(height: 16),
                 ElevatedButton.icon(
-                  onPressed: isLoading
-                      ? null
-                      : () async {
-                          setState(() {
-                            errorMessage = null;
-                            isLoading = true;
-                          });
-                          final oldPassword = oldPasswordController.text.trim();
-                          final newPassword = newPasswordController.text.trim();
-                          final confirmPassword = confirmPasswordController.text.trim();
+                  onPressed:
+                      isLoading
+                          ? null
+                          : () async {
+                            setState(() {
+                              errorMessage = null;
+                              isLoading = true;
+                            });
+                            final oldPassword =
+                                oldPasswordController.text.trim();
+                            final newPassword =
+                                newPasswordController.text.trim();
+                            final confirmPassword =
+                                confirmPasswordController.text.trim();
 
-                          if (oldPassword.isEmpty || newPassword.isEmpty || confirmPassword.isEmpty) {
-                            setState(() {
-                              errorMessage = 'All fields are required.';
-                              isLoading = false;
-                            });
-                            return;
-                          }
-                          if (newPassword != confirmPassword) {
-                            setState(() {
-                              errorMessage = 'New passwords do not match.';
-                              isLoading = false;
-                            });
-                            return;
-                          }
-                          if (newPassword.length < 6) {
-                            setState(() {
-                              errorMessage = 'New password must be at least 6 characters.';
-                              isLoading = false;
-                            });
-                            return;
-                          }
-                          try {
-                            final user = FirebaseAuth.instance.currentUser;
-                            if (user == null) throw Exception('User not found');
-                            final cred = EmailAuthProvider.credential(
-                              email: user.email!,
-                              password: oldPassword,
-                            );
-                            await user.reauthenticateWithCredential(cred);
-                            await user.updatePassword(newPassword);
-                            setState(() {
-                              isLoading = false;
-                            });
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Password changed successfully!'),
-                                backgroundColor: Colors.green,
-                              ),
-                            );
-                            oldPasswordController.clear();
-                            newPasswordController.clear();
-                            confirmPasswordController.clear();
-                          } on FirebaseAuthException catch (e) {
-                            setState(() {
-                              errorMessage = e.code == 'wrong-password'
-                                  ? 'Old password is incorrect.'
-                                  : (e.message ?? 'Failed to change password.');
-                              isLoading = false;
-                            });
-                          } catch (e) {
-                            setState(() {
-                              errorMessage = 'Failed to change password.';
-                              isLoading = false;
-                            });
-                          }
-                        },
-                  icon: isLoading
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.teal),
-                        )
-                      : const Icon(Icons.password),
+                            if (oldPassword.isEmpty ||
+                                newPassword.isEmpty ||
+                                confirmPassword.isEmpty) {
+                              setState(() {
+                                errorMessage = 'All fields are required.';
+                                isLoading = false;
+                              });
+                              return;
+                            }
+                            if (newPassword != confirmPassword) {
+                              setState(() {
+                                errorMessage = 'New passwords do not match.';
+                                isLoading = false;
+                              });
+                              return;
+                            }
+                            if (newPassword.length < 6) {
+                              setState(() {
+                                errorMessage =
+                                    'New password must be at least 6 characters.';
+                                isLoading = false;
+                              });
+                              return;
+                            }
+                            try {
+                              final user = FirebaseAuth.instance.currentUser;
+                              if (user == null)
+                                throw Exception('User not found');
+                              final cred = EmailAuthProvider.credential(
+                                email: user.email!,
+                                password: oldPassword,
+                              );
+                              await user.reauthenticateWithCredential(cred);
+                              await user.updatePassword(newPassword);
+                              setState(() {
+                                isLoading = false;
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Password changed successfully!',
+                                  ),
+                                  backgroundColor: Colors.green,
+                                ),
+                              );
+                              oldPasswordController.clear();
+                              newPasswordController.clear();
+                              confirmPasswordController.clear();
+                            } on FirebaseAuthException catch (e) {
+                              setState(() {
+                                errorMessage =
+                                    e.code == 'wrong-password'
+                                        ? 'Old password is incorrect.'
+                                        : (e.message ??
+                                            'Failed to change password.');
+                                isLoading = false;
+                              });
+                            } catch (e) {
+                              setState(() {
+                                errorMessage = 'Failed to change password.';
+                                isLoading = false;
+                              });
+                            }
+                          },
+                  icon:
+                      isLoading
+                          ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.teal,
+                            ),
+                          )
+                          : const Icon(Icons.password),
                   label: const Text('Change Password'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.teal[100],
@@ -1146,7 +1403,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildTextField(String label, IconData icon, TextEditingController controller) {
+  Widget _buildTextField(
+    String label,
+    IconData icon,
+    TextEditingController controller,
+  ) {
     return TextField(
       controller: controller,
       decoration: InputDecoration(
@@ -1169,12 +1430,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onTap: () async {
         final picked = await showDatePicker(
           context: context,
-          initialDate: DateTime.tryParse(_dobController.text.split('/').reversed.join('-')) ?? DateTime(2000),
+          initialDate:
+              DateTime.tryParse(
+                _dobController.text.split('/').reversed.join('-'),
+              ) ??
+              DateTime(2000),
           firstDate: DateTime(1900),
           lastDate: DateTime(2100),
         );
         if (picked != null) {
-          _dobController.text = "${picked.day.toString().padLeft(2, '0')}/"
+          _dobController.text =
+              "${picked.day.toString().padLeft(2, '0')}/"
               "${picked.month.toString().padLeft(2, '0')}/"
               "${picked.year}";
         }
