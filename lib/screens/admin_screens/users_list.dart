@@ -64,7 +64,9 @@ class _UsersListScreenState extends State<UsersListScreen> {
         final role = (user['role'] ?? '').toString();
         final matchesSearch = name.contains(query) || email.contains(query);
         final matchesRole = _selectedRole == 'all' || role == _selectedRole;
-        return matchesSearch && matchesRole;
+        // Only include users with a non-empty role
+        final hasRole = role.isNotEmpty;
+        return matchesSearch && matchesRole && hasRole;
       }).toList();
       _currentPage = 0;
     });
@@ -94,10 +96,16 @@ class _UsersListScreenState extends State<UsersListScreen> {
   }
 
   Future<void> _deleteUser(int globalIndex) async {
-    final user = _users[globalIndex];
-    await FirebaseFirestore.instance.collection('users').doc(user['uid']).delete();
+    // Defensive: get the user from the filtered list, not by index in _users
+    if (globalIndex < 0 || globalIndex >= _filteredUsers.length) return;
+    final user = _filteredUsers[globalIndex];
+    final userUid = user['uid'];
+    // Remove from Firestore
+    await FirebaseFirestore.instance.collection('users').doc(userUid).delete();
     setState(() {
-      _users.removeAt(globalIndex);
+      // Remove from both lists to keep UI in sync
+      _users.removeWhere((u) => u['uid'] == userUid);
+      _filteredUsers.removeAt(globalIndex);
     });
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -178,7 +186,8 @@ class _UsersListScreenState extends State<UsersListScreen> {
 
   Future<void> _exportUsersToPDF() async {
     final pdf = pw.Document();
-    final users = _sortUsers(_filteredUsers);
+    // Filter out users with empty role before sorting and exporting
+    final users = _sortUsers(_filteredUsers.where((u) => (u['role'] ?? '').toString().isNotEmpty).toList());
 
     // Estatísticas
     int admins = users.where((u) => (u['role'] ?? '').toString() == 'admin').length;
@@ -248,29 +257,35 @@ class _UsersListScreenState extends State<UsersListScreen> {
           pw.SizedBox(height: 8),
           pw.Table.fromTextArray(
             headers: ['Name', 'Email', 'Role', 'Last Login'],
-            data: users.map((user) {
-              String lastLoginStr = '-';
-              final lastLogin = user['last_login'];
-              if (lastLogin != null) {
-                DateTime dt;
-                if (lastLogin is Timestamp) {
-                  dt = lastLogin.toDate();
-                } else if (lastLogin is DateTime) {
-                  dt = lastLogin;
-                } else {
-                  dt = DateTime.tryParse(lastLogin.toString()) ?? DateTime(1970);
-                }
-                lastLoginStr =
-                    '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year} '
-                    '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
-              }
-              return [
-                user['name'] ?? '',
-                user['email'] ?? '',
-                user['role'] ?? '',
-                lastLoginStr,
-              ];
-            }).toList(),
+            data: users
+                .where((user) =>
+                  (user['role'] ?? '').toString().isNotEmpty &&
+                  (user['name'] ?? '').toString().isNotEmpty &&
+                  (user['email'] ?? '').toString().isNotEmpty
+                )
+                .map((user) {
+                  String lastLoginStr = '-';
+                  final lastLogin = user['last_login'];
+                  if (lastLogin != null) {
+                    DateTime dt;
+                    if (lastLogin is Timestamp) {
+                      dt = lastLogin.toDate();
+                    } else if (lastLogin is DateTime) {
+                      dt = lastLogin;
+                    } else {
+                      dt = DateTime.tryParse(lastLogin.toString()) ?? DateTime(1970);
+                    }
+                    lastLoginStr =
+                        '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year} '
+                        '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+                  }
+                  return [
+                    user['name'] ?? '',
+                    user['email'] ?? '',
+                    user['role'] ?? '',
+                    lastLoginStr,
+                  ];
+                }).toList(),
             headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold),
             cellAlignment: pw.Alignment.centerLeft,
             cellStyle: const pw.TextStyle(fontSize: 10),
@@ -290,6 +305,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
   Widget build(BuildContext context) {
     final int totalPages = (_filteredUsers.length / _rowsPerPage).ceil();
     final List<Map<String, dynamic>> paginatedUsers = _filteredUsers.skip(_currentPage * _rowsPerPage).take(_rowsPerPage).toList();
+    final currentUser = FirebaseAuth.instance.currentUser;
 
     return Scaffold(
       appBar: AppBar(
@@ -412,7 +428,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                         children: const [
                           Icon(Icons.family_restroom, color: Colors.green, size: 20),
                           SizedBox(width: 8),
-                          Text('Family Member'),
+                          Text('Older Adult'),
                         ],
                       ),
                     ),
@@ -422,7 +438,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                         children: const [
                           Icon(Icons.elderly, color: Colors.brown, size: 20),
                           SizedBox(width: 8),
-                          Text('Older Adult'),
+                          Text('Family Member'),
                         ],
                       ),
                     ),
@@ -480,8 +496,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                     final data = doc.data() as Map<String, dynamic>;
                     data['uid'] = doc.id;
                     return data;
-                  }).toList();
-
+                  }).where((user) => (user['role'] ?? '').toString().isNotEmpty).toList();
                   // Always apply both filters (search and role) here!
                   final query = _searchController.text.toLowerCase();
                   final selectedRole = _selectedRole;
@@ -592,6 +607,8 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                     '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
                               }
 
+                              final isCurrentUser = currentUser != null && user['uid'] == currentUser.uid;
+
                               return DataRow(cells: [
                                 DataCell(Text(user['name'] ?? '')),
                                 DataCell(Text(user['email'] ?? '')),
@@ -604,28 +621,47 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                 )),
                                 DataCell(Text(lastLoginStr)),
                                 DataCell(
-                                  ElevatedButton(
-                                    onPressed: () {
-                                      _showConfirmationDialog(
-                                        context,
-                                        'Delete User',
-                                        'Are you sure you want to delete this user? This action cannot be undone.',
-                                        () async {
-                                          final globalIndex = _currentPage * _rowsPerPage + index;
-                                          await _deleteUser(globalIndex);
-                                          Navigator.of(context).pop();
-                                        },
-                                      );
-                                    },
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.red,
-                                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                                    ),
-                                    child: const Text(
-                                      'Delete Account', // or try: 'Delete Account', 'Remove from List', 'Delete User Permanently'
-                                      style: TextStyle(color: Colors.white),
-                                    ),
-                                  ),
+                                  // Show a disabled button for the current user
+                                  isCurrentUser
+                                      ? ElevatedButton.icon(
+                                          onPressed: null,
+                                          icon: const Icon(Icons.person, color: Colors.white),
+                                          label: const Text(
+                                            'Currently logged in',
+                                            style: TextStyle(color: Colors.white),
+                                          ),
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Colors.grey,
+                                            disabledBackgroundColor: Colors.grey,
+                                            disabledForegroundColor: Colors.white,
+                                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                          ),
+                                        )
+                                      : ElevatedButton(
+                                          onPressed: () {
+                                            // Find the correct index in _filteredUsers for deletion
+                                            final filteredIndex = _filteredUsers.indexWhere((u) => u['uid'] == user['uid']);
+                                            if (filteredIndex != -1) {
+                                              _showConfirmationDialog(
+                                                context,
+                                                'Delete User',
+                                                'Are you sure you want to delete this user? This action cannot be undone.',
+                                                () async {
+                                                  await _deleteUser(filteredIndex);
+                                                  Navigator.of(context).pop();
+                                                },
+                                              );
+                                            }
+                                          },
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: Colors.red,
+                                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                          ),
+                                          child: const Text(
+                                            'Delete Account',
+                                            style: TextStyle(color: Colors.white),
+                                          ),
+                                        ),
                                 ),
                               ]);
                             }).toList(),
@@ -880,13 +916,30 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                   }
                                 } on FirebaseAuthException catch (e) {
                                   setState(() => isLoading = false);
+                                  String errorMsg;
+                                  if (e.code == 'email-already-in-use') {
+                                    errorMsg = 'This email is already in use by another account. '
+                                        'If you have deleted this user from the list, note that the email may still exist in Firebase Authentication. '
+                                        'You must remove it from the Firebase Authentication console before reusing this email.';
+                                  } else if (e.code == 'invalid-email') {
+                                    errorMsg = 'The email address is not valid.';
+                                  } else if (e.code == 'weak-password') {
+                                    errorMsg = 'The password is too weak.';
+                                  } else {
+                                    errorMsg = e.message ?? 'An unknown error occurred.';
+                                  }
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text(e.message ?? 'Error'), backgroundColor: Colors.red),
+                                    SnackBar(content: Text(errorMsg), backgroundColor: Colors.red),
                                   );
                                 } catch (e) {
                                   setState(() => isLoading = false);
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Unexpected error'), backgroundColor: Colors.red),
+                                    const SnackBar(
+                                      content: Text(
+                                        'Unexpected error. If you are trying to reuse an email, make sure it is also deleted from Firebase Authentication (not just from the users list).'
+                                      ),
+                                      backgroundColor: Colors.red,
+                                    ),
                                   );
                                 }
                               },

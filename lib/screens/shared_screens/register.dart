@@ -345,7 +345,7 @@ class _RegisterFormState extends State<_RegisterForm> {
                     value: 'caregiver',
                     child: Row(
                       children: [
-                        Icon(Icons.health_and_safety, color: Color(0xFF1976D2), size: 20), // blue[700]
+                        Icon(Icons.health_and_safety, color: Color(0xFF1976D2), size: 20),
                         SizedBox(width: 8),
                         Text('Caregiver'),
                       ],
@@ -355,7 +355,7 @@ class _RegisterFormState extends State<_RegisterForm> {
                     value: 'family',
                     child: Row(
                       children: [
-                        Icon(Icons.family_restroom, color: Color(0xFF388E3C), size: 20), // green[700]
+                        Icon(Icons.family_restroom, color: Color(0xFF388E3C), size: 20),
                         SizedBox(width: 8),
                         Text('Family Member'),
                       ],
@@ -365,7 +365,7 @@ class _RegisterFormState extends State<_RegisterForm> {
                     value: 'older_adult',
                     child: Row(
                       children: [
-                        Icon(Icons.elderly, color: Color(0xFF8D6E63), size: 20), // brown[400]
+                        Icon(Icons.elderly, color: Color(0xFF8D6E63), size: 20),
                         SizedBox(width: 8),
                         Text('Older Adult'),
                       ],
