@@ -54,7 +54,8 @@ class _ManageCaregiversScreenState extends State<ManageCaregiversScreen> {
           'name': data['name'] ?? 'Unknown',
           'role': data['role'] ?? '',
           'image': data['image'] ?? 'assets/images/default-profile-picture.png',
-          'phone': data['phone'] ?? '', // Adiciona telefone
+          'phone': data['phone'] ?? '',
+          'email': data['email'] ?? '', // Adiciona email
           'uid': doc.id,
         };
       }).toList();
@@ -577,13 +578,29 @@ class _ManageCaregiversScreenState extends State<ManageCaregiversScreen> {
                                     children: [
                                       const Icon(Icons.badge, size: 18, color: Colors.green),
                                       const SizedBox(width: 6),
-                                      Text(
-                                        // Primeira letra maiúscula
-                                        'Role: ${person['role'].isNotEmpty ? person['role'][0].toUpperCase() + person['role'].substring(1) : ''}',
-                                        style: const TextStyle(
-                                          fontSize: 15,
-                                          color: Colors.black54,
-                                          letterSpacing: 0.1,
+                                      RichText(
+                                        text: TextSpan(
+                                          children: [
+                                            const TextSpan(
+                                              text: 'Role: ',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15,
+                                                color: Colors.black54,
+                                                letterSpacing: 0.1,
+                                              ),
+                                            ),
+                                            TextSpan(
+                                              text: person['role'].isNotEmpty
+                                                  ? person['role'][0].toUpperCase() + person['role'].substring(1)
+                                                  : '',
+                                              style: const TextStyle(
+                                                fontSize: 15,
+                                                color: Colors.black54,
+                                                letterSpacing: 0.1,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ],
@@ -593,14 +610,64 @@ class _ManageCaregiversScreenState extends State<ManageCaregiversScreen> {
                                     children: [
                                       const Icon(Icons.phone, size: 18, color: Colors.blue),
                                       const SizedBox(width: 6),
-                                      Text(
-                                        person['phone'].toString().isNotEmpty
-                                            ? 'Phone: ${person['phone']}'
-                                            : 'Phone: -',
-                                        style: const TextStyle(
-                                          fontSize: 15,
-                                          color: Colors.black54,
-                                          letterSpacing: 0.1,
+                                      RichText(
+                                        text: TextSpan(
+                                          children: [
+                                            const TextSpan(
+                                              text: 'Phone: ',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.bold,
+                                                fontSize: 15,
+                                                color: Colors.black54,
+                                                letterSpacing: 0.1,
+                                              ),
+                                            ),
+                                            TextSpan(
+                                              text: person['phone'].toString().isNotEmpty
+                                                  ? person['phone'].toString()
+                                                  : '-',
+                                              style: const TextStyle(
+                                                fontSize: 15,
+                                                color: Colors.black54,
+                                                letterSpacing: 0.1,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.email, size: 18, color: Colors.deepPurple),
+                                      const SizedBox(width: 6),
+                                      Expanded(
+                                        child: RichText(
+                                          text: TextSpan(
+                                            children: [
+                                              const TextSpan(
+                                                text: 'Email: ',
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 15,
+                                                  color: Colors.black54,
+                                                  letterSpacing: 0.1,
+                                                ),
+                                              ),
+                                              TextSpan(
+                                                text: person['email'].toString().isNotEmpty
+                                                    ? person['email'].toString()
+                                                    : '-',
+                                                style: const TextStyle(
+                                                  fontSize: 15,
+                                                  color: Colors.black54,
+                                                  letterSpacing: 0.1,
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                     ],
