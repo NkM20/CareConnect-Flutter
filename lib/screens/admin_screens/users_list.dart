@@ -370,7 +370,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                 },
                               ),
                               const DataColumn(
-                                label: Text('Action', style: TextStyle(fontWeight: FontWeight.bold)),
+                                label: SizedBox.shrink(), // No label for the action column
                               ),
                             ],
                             rows: paginatedUsers.asMap().entries.map((entry) {
@@ -446,7 +446,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
                                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                                     ),
                                     child: const Text(
-                                      'Delete',
+                                      'Delete Account', // or try: 'Delete Account', 'Remove from List', 'Delete User Permanently'
                                       style: TextStyle(color: Colors.white),
                                     ),
                                   ),
@@ -725,7 +725,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
     );
   }
 
-  // Helper para mostrar o ícone de ordenação
+  // Helper para mostrar o label da coluna (sem ícone customizado)
   Widget _buildSortableColumnLabel(String label, String column) {
     return InkWell(
       onTap: () {
@@ -738,17 +738,7 @@ class _UsersListScreenState extends State<UsersListScreen> {
           }
         });
       },
-      child: Row(
-        children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-          if (_sortColumn == column)
-            Icon(
-              _sortAscending ? Icons.arrow_upward : Icons.arrow_downward,
-              size: 16,
-              color: Colors.blueGrey,
-            ),
-        ],
-      ),
+      child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
     );
   }
 
