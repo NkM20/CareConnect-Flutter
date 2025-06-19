@@ -31,7 +31,7 @@ class _TasksScreenState extends State<TasksScreen> {
 
       if (userDoc.docs.isNotEmpty) {
         final firestoreUid = userDoc.docs.first['uid'];
-        print('Firestore UID: $firestoreUid'); // Debug
+        // Removido print de debug
         setState(() {
           _userId = firestoreUid;
         });
@@ -41,11 +41,11 @@ class _TasksScreenState extends State<TasksScreen> {
 
   Stream<QuerySnapshot<Map<String, dynamic>>> _taskStream() {
     if (_userId == null) return const Stream.empty();
-    print('Fetching tasks for user $_userId'); // Debug
+    // Removido print de debug
     return FirebaseFirestore.instance
         .collection('tasks')
         .where('patient_id', isEqualTo: _userId)
-        .orderBy('date')
+        // .orderBy('date') // REMOVIDO temporariamente
         .snapshots();
   }
 
@@ -163,142 +163,230 @@ class _TasksScreenState extends State<TasksScreen> {
           IconButton(icon: const Icon(Icons.logout, color: Colors.black), onPressed: () => Navigator.pushNamed(context, '/home_screen')),
         ],
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      body: Container(
+        color: const Color(0xFFF7FAFC),
+        padding: const EdgeInsets.all(0),
+        child: Stack(
           children: [
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Your Tasks', style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
-                const Spacer(),
-                ElevatedButton(
-                  onPressed: () => _showAddTaskDialog(context),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF2F8369),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  ),
-                  child: const Text('Add Task', style: TextStyle(color: Colors.white, fontSize: 18)),
+                Row(
+                  children: [
+                    const Text(
+                      'Your Tasks',
+                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                    ),
+                    const Spacer(),
+                    // Removido o botão antigo daqui
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: _userId == null
+                      ? const Center(child: CircularProgressIndicator())
+                      : Container(
+                          margin: const EdgeInsets.symmetric(horizontal: 8),
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.06),
+                                blurRadius: 12,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
+                          ),
+                          child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                            stream: _taskStream(),
+                            builder: (context, snapshot) {
+                              if (snapshot.connectionState == ConnectionState.waiting) {
+                                return const Center(child: CircularProgressIndicator());
+                              }
+                              if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                                return const Center(
+                                  child: Text(
+                                    'No tasks found.',
+                                    style: TextStyle(fontSize: 22, color: Colors.black54, fontWeight: FontWeight.w500),
+                                  ),
+                                );
+                              }
+
+                              final tasks = snapshot.data!.docs;
+
+                              return ListView.separated(
+                                itemCount: tasks.length,
+                                separatorBuilder: (_, __) => const SizedBox(height: 14),
+                                itemBuilder: (context, index) {
+                                  final doc = tasks[index];
+                                  final task = doc.data();
+                                  final completed = (task['status'] ?? '') == 'completed';
+
+                                  return Material(
+                                    color: completed ? const Color(0xFFE6F4EA) : Colors.white,
+                                    borderRadius: BorderRadius.circular(14),
+                                    elevation: 2,
+                                    child: InkWell(
+                                      borderRadius: BorderRadius.circular(14),
+                                      onTap: () {
+                                        _updateTaskStatus(doc.id, !completed);
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(18.0),
+                                        child: Row(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Checkbox(
+                                              value: completed,
+                                              onChanged: (value) => _updateTaskStatus(doc.id, value!),
+                                              activeColor: const Color(0xFF2F8369),
+                                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                                              side: const BorderSide(width: 2, color: Color(0xFF2F8369)),
+                                            ),
+                                            const SizedBox(width: 12),
+                                            Expanded(
+                                              child: Column(
+                                                crossAxisAlignment: CrossAxisAlignment.start,
+                                                children: [
+                                                  Row(
+                                                    children: [
+                                                      Icon(
+                                                        completed ? Icons.check_circle : Icons.radio_button_unchecked,
+                                                        color: completed ? Colors.green : Colors.grey,
+                                                        size: 26,
+                                                      ),
+                                                      const SizedBox(width: 8),
+                                                      Flexible(
+                                                        child: Text(
+                                                          task['name'] ?? '',
+                                                          style: TextStyle(
+                                                            fontSize: 22,
+                                                            fontWeight: FontWeight.bold,
+                                                            color: completed ? Colors.green.shade700 : Colors.black87,
+                                                            decoration: completed ? TextDecoration.lineThrough : null,
+                                                          ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  const SizedBox(height: 8),
+                                                  Row(
+                                                    children: [
+                                                      const Icon(Icons.calendar_today, size: 20, color: Color(0xFF2F8369)),
+                                                      const SizedBox(width: 6),
+                                                      Text(
+                                                        () {
+                                                          try {
+                                                            final Timestamp ts = task['date'];
+                                                            final DateTime dt = ts.toDate();
+                                                            return DateFormat('dd MMM yyyy, HH:mm').format(dt);
+                                                          } catch (e) {
+                                                            return 'Invalid date';
+                                                          }
+                                                        }(),
+                                                        style: const TextStyle(fontSize: 17, color: Colors.black87),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                  if ((task['description'] ?? '').isNotEmpty) ...[
+                                                    const SizedBox(height: 10),
+                                                    Row(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: [
+                                                        const Icon(Icons.notes, size: 20, color: Color(0xFF2F8369)),
+                                                        const SizedBox(width: 6),
+                                                        Expanded(
+                                                          child: Text(
+                                                            task['description'],
+                                                            style: const TextStyle(fontSize: 17, color: Colors.black87),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ],
+                                                ],
+                                              ),
+                                            ),
+                                            IconButton(
+                                              icon: const Icon(Icons.delete, color: Colors.red, size: 28),
+                                              tooltip: 'Delete Task',
+                                              onPressed: () {
+                                                showDialog(
+                                                  context: context,
+                                                  builder: (_) => AlertDialog(
+                                                    title: const Text('Delete Task'),
+                                                    content: const Text('Are you sure you want to delete this task?', textAlign: TextAlign.center),
+                                                    actionsAlignment: MainAxisAlignment.spaceEvenly,
+                                                    actions: [
+                                                      TextButton(
+                                                        onPressed: () => Navigator.of(context).pop(),
+                                                        style: TextButton.styleFrom(
+                                                          foregroundColor: Colors.black,
+                                                          backgroundColor: Colors.grey.shade300,
+                                                        ),
+                                                        child: const Text('Cancel'),
+                                                      ),
+                                                      ElevatedButton(
+                                                        onPressed: () async {
+                                                          await _deleteTask(doc.id);
+                                                          Navigator.of(context).pop();
+                                                          ScaffoldMessenger.of(context).showSnackBar(
+                                                            const SnackBar(
+                                                              content: Text('Task deleted successfully!'),
+                                                              backgroundColor: Colors.red,
+                                                            ),
+                                                          );
+                                                        },
+                                                        style: ElevatedButton.styleFrom(
+                                                          backgroundColor: Colors.red,
+                                                          foregroundColor: Colors.white,
+                                                        ),
+                                                        child: const Text('Delete'),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          ),
+                        ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            Expanded(
-              child: _userId == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                      stream: _taskStream(),
-                      builder: (context, snapshot) {
-                        if (snapshot.connectionState == ConnectionState.waiting) {
-                          return const Center(child: CircularProgressIndicator());
-                        }
-                        if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                          return const Center(child: Text('No tasks found.'));
-                        }
-
-                        final tasks = snapshot.data!.docs;
-                        print('Snapshot length: ${tasks.length}');
-
-                        return ListView.builder(
-                          itemCount: tasks.length,
-                          itemBuilder: (context, index) {
-                            final doc = tasks[index];
-                            final task = doc.data();
-                            final completed = (task['status'] ?? '') == 'completed';
-
-                            return Card(
-                              margin: const EdgeInsets.symmetric(vertical: 8),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              elevation: 4,
-                              child: Padding(
-                                padding: const EdgeInsets.all(16.0),
-                                child: Row(
-                                  children: [
-                                    Checkbox(
-                                      value: completed,
-                                      onChanged: (value) => _updateTaskStatus(doc.id, value!),
-                                      activeColor: const Color(0xFF2F8369),
-                                    ),
-                                    const SizedBox(width: 16),
-                                    Expanded(
-                                      child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(
-                                            task['name'] ?? '',
-                                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                                          ),
-                                          const SizedBox(height: 4),
-                                          Text(
-                                            () {
-                                              try {
-                                                final Timestamp ts = task['date'];
-                                                final DateTime dt = ts.toDate();
-                                                return DateFormat('yyyy-MM-dd HH:mm').format(dt);
-                                              } catch (e) {
-                                                return 'Invalid date';
-                                              }
-                                            }(),
-                                            style: const TextStyle(fontSize: 16, color: Colors.grey),
-                                          ),
-                                          const SizedBox(height: 8),
-                                          Text(
-                                            (task['description'] ?? '').isNotEmpty
-                                                ? task['description']
-                                                : 'No description',
-                                            style: const TextStyle(fontSize: 16),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(Icons.delete, color: Colors.red),
-                                      onPressed: () {
-                                        showDialog(
-                                          context: context,
-                                          builder: (_) => AlertDialog(
-                                            title: const Text('Delete Task'),
-                                            content: const Text('Are you sure you want to delete this task?', textAlign: TextAlign.center),
-                                            actionsAlignment: MainAxisAlignment.spaceEvenly,
-                                            actions: [
-                                              TextButton(
-                                                onPressed: () => Navigator.of(context).pop(),
-                                                style: TextButton.styleFrom(
-                                                  foregroundColor: Colors.black,
-                                                  backgroundColor: Colors.grey.shade300,
-                                                ),
-                                                child: const Text('Cancel'),
-                                              ),
-                                              ElevatedButton(
-                                                onPressed: () async {
-                                                  await _deleteTask(doc.id);
-                                                  Navigator.of(context).pop();
-                                                  ScaffoldMessenger.of(context).showSnackBar(
-                                                    const SnackBar(
-                                                      content: Text('Task deleted successfully!'),
-                                                      backgroundColor: Colors.red,
-                                                    ),
-                                                  );
-                                                },
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor: Colors.red,
-                                                  foregroundColor: Colors.white,
-                                                ),
-                                                child: const Text('Delete'),
-                                              ),
-                                            ],
-                                          ),
-                                        );
-                                      },
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        );
-                      },
+            // Novo botão flutuante grande e acessível
+            Positioned(
+              bottom: 0,
+              right: 0,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 8, right: 8),
+                child: FloatingActionButton.extended(
+                  onPressed: () => _showAddTaskDialog(context),
+                  backgroundColor: const Color(0xFF2F8369),
+                  icon: const Icon(Icons.add, size: 32, color: Colors.white),
+                  label: const Text(
+                    'Add Task',
+                    style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.2,
+                      color: Colors.white, // Texto branco
                     ),
+                  ),
+                  tooltip: 'Add a new task',
+                  elevation: 6,
+                  extendedPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 18),
+                ),
+              ),
             ),
           ],
         ),
@@ -311,129 +399,192 @@ class _TasksScreenState extends State<TasksScreen> {
     final TextEditingController descController = TextEditingController();
     DateTime? selectedDate;
     TimeOfDay? selectedTime;
+    final TextEditingController dateController = TextEditingController();
+    final TextEditingController timeController = TextEditingController();
 
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Add Task'),
-        content: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('*Name'),
-              const SizedBox(height: 8),
-              TextField(
-                controller: nameController,
-                decoration: InputDecoration(
-                  hintText: 'Enter name',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Text('Description'),
-              const SizedBox(height: 8),
-              TextField(
-                controller: descController,
-                maxLines: 3,
-                decoration: InputDecoration(
-                  hintText: 'Enter Description',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Row(
+      builder: (_) => StatefulBuilder(
+        builder: (context, setState) => Dialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          backgroundColor: const Color(0xFFF7FAFC),
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('*Date'),
-                        const SizedBox(height: 8),
-                        TextField(
-                          readOnly: true,
-                          decoration: InputDecoration(
-                            hintText: 'Select Date',
-                            suffixIcon: const Icon(Icons.calendar_today),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                          ),
+                  CircleAvatar(
+                    radius: 38,
+                    backgroundColor: const Color(0xFF2F8369),
+                    child: Icon(Icons.add_task, color: Colors.white, size: 40),
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'Add New Task',
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF2F8369),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Fill in the details below to add a new task.',
+                    style: TextStyle(fontSize: 16, color: Colors.black54),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 22),
+                  TextField(
+                    controller: nameController,
+                    style: const TextStyle(fontSize: 20),
+                    decoration: InputDecoration(
+                      labelText: 'Task Name *',
+                      labelStyle: const TextStyle(fontSize: 18, color: Colors.black87),
+                      prefixIcon: const Icon(Icons.edit, color: Color(0xFF2F8369)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: descController,
+                    maxLines: 3,
+                    style: const TextStyle(fontSize: 18),
+                    decoration: InputDecoration(
+                      labelText: 'Description',
+                      labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
+                      prefixIcon: const Icon(Icons.notes, color: Color(0xFF2F8369)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
                           onTap: () async {
                             final pickedDate = await showDatePicker(
                               context: context,
-                              initialDate: DateTime.now(),
+                              initialDate: selectedDate ?? DateTime.now(),
                               firstDate: DateTime(2000),
                               lastDate: DateTime(2100),
                             );
-                            if (pickedDate != null) selectedDate = pickedDate;
+                            if (pickedDate != null) {
+                              setState(() {
+                                selectedDate = pickedDate;
+                                dateController.text = DateFormat('yyyy-MM-dd').format(pickedDate);
+                              });
+                            }
                           },
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text('Hour'),
-                        const SizedBox(height: 8),
-                        TextField(
-                          readOnly: true,
-                          decoration: InputDecoration(
-                            hintText: 'Select Hour',
-                            suffixIcon: const Icon(Icons.access_time),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                          child: AbsorbPointer(
+                            child: TextField(
+                              controller: dateController,
+                              readOnly: true,
+                              style: const TextStyle(fontSize: 18),
+                              decoration: InputDecoration(
+                                labelText: 'Date *',
+                                labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
+                                prefixIcon: const Icon(Icons.calendar_today, color: Color(0xFF2F8369)),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                filled: true,
+                                fillColor: Colors.white,
+                              ),
+                            ),
                           ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: GestureDetector(
                           onTap: () async {
                             final pickedTime = await showTimePicker(
                               context: context,
-                              initialTime: TimeOfDay.now(),
+                              initialTime: selectedTime ?? TimeOfDay.now(),
                             );
-                            if (pickedTime != null) selectedTime = pickedTime;
+                            if (pickedTime != null) {
+                              setState(() {
+                                selectedTime = pickedTime;
+                                timeController.text = pickedTime.format(context);
+                              });
+                            }
                           },
+                          child: AbsorbPointer(
+                            child: TextField(
+                              controller: timeController,
+                              readOnly: true,
+                              style: const TextStyle(fontSize: 18),
+                              decoration: InputDecoration(
+                                labelText: 'Hour',
+                                labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
+                                prefixIcon: const Icon(Icons.access_time, color: Color(0xFF2F8369)),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                filled: true,
+                                fillColor: Colors.white,
+                              ),
+                            ),
+                          ),
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 28),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton.icon(
+                        icon: const Icon(Icons.cancel, color: Colors.black54),
+                        label: const Text('Cancel', style: TextStyle(fontSize: 18, color: Colors.black)),
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: TextButton.styleFrom(
+                          backgroundColor: Colors.grey.shade200,
+                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      ElevatedButton.icon(
+                        icon: const Icon(Icons.check_circle, color: Colors.white),
+                        label: const Text('Add Task', style: TextStyle(fontSize: 20, color: Colors.white)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF2F8369),
+                          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        onPressed: () async {
+                          if (nameController.text.trim().isEmpty || selectedDate == null) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Name and Date are required.'), backgroundColor: Colors.red),
+                            );
+                            return;
+                          }
+                          if (selectedTime != null) {
+                            final dateTime = DateTime(
+                              selectedDate!.year,
+                              selectedDate!.month,
+                              selectedDate!.day,
+                              selectedTime!.hour,
+                              selectedTime!.minute,
+                            );
+                            await _addTask(
+                              name: nameController.text.trim(),
+                              description: descController.text.trim(),
+                              dateTime: dateTime,
+                            );
+                            Navigator.of(context).pop();
+                          }
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ],
+            ),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancel', style: TextStyle(color: Colors.black)),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (nameController.text.trim().isEmpty || selectedDate == null) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Name and Date are required.'), backgroundColor: Colors.red),
-                );
-                return;
-              }
-              if (selectedTime != null) {
-                final dateTime = DateTime(
-                  selectedDate!.year,
-                  selectedDate!.month,
-                  selectedDate!.day,
-                  selectedTime!.hour,
-                  selectedTime!.minute,
-                );
-                await _addTask(
-                  name: nameController.text.trim(),
-                  description: descController.text.trim(),
-                  dateTime: dateTime,
-                );
-                Navigator.of(context).pop();
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF2F8369),
-            ),
-            child: const Text('Add Task', style: TextStyle(color: Colors.white)),
-          ),
-        ],
       ),
     );
   }
