@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class HydrationScreen extends StatefulWidget {
   const HydrationScreen({super.key});
@@ -63,14 +65,20 @@ class _HydrationScreenState extends State<HydrationScreen> {
               onPressed: () {
                 Navigator.pushNamed(context, '/old_adult_dashboard');
               },
-              child: const Text('Dashboard', style: TextStyle(color: Colors.blue)),
+              child: const Text(
+                'Dashboard',
+                style: TextStyle(color: Colors.blue),
+              ),
             ),
             const SizedBox(width: 16),
             TextButton(
               onPressed: () {
                 Navigator.pushNamed(context, '/manage_caregivers');
               },
-              child: const Text('Caregivers', style: TextStyle(color: Colors.black)),
+              child: const Text(
+                'Caregivers',
+                style: TextStyle(color: Colors.black),
+              ),
             ),
             const Spacer(),
           ],
@@ -118,7 +126,9 @@ class _HydrationScreenState extends State<HydrationScreen> {
                           Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Emergency activated! Help is on the way.'),
+                              content: Text(
+                                'Emergency activated! Help is on the way.',
+                              ),
                               backgroundColor: Colors.red,
                             ),
                           );
@@ -201,8 +211,12 @@ class _HydrationScreenState extends State<HydrationScreen> {
     );
   }
 
-  Widget _buildHydrationBox(BuildContext context,
-      {required String period, required String time, required String amount}) {
+  Widget _buildHydrationBox(
+    BuildContext context, {
+    required String period,
+    required String time,
+    required String amount,
+  }) {
     final isConfirmed = _hydrationConfirmed[period] ?? false;
 
     return Container(
@@ -230,37 +244,73 @@ class _HydrationScreenState extends State<HydrationScreen> {
           const SizedBox(height: 20),
           SizedBox(
             height: 50,
-            child: isConfirmed
-                ? const Icon(Icons.check_circle, color: Colors.green, size: 40)
-                : ElevatedButton(
-                    onPressed: () {
-                      if (_isWithinTimeRange(period)) {
-                        setState(() {
-                          _hydrationConfirmed[period] = true;
-                        });
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              'You can only confirm $period hydration during $time.',
+            child:
+                isConfirmed
+                    ? const Icon(
+                      Icons.check_circle,
+                      color: Colors.green,
+                      size: 40,
+                    )
+                    : ElevatedButton(
+                      onPressed: () async {
+                        if (_isWithinTimeRange(period)) {
+                          setState(() {
+                            _hydrationConfirmed[period] = true;
+                          });
+
+                          final user = FirebaseAuth.instance.currentUser;
+                          if (user != null) {
+                            final amountMl =
+                                {
+                                  'Morning': 750,
+                                  'Afternoon': 1000,
+                                  'Evening': 250,
+                                }[period]!;
+
+                            await FirebaseFirestore.instance
+                                .collection('hydration_logs')
+                                .add({
+                                  'patient_id': user.uid,
+                                  'period': period,
+                                  'amount_ml': amountMl,
+                                  'timestamp': Timestamp.now(),
+                                });
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  '$period hydration confirmed and saved!',
+                                ),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          }
+                        } else {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                'You can only confirm $period hydration during $time.',
+                              ),
+                              backgroundColor: Colors.red,
                             ),
-                            backgroundColor: Colors.red,
-                          ),
-                        );
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      backgroundColor: Colors.blue,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
+                          );
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        backgroundColor: Colors.blue,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const Text(
+                        'Confirm',
+                        style: TextStyle(fontSize: 16, color: Colors.white),
                       ),
                     ),
-                    child: const Text(
-                      'Confirm',
-                      style: TextStyle(fontSize: 16, color: Colors.white),
-                    ),
-                  ),
           ),
         ],
       ),

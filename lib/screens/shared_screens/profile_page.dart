@@ -26,7 +26,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   String? _countryCode = '+351';
   bool _loading = true;
   String? _profileImageUrl;
-  bool _uploadingImage = false; // Add this line
+  bool _uploadingImage = false; 
 
   @override
   void initState() {
