@@ -38,10 +38,11 @@ class _NutritionScreenState extends State<NutritionScreen> {
     final today = DateTime.now();
     final startOfDay = DateTime(today.year, today.month, today.day, 0, 0, 0);
     final endOfDay = DateTime(today.year, today.month, today.day, 23, 59, 59);
-    final query = await FirebaseFirestore.instance
-        .collection('nutrition_logs')
-        .where('patient_id', isEqualTo: user.uid)
-        .get();
+    final query =
+        await FirebaseFirestore.instance
+            .collection('nutrition_logs')
+            .where('patient_id', isEqualTo: user.uid)
+            .get();
     final Map<String, bool> confirmed = {
       'Breakfast': false,
       'Lunch': false,
@@ -56,7 +57,8 @@ class _NutritionScreenState extends State<NutritionScreen> {
       final ts = doc['timestamp'];
       if (ts is Timestamp) {
         final dt = ts.toDate();
-        if (dt.isAfter(startOfDay) && dt.isBefore(endOfDay.add(const Duration(seconds: 1)))) {
+        if (dt.isAfter(startOfDay) &&
+            dt.isBefore(endOfDay.add(const Duration(seconds: 1)))) {
           if (confirmed.containsKey(period) && doc['status'] == 'confirmed') {
             confirmed[period] = true;
           }
@@ -295,97 +297,116 @@ class _NutritionScreenState extends State<NutritionScreen> {
             ),
             const SizedBox(height: 16),
             Flexible(
-              child: isConfirmed
-                  ? const Icon(
-                      Icons.check_circle,
-                      color: Colors.green,
-                      size: 40,
-                    )
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ElevatedButton(
-                          onPressed: _isWithinMealTime(title)
-                              ? () async {
-                                  if (_mealConfirmed[title] == true) return;
-                                  setState(() {
-                                    _mealConfirmed[title] = true;
-                                  });
-                                  final user = FirebaseAuth.instance.currentUser;
-                                  if (user != null) {
-                                    await FirebaseFirestore.instance
-                                        .collection('nutrition_logs')
-                                        .add({
-                                          'patient_id': user.uid,
-                                          'period': title,
-                                          'timestamp': Timestamp.now(),
-                                          'status': 'confirmed',
-                                        });
-                                    final userDoc = await FirebaseFirestore.instance
-                                        .collection('users')
-                                        .doc(user.uid)
-                                        .get();
-                                    final patientName =
-                                        userDoc.data()?['name'] ?? 'Older adult';
-                                    final relationSnapshot =
+              child:
+                  isConfirmed
+                      ? const Icon(
+                        Icons.check_circle,
+                        color: Colors.green,
+                        size: 40,
+                      )
+                      : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ElevatedButton(
+                            onPressed:
+                                _isWithinMealTime(title)
+                                    ? () async {
+                                      if (_mealConfirmed[title] == true) return;
+                                      setState(() {
+                                        _mealConfirmed[title] = true;
+                                      });
+                                      final user =
+                                          FirebaseAuth.instance.currentUser;
+                                      if (user != null) {
                                         await FirebaseFirestore.instance
-                                            .collection('caregiver_patients')
-                                            .where('patient_id', isEqualTo: user.uid)
-                                            .get();
-                                    final caregiverIds = relationSnapshot.docs
-                                        .map((doc) => doc['caregiver_id'])
-                                        .toSet();
-                                    for (var caregiverId in caregiverIds) {
-                                      await NotificationService().createNotification(
-                                        caregiverId: caregiverId,
-                                        patientId: user.uid,
-                                        message: '$patientName confirmed $title',
-                                        type: 'nutrition',
-                                      );
+                                            .collection('nutrition_logs')
+                                            .add({
+                                              'patient_id': user.uid,
+                                              'period': title,
+                                              'timestamp': Timestamp.now(),
+                                              'status': 'confirmed',
+                                            });
+                                        final userDoc =
+                                            await FirebaseFirestore.instance
+                                                .collection('users')
+                                                .doc(user.uid)
+                                                .get();
+                                        final patientName =
+                                            userDoc.data()?['name'] ??
+                                            'Older adult';
+                                        final relationSnapshot =
+                                            await FirebaseFirestore.instance
+                                                .collection(
+                                                  'caregiver_patients',
+                                                )
+                                                .where(
+                                                  'patient_id',
+                                                  isEqualTo: user.uid,
+                                                )
+                                                .get();
+                                        final caregiverIds =
+                                            relationSnapshot.docs
+                                                .map(
+                                                  (doc) => doc['caregiver_id'],
+                                                )
+                                                .toSet();
+                                        for (var caregiverId in caregiverIds) {
+                                          await NotificationService()
+                                              .createNotification(
+                                                caregiverId: caregiverId,
+                                                patientId: user.uid,
+                                                message:
+                                                    '$patientName confirmed $title',
+                                                type: 'nutrition',
+                                              );
+                                        }
+                                        ScaffoldMessenger.of(
+                                          context,
+                                        ).showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              '$title confirmed and saved!',
+                                            ),
+                                            backgroundColor: Colors.green,
+                                          ),
+                                        );
+                                      }
                                     }
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('$title confirmed and saved!'),
-                                        backgroundColor: Colors.green,
-                                      ),
-                                    );
-                                  }
-                                }
-                              : null,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.green,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(8),
+                                    : null,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 16,
+                              ),
                             ),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 16,
-                            ),
-                          ),
-                          child: const Text(
-                            'Confirm',
-                            style: TextStyle(
-                              fontSize: 20,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ),
-                        if (!_isWithinMealTime(title))
-                          const Padding(
-                            padding: EdgeInsets.only(top: 8.0),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                'Fora do horário de confirmação',
-                                style: TextStyle(
-                                  color: Colors.red,
-                                  fontSize: 13,
-                                ),
+                            child: const Text(
+                              'Confirm',
+                              style: TextStyle(
+                                fontSize: 20,
+                                color: Colors.white,
                               ),
                             ),
                           ),
-                      ],
-                    ),
+                          if (!_isWithinMealTime(title))
+                            const Padding(
+                              padding: EdgeInsets.only(top: 8.0),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'Fora do horário de confirmação',
+                                  style: TextStyle(
+                                    color: Colors.red,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
             ),
           ],
         ),

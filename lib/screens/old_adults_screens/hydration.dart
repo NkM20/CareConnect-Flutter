@@ -43,12 +43,19 @@ class _HydrationScreenState extends State<HydrationScreen> {
     final today = DateTime.now();
     final startOfDay = DateTime(today.year, today.month, today.day, 0, 0, 0);
     final endOfDay = DateTime(today.year, today.month, today.day, 23, 59, 59);
-    final query = await FirebaseFirestore.instance
-        .collection('hydration_logs')
-        .where('patient_id', isEqualTo: user.uid)
-        .where('timestamp', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
-        .where('timestamp', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay))
-        .get();
+    final query =
+        await FirebaseFirestore.instance
+            .collection('hydration_logs')
+            .where('patient_id', isEqualTo: user.uid)
+            .where(
+              'timestamp',
+              isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay),
+            )
+            .where(
+              'timestamp',
+              isLessThanOrEqualTo: Timestamp.fromDate(endOfDay),
+            )
+            .get();
     final Map<String, bool> confirmed = {
       'Morning': false,
       'Afternoon': false,
