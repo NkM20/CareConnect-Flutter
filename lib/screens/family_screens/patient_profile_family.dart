@@ -45,7 +45,7 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
     try {
       await fetchPatient();
       await fetchTasks();
-      await fetchAlerts();
+      await fetchGeneratedAlerts();
       await fetchCaregivers();
     } catch (e, st) {
       debugPrint('Error in fetchAll: $e\n$st');
@@ -86,6 +86,104 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
           'id': doc.id,
         };
       }).toList();
+    });
+  }
+
+  Future<void> fetchGeneratedAlerts() async {
+    if (patientUid == null) return;
+    List<Map<String, dynamic>> generatedAlerts = [];
+    final patientName = patient?['name'] ?? '';
+
+    // Tasks
+    final taskSnapshot = await FirebaseFirestore.instance
+        .collection('tasks')
+        .where('patient_id', isEqualTo: patientUid)
+        .get();
+    for (var doc in taskSnapshot.docs) {
+      final data = doc.data();
+      if ((data['status'] ?? '') == 'missed') {
+        generatedAlerts.add({
+          'message': "$patientName missed ${data['name']} at ${data['time'] ?? ''}",
+          'date': data['date'],
+        });
+      }
+    }
+
+    // Check-in logs
+    final checkinSnapshot = await FirebaseFirestore.instance
+        .collection('checkin_logs')
+        .where('patient_id', isEqualTo: patientUid)
+        .get();
+    for (var doc in checkinSnapshot.docs) {
+      final data = doc.data();
+      if ((data['status'] ?? '') == 'missed') {
+        final timestamp = data['timestamp'];
+        String timeStr = '';
+        if (timestamp is Timestamp) {
+          final t = timestamp.toDate();
+          timeStr = "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}";
+        }
+        generatedAlerts.add({
+          'message': "$patientName missed ${data['timeOfDay']} Check-In at $timeStr",
+          'date': timestamp,
+        });
+      }
+    }
+
+    // Hydration logs
+    final hydrationSnapshot = await FirebaseFirestore.instance
+        .collection('hydration_logs')
+        .where('patient_id', isEqualTo: patientUid)
+        .get();
+    for (var doc in hydrationSnapshot.docs) {
+      final data = doc.data();
+      if ((data['status'] ?? '') == 'missed') {
+        final timestamp = data['timestamp'];
+        String timeStr = '';
+        if (timestamp is Timestamp) {
+          final t = timestamp.toDate();
+          timeStr = "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}";
+        }
+        generatedAlerts.add({
+          'message': "$patientName missed ${data['period']} Hydration at $timeStr",
+          'date': timestamp,
+        });
+      }
+    }
+
+    // Nutrition logs
+    final nutritionSnapshot = await FirebaseFirestore.instance
+        .collection('nutrition_logs')
+        .where('patient_id', isEqualTo: patientUid)
+        .get();
+    for (var doc in nutritionSnapshot.docs) {
+      final data = doc.data();
+      if ((data['status'] ?? '') == 'missed') {
+        final timestamp = data['timestamp'];
+        String timeStr = '';
+        if (timestamp is Timestamp) {
+          final t = timestamp.toDate();
+          timeStr = "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}";
+        }
+        generatedAlerts.add({
+          'message': "$patientName missed ${(data['period'] ?? data['timeOfDay'])} Nutrition at $timeStr",
+          'date': timestamp,
+        });
+      }
+    }
+
+    // Sort by date descending
+    generatedAlerts.sort((a, b) {
+      final aDate = a['date'];
+      final bDate = b['date'];
+      if (aDate is Timestamp && bDate is Timestamp) {
+        return bDate.compareTo(aDate);
+      }
+      return 0;
+    });
+
+    setState(() {
+      alerts = generatedAlerts;
     });
   }
 
@@ -404,30 +502,93 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
   void _showRemoveConfirmation(BuildContext context) {
     showDialog(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Remove Patient'),
-          content: const Text(
-            'Are you sure you want to remove this patient from CareConnect?',
+      builder: (context) => Dialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 350),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircleAvatar(
+                  radius: 32,
+                  backgroundColor: Colors.red,
+                  child: Icon(
+                    Icons.warning_amber_rounded,
+                    color: Colors.white,
+                    size: 38,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Remove ${patient?['name'] ?? 'patient'}?',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Are you sure you want to remove this patient from your care list? You will no longer have access to their information.',
+                  style: TextStyle(fontSize: 15, color: Colors.black54),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton.icon(
+                      icon: const Icon(Icons.cancel, color: Colors.black54),
+                      label: const Text(
+                        'Cancel',
+                        style: TextStyle(color: Colors.black),
+                      ),
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        backgroundColor: Colors.grey.shade200,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    ElevatedButton.icon(
+                      icon: const Icon(Icons.delete, color: Colors.white),
+                      label: const Text(
+                        'Remove',
+                        style: TextStyle(fontSize: 16, color: Colors.white),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('[${patient?['name'] ?? 'Patient'} removed successfully.')),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Patient removed successfully')),
-                );
-              },
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('Remove'),
-            ),
-          ],
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -765,7 +926,7 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
             TextButton(
               onPressed: () => Navigator.pushNamed(context, '/manage_patients_family'),
               child: const Text(
-                'Patients',
+                'Family Members',
                 style: TextStyle(
                   color: Colors.blue, // Azul quando está nesta página
                 ),
@@ -801,15 +962,10 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
               // Painel lateral (banner vertical)
               Container(
                 width: 320,
-                height: constraints.maxHeight,
+                // Remove height and margin, update color
                 decoration: const BoxDecoration(
-                  color: Color(0xFF424242),
-                  borderRadius: BorderRadius.only(
-                    topRight: Radius.circular(32),
-                    bottomRight: Radius.circular(32),
-                  ),
+                  color: Color.fromARGB(255, 161, 161, 161),
                 ),
-                margin: const EdgeInsets.only(top: 18, left: 0, bottom: 0),
                 padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -908,11 +1064,20 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    IconButton(
-                      icon: const Icon(Icons.delete_forever, color: Colors.red, size: 32),
-                      tooltip: 'Remove from CareConnect',
-                      onPressed: () => _showRemoveConfirmation(context),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () => _showRemoveConfirmation(context),
+                        icon: const Icon(Icons.delete, color: Colors.white, size: 20),
+                        label: const Text('Remove Patient', style: TextStyle(color: Colors.white, fontSize: 16)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          elevation: 0,
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -964,9 +1129,28 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                               const Text('No tasks assigned.', style: TextStyle(color: Colors.grey)),
                                             LayoutBuilder(
                                               builder: (context, constraints) {
-                                                final nameCol = constraints.maxWidth * 0.45;
-                                                final hourCol = constraints.maxWidth * 0.20;
-                                                final statusCol = constraints.maxWidth * 0.25;
+                                                final nameCol = constraints.maxWidth * 0.32;
+                                                final dateCol = constraints.maxWidth * 0.18;
+                                                final hourCol = constraints.maxWidth * 0.18;
+                                                final statusCol = constraints.maxWidth * 0.22;
+                                                final sortedTasks = List<Map<String, dynamic>>.from(tasks);
+                                                sortedTasks.sort((a, b) {
+                                                  DateTime getDateTime(dynamic date) {
+                                                    if (date is Timestamp) return date.toDate();
+                                                    if (date is DateTime) return date;
+                                                    if (date is String && date.isNotEmpty) {
+                                                      try {
+                                                        return DateTime.parse(date);
+                                                      } catch (_) {
+                                                        return DateTime(1970);
+                                                      }
+                                                    }
+                                                    return DateTime(1970);
+                                                  }
+                                                  final aDt = getDateTime(a['date']);
+                                                  final bDt = getDateTime(b['date']);
+                                                  return bDt.compareTo(aDt);
+                                                });
                                                 return Column(
                                                   children: [
                                                     Row(
@@ -980,6 +1164,18 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                                               color: Colors.black54,
                                                               fontSize: 15,
                                                             ),
+                                                          ),
+                                                        ),
+                                                        SizedBox(
+                                                          width: dateCol,
+                                                          child: const Text(
+                                                            'Date',
+                                                            style: TextStyle(
+                                                              fontWeight: FontWeight.bold,
+                                                              color: Colors.black54,
+                                                              fontSize: 15,
+                                                            ),
+                                                            textAlign: TextAlign.center,
                                                           ),
                                                         ),
                                                         SizedBox(
@@ -1011,12 +1207,12 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                                     const SizedBox(height: 6),
                                                     Container(
                                                       height: 260,
-                                                      child: tasks.isEmpty
+                                                      child: sortedTasks.isEmpty
                                                           ? const SizedBox.shrink()
                                                           : ListView.builder(
-                                                              itemCount: tasks.length,
+                                                              itemCount: sortedTasks.length,
                                                               itemBuilder: (context, idx) {
-                                                                final task = tasks[idx];
+                                                                final task = sortedTasks[idx];
                                                                 return Container(
                                                                   margin: const EdgeInsets.only(bottom: 8),
                                                                   child: Row(
@@ -1027,6 +1223,14 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                                                           task['name'] ?? '-',
                                                                           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
                                                                           overflow: TextOverflow.ellipsis,
+                                                                        ),
+                                                                      ),
+                                                                      SizedBox(
+                                                                        width: dateCol,
+                                                                        child: Text(
+                                                                          _formatDate(task['date'], timeOnly: false).split(' ').first,
+                                                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.blueGrey),
+                                                                          textAlign: TextAlign.center,
                                                                         ),
                                                                       ),
                                                                       SizedBox(
@@ -1308,26 +1512,21 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                                     itemCount: alerts.length,
                                                     itemBuilder: (context, idx) {
                                                       final alert = alerts[idx];
-                                                      return Container(
-                                                        margin: const EdgeInsets.only(bottom: 10),
-                                                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                                                        decoration: BoxDecoration(
-                                                          color: Colors.orange[50],
-                                                          borderRadius: BorderRadius.circular(8),
-                                                        ),
+                                                      return Padding(
+                                                        padding: const EdgeInsets.symmetric(vertical: 4.0),
                                                         child: Row(
-                                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                                           children: [
-                                                            Flexible(
+                                                            const Icon(
+                                                              Icons.warning,
+                                                              size: 18,
+                                                              color: Colors.red,
+                                                            ),
+                                                            const SizedBox(width: 8),
+                                                            Expanded(
                                                               child: Text(
                                                                 alert['message'] ?? '-',
-                                                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-                                                                overflow: TextOverflow.ellipsis,
+                                                                style: const TextStyle(fontSize: 16),
                                                               ),
-                                                            ),
-                                                            Text(
-                                                              _formatDate(alert['date']),
-                                                              style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 14),
                                                             ),
                                                           ],
                                                         ),

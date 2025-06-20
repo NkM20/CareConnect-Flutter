@@ -465,11 +465,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Text(
                   'Dashboard',
                   style: TextStyle(
-                    color:
-                        ModalRoute.of(context)?.settings.name ==
-                                '/family_dashboard'
-                            ? Colors.blue
-                            : Colors.black,
+                    color: ModalRoute.of(context)?.settings.name == '/family_dashboard'
+                        ? Colors.blue
+                        : Colors.black,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              TextButton(
+                onPressed: () {
+                  Navigator.pushNamed(context, '/manage_patients_family');
+                },
+                child: Text(
+                  'Family Members',
+                  style: TextStyle(
+                    color: ModalRoute.of(context)?.settings.name == '/manage_patients_family'
+                        ? Colors.blue
+                        : Colors.black,
                   ),
                 ),
               ),
