@@ -404,30 +404,93 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
   void _showRemoveConfirmation(BuildContext context) {
     showDialog(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: const Text('Remove Patient'),
-          content: const Text(
-            'Are you sure you want to remove this patient from CareConnect?',
+      builder: (context) => Dialog(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 350),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const CircleAvatar(
+                  radius: 32,
+                  backgroundColor: Colors.red,
+                  child: Icon(
+                    Icons.warning_amber_rounded,
+                    color: Colors.white,
+                    size: 38,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Remove ${patient?['name'] ?? 'patient'}?',
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Are you sure you want to remove this patient from your care list? You will no longer have access to their information.',
+                  style: TextStyle(fontSize: 15, color: Colors.black54),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton.icon(
+                      icon: const Icon(Icons.cancel, color: Colors.black54),
+                      label: const Text(
+                        'Cancel',
+                        style: TextStyle(color: Colors.black),
+                      ),
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: TextButton.styleFrom(
+                        backgroundColor: Colors.grey.shade200,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    ElevatedButton.icon(
+                      icon: const Icon(Icons.delete, color: Colors.white),
+                      label: const Text(
+                        'Remove',
+                        style: TextStyle(fontSize: 16, color: Colors.white),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.red,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      onPressed: () {
+                        Navigator.of(context).pop();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text('[${patient?['name'] ?? 'Patient'} removed successfully.')),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Patient removed successfully')),
-                );
-              },
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('Remove'),
-            ),
-          ],
-        );
-      },
+        ),
+      ),
     );
   }
 
@@ -765,7 +828,7 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
             TextButton(
               onPressed: () => Navigator.pushNamed(context, '/manage_patients_family'),
               child: const Text(
-                'Patients',
+                'Family Members',
                 style: TextStyle(
                   color: Colors.blue, // Azul quando está nesta página
                 ),
@@ -801,15 +864,10 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
               // Painel lateral (banner vertical)
               Container(
                 width: 320,
-                height: constraints.maxHeight,
+                // Remove height and margin, update color
                 decoration: const BoxDecoration(
-                  color: Color(0xFF424242),
-                  borderRadius: BorderRadius.only(
-                    topRight: Radius.circular(32),
-                    bottomRight: Radius.circular(32),
-                  ),
+                  color: Color.fromARGB(255, 161, 161, 161),
                 ),
-                margin: const EdgeInsets.only(top: 18, left: 0, bottom: 0),
                 padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -908,11 +966,20 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                         ),
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    IconButton(
-                      icon: const Icon(Icons.delete_forever, color: Colors.red, size: 32),
-                      tooltip: 'Remove from CareConnect',
-                      onPressed: () => _showRemoveConfirmation(context),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () => _showRemoveConfirmation(context),
+                        icon: const Icon(Icons.delete, color: Colors.white, size: 20),
+                        label: const Text('Remove Patient', style: TextStyle(color: Colors.white, fontSize: 16)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.red,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          elevation: 0,
+                        ),
+                      ),
                     ),
                   ],
                 ),

@@ -365,7 +365,7 @@ class _ManagePatientsFamilyScreenState extends State<ManagePatientsFamilyScreen>
             TextButton(
               onPressed: () {},
               child: const Text(
-                'Patients',
+                'Family Members',
                 style: TextStyle(
                   color: Colors.blue,
                 ),
