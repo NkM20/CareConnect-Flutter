@@ -32,6 +32,42 @@ class _HydrationScreenState extends State<HydrationScreen> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    _fetchHydrationConfirmations();
+  }
+
+  Future<void> _fetchHydrationConfirmations() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final today = DateTime.now();
+    final startOfDay = DateTime(today.year, today.month, today.day, 0, 0, 0);
+    final endOfDay = DateTime(today.year, today.month, today.day, 23, 59, 59);
+    final query = await FirebaseFirestore.instance
+        .collection('hydration_logs')
+        .where('patient_id', isEqualTo: user.uid)
+        .where('timestamp', isGreaterThanOrEqualTo: Timestamp.fromDate(startOfDay))
+        .where('timestamp', isLessThanOrEqualTo: Timestamp.fromDate(endOfDay))
+        .get();
+    final Map<String, bool> confirmed = {
+      'Morning': false,
+      'Afternoon': false,
+      'Evening': false,
+    };
+    for (var doc in query.docs) {
+      final period = doc['period'];
+      print('Firestore hydration log: period=$period, data=${doc.data()}');
+      if (confirmed.containsKey(period) && doc['status'] == 'confirmed') {
+        confirmed[period] = true;
+      }
+    }
+    setState(() {
+      _hydrationConfirmed.clear();
+      _hydrationConfirmed.addAll(confirmed);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
