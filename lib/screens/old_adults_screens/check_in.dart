@@ -2,6 +2,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../../services/firestore_service.dart';
+import '../../services/notification_service.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class CheckInScreen extends StatefulWidget {
   const CheckInScreen({super.key});
@@ -18,7 +20,6 @@ class _CheckInScreenState extends State<CheckInScreen> {
     'Morning': false,
     'Evening': false,
   };
-
 
   int _currentHour = 0;
   int _currentMinute = 0;
@@ -100,14 +101,20 @@ class _CheckInScreenState extends State<CheckInScreen> {
               onPressed: () {
                 Navigator.pushNamed(context, '/old_adult_dashboard');
               },
-              child: const Text('Dashboard', style: TextStyle(color: Colors.blue)),
+              child: const Text(
+                'Dashboard',
+                style: TextStyle(color: Colors.blue),
+              ),
             ),
             const SizedBox(width: 16),
             TextButton(
               onPressed: () {
                 Navigator.pushNamed(context, '/manage_caregivers');
               },
-              child: const Text('Caregivers', style: TextStyle(color: Colors.black)),
+              child: const Text(
+                'Caregivers',
+                style: TextStyle(color: Colors.black),
+              ),
             ),
             const Spacer(),
           ],
@@ -157,7 +164,9 @@ class _CheckInScreenState extends State<CheckInScreen> {
                           Navigator.of(context).pop();
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Emergency activated! Help is on the way.'),
+                              content: Text(
+                                'Emergency activated! Help is on the way.',
+                              ),
                               backgroundColor: Colors.red,
                             ),
                           );
@@ -213,7 +222,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                     time: 'By 10:00 am',
                     icon: Icons.wb_sunny,
                     iconColor: Colors.amber,
-                    backgroundColor: Colors.yellow.shade100, 
+                    backgroundColor: Colors.yellow.shade100,
                   ),
                   _buildCheckInCard(
                     context: context,
@@ -221,7 +230,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                     time: 'By 10:00 pm',
                     icon: Icons.nightlight_round,
                     iconColor: Colors.indigo,
-                    backgroundColor: Colors.indigo.shade100, 
+                    backgroundColor: Colors.indigo.shade100,
                   ),
                 ],
               ),
@@ -238,7 +247,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
     required String time,
     required IconData icon,
     required Color iconColor,
-    required Color backgroundColor, 
+    required Color backgroundColor,
   }) {
     final isConfirmed = _checkInConfirmed[timeOfDay] ?? false;
 
@@ -263,21 +272,32 @@ class _CheckInScreenState extends State<CheckInScreen> {
       DateTime unlockTime;
       if (timeOfDay == 'Morning') {
         if (now.hour >= lockHour) {
-          unlockTime = DateTime(now.year, now.month, now.day + 1, unlockHour, 0, 0);
+          unlockTime = DateTime(
+            now.year,
+            now.month,
+            now.day + 1,
+            unlockHour,
+            0,
+            0,
+          );
         } else if (now.hour < unlockHour) {
-
           unlockTime = DateTime(now.year, now.month, now.day, unlockHour, 0, 0);
         } else {
           unlockTime = now;
         }
       } else {
-
         if (now.hour >= lockHour) {
-          unlockTime = DateTime(now.year, now.month, now.day + 1, unlockHour, 0, 0);
+          unlockTime = DateTime(
+            now.year,
+            now.month,
+            now.day + 1,
+            unlockHour,
+            0,
+            0,
+          );
         } else if (now.hour < unlockHour) {
           unlockTime = DateTime(now.year, now.month, now.day, unlockHour, 0, 0);
         } else {
-
           unlockTime = now;
         }
       }
@@ -293,7 +313,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
         margin: const EdgeInsets.symmetric(horizontal: 8.0),
         padding: const EdgeInsets.all(24.0),
         decoration: BoxDecoration(
-          color: backgroundColor, 
+          color: backgroundColor,
           borderRadius: BorderRadius.circular(16),
           boxShadow: [
             BoxShadow(
@@ -307,59 +327,102 @@ class _CheckInScreenState extends State<CheckInScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 70,
-              color: iconColor,
-            ),
+            Icon(icon, size: 70, color: iconColor),
             const SizedBox(height: 20),
             Text(
               timeOfDay,
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             Text(
               time,
-              style: const TextStyle(
-                fontSize: 18,
-                color: Colors.grey,
-              ),
+              style: const TextStyle(fontSize: 18, color: Colors.grey),
             ),
             const SizedBox(height: 20),
             SizedBox(
               height: 50,
-              child: isConfirmed
-                  ? const Icon(Icons.check_circle, color: Colors.green, size: 50)
-                  : ElevatedButton(
-                      onPressed: isButtonEnabled
-                          ? () async {
-                              setState(() {
-                                _checkInConfirmed[timeOfDay] = true;
-                              });
-                              final olderAdultId = user?.uid ?? '';
-                              await _firestoreService.addCheckIn(
-                                olderAdultId: olderAdultId,
-                                timeOfDay: timeOfDay,
-                              );
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('$timeOfDay Check-In Confirmed')),
-                              );
-                            }
-                          : null, 
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: isButtonEnabled ? Colors.green : Colors.grey,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+              child:
+                  isConfirmed
+                      ? const Icon(
+                        Icons.check_circle,
+                        color: Colors.green,
+                        size: 50,
+                      )
+                      : ElevatedButton(
+                        onPressed:
+                            isButtonEnabled
+                                ? () async {
+                                  if (_checkInConfirmed[timeOfDay] == true)
+                                    return;
+
+                                  setState(() {
+                                    _checkInConfirmed[timeOfDay] = true;
+                                  });
+
+                                  final uid = user?.uid ?? '';
+                                  await _firestoreService.addCheckIn(
+                                    olderAdultId: uid,
+                                    timeOfDay: timeOfDay,
+                                  );
+
+                                  // 🔎 Buscar nome do paciente
+                                  final userDoc =
+                                      await FirebaseFirestore.instance
+                                          .collection('users')
+                                          .doc(uid)
+                                          .get();
+                                  final patientName =
+                                      userDoc.data()?['name'] ?? 'Older adult';
+
+                                  // 🔔 Buscar cuidadores e enviar notificação (sem duplicar)
+                                  final caregiversSnapshot =
+                                      await FirebaseFirestore.instance
+                                          .collection('caregiver_patients')
+                                          .where('patient_id', isEqualTo: uid)
+                                          .get();
+
+                                  final caregiverIds =
+                                      caregiversSnapshot.docs
+                                          .map((doc) => doc['caregiver_id'])
+                                          .toSet(); // evitar duplicados
+
+                                  for (final caregiverId in caregiverIds) {
+                                    await NotificationService().createNotification(
+                                      caregiverId: caregiverId,
+                                      patientId: uid,
+                                      message:
+                                          '$patientName confirmed $timeOfDay check-in',
+                                      type: 'check_in',
+                                    );
+                                  }
+
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        '$timeOfDay Check-In Confirmed',
+                                      ),
+                                    ),
+                                  );
+                                }
+                                : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor:
+                              isButtonEnabled ? Colors.green : Colors.grey,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        child: Text(
+                          'Check-In',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            color: Colors.white,
+                          ),
+                        ),
                       ),
-                      child: Text(
-                        'Check-In',
-                        style: const TextStyle(fontSize: 18, color: Colors.white),
-                      ),
-                    ),
             ),
             // Countdown timer
             if (!isButtonEnabled && !isConfirmed)

@@ -288,6 +288,7 @@ class _HydrationScreenState extends State<HydrationScreen> {
                                 'period': period,
                                 'amount_ml': amountMl,
                                 'timestamp': Timestamp.now(),
+                                'status': 'confirmed',
                               });
 
                           // Buscar nome do paciente

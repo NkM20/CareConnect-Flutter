@@ -288,6 +288,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                                   'patient_id': user.uid,
                                   'period': title,
                                   'timestamp': Timestamp.now(),
+                                  'status': 'confirmed',
                                 });
 
                             final userDoc =
@@ -308,7 +309,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                             final caregiverIds =
                                 relationSnapshot.docs
                                     .map((doc) => doc['caregiver_id'])
-                                    .toSet(); 
+                                    .toSet();
 
                             for (var caregiverId in caregiverIds) {
                               await NotificationService().createNotification(
