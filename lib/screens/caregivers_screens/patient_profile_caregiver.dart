@@ -48,7 +48,7 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
     try {
       await fetchPatient();
       await fetchTasks();
-      await fetchAlerts();
+      await fetchGeneratedAlerts();
       await fetchCaregivers();
       await fetchMedications();
     } catch (e, st) {
@@ -86,6 +86,104 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
           'id': doc.id,
         };
       }).toList();
+    });
+  }
+
+  Future<void> fetchGeneratedAlerts() async {
+    if (patientUid == null) return;
+    List<Map<String, dynamic>> generatedAlerts = [];
+    final patientName = patient?['name'] ?? '';
+
+    // Tasks
+    final taskSnapshot = await FirebaseFirestore.instance
+        .collection('tasks')
+        .where('patient_id', isEqualTo: patientUid)
+        .get();
+    for (var doc in taskSnapshot.docs) {
+      final data = doc.data();
+      if ((data['status'] ?? '') == 'missed') {
+        generatedAlerts.add({
+          'message': "$patientName missed ${data['name']} at ${data['time'] ?? ''}",
+          'date': data['date'],
+        });
+      }
+    }
+
+    // Check-in logs
+    final checkinSnapshot = await FirebaseFirestore.instance
+        .collection('checkin_logs')
+        .where('patient_id', isEqualTo: patientUid)
+        .get();
+    for (var doc in checkinSnapshot.docs) {
+      final data = doc.data();
+      if ((data['status'] ?? '') == 'missed') {
+        final timestamp = data['timestamp'];
+        String timeStr = '';
+        if (timestamp is Timestamp) {
+          final t = timestamp.toDate();
+          timeStr = "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}";
+        }
+        generatedAlerts.add({
+          'message': "$patientName missed ${data['timeOfDay']} Check-In at $timeStr",
+          'date': timestamp,
+        });
+      }
+    }
+
+    // Hydration logs
+    final hydrationSnapshot = await FirebaseFirestore.instance
+        .collection('hydration_logs')
+        .where('patient_id', isEqualTo: patientUid)
+        .get();
+    for (var doc in hydrationSnapshot.docs) {
+      final data = doc.data();
+      if ((data['status'] ?? '') == 'missed') {
+        final timestamp = data['timestamp'];
+        String timeStr = '';
+        if (timestamp is Timestamp) {
+          final t = timestamp.toDate();
+          timeStr = "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}";
+        }
+        generatedAlerts.add({
+          'message': "$patientName missed ${data['period']} Hydration at $timeStr",
+          'date': timestamp,
+        });
+      }
+    }
+
+    // Nutrition logs
+    final nutritionSnapshot = await FirebaseFirestore.instance
+        .collection('nutrition_logs')
+        .where('patient_id', isEqualTo: patientUid)
+        .get();
+    for (var doc in nutritionSnapshot.docs) {
+      final data = doc.data();
+      if ((data['status'] ?? '') == 'missed') {
+        final timestamp = data['timestamp'];
+        String timeStr = '';
+        if (timestamp is Timestamp) {
+          final t = timestamp.toDate();
+          timeStr = "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}";
+        }
+        generatedAlerts.add({
+          'message': "$patientName missed ${(data['period'] ?? data['timeOfDay'])} Nutrition at $timeStr",
+          'date': timestamp,
+        });
+      }
+    }
+
+    // Sort by date descending
+    generatedAlerts.sort((a, b) {
+      final aDate = a['date'];
+      final bDate = b['date'];
+      if (aDate is Timestamp && bDate is Timestamp) {
+        return bDate.compareTo(aDate);
+      }
+      return 0;
+    });
+
+    setState(() {
+      alerts = generatedAlerts;
     });
   }
 
@@ -1107,9 +1205,10 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                                               const Text('No tasks assigned.', style: TextStyle(color: Colors.grey)),
                                             LayoutBuilder(
                                               builder: (context, constraints) {
-                                                final nameCol = constraints.maxWidth * 0.45;
-                                                final hourCol = constraints.maxWidth * 0.20;
-                                                final statusCol = constraints.maxWidth * 0.25;
+                                                final nameCol = constraints.maxWidth * 0.32;
+                                                final dateCol = constraints.maxWidth * 0.18;
+                                                final hourCol = constraints.maxWidth * 0.18;
+                                                final statusCol = constraints.maxWidth * 0.22;
                                                 return Column(
                                                   children: [
                                                     Row(
@@ -1123,6 +1222,18 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                                                               color: Colors.black54,
                                                               fontSize: 15,
                                                             ),
+                                                          ),
+                                                        ),
+                                                        SizedBox(
+                                                          width: dateCol,
+                                                          child: const Text(
+                                                            'Date',
+                                                            style: TextStyle(
+                                                              fontWeight: FontWeight.bold,
+                                                              color: Colors.black54,
+                                                              fontSize: 15,
+                                                            ),
+                                                            textAlign: TextAlign.center,
                                                           ),
                                                         ),
                                                         SizedBox(
@@ -1170,6 +1281,14 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                                                                           task['name'] ?? '-',
                                                                           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
                                                                           overflow: TextOverflow.ellipsis,
+                                                                        ),
+                                                                      ),
+                                                                      SizedBox(
+                                                                        width: dateCol,
+                                                                        child: Text(
+                                                                          _formatDate(task['date'], timeOnly: false).split(' ').first,
+                                                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.blueGrey),
+                                                                          textAlign: TextAlign.center,
                                                                         ),
                                                                       ),
                                                                       SizedBox(
@@ -1519,26 +1638,21 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                                                     itemCount: alerts.length,
                                                     itemBuilder: (context, idx) {
                                                       final alert = alerts[idx];
-                                                      return Container(
-                                                        margin: const EdgeInsets.only(bottom: 10),
-                                                        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
-                                                        decoration: BoxDecoration(
-                                                          color: Colors.orange[50],
-                                                          borderRadius: BorderRadius.circular(8),
-                                                        ),
+                                                      return Padding(
+                                                        padding: const EdgeInsets.symmetric(vertical: 4.0),
                                                         child: Row(
-                                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                                           children: [
-                                                            Flexible(
+                                                            const Icon(
+                                                              Icons.warning,
+                                                              size: 18,
+                                                              color: Colors.red,
+                                                            ),
+                                                            const SizedBox(width: 8),
+                                                            Expanded(
                                                               child: Text(
                                                                 alert['message'] ?? '-',
-                                                                style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-                                                                overflow: TextOverflow.ellipsis,
+                                                                style: const TextStyle(fontSize: 16),
                                                               ),
-                                                            ),
-                                                            Text(
-                                                              _formatDate(alert['date']),
-                                                              style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 14),
                                                             ),
                                                           ],
                                                         ),
