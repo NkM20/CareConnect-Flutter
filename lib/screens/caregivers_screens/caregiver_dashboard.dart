@@ -131,6 +131,10 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
     for (var doc in taskSnapshot.docs) {
       final data = doc.data();
       data['patient_name'] = patient['name'];
+      // Ensure all relevant fields for UI
+      data['type'] = 'task';
+      data['status'] = data['status'] ?? 'pending';
+      data['time'] = data['time'] ?? '';
       _todayTasks.add(data);
 
       if (data['status'] == 'missed') {
@@ -152,21 +156,24 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
 
     for (var doc in checkinSnapshot.docs) {
       final data = doc.data();
-      final time = (data['timestamp'] as Timestamp).toDate();
-      if (time.year == today.year &&
-          time.month == today.month &&
-          time.day == today.day) {
-        final status = data['status'] ?? 'confirmed';
-        _todayTasks.add({
-          'name': '${data['timeOfDay']} Check-In',
-          'patient_name': patient['name'],
-          'time': '${time.hour}:${time.minute.toString().padLeft(2, '0')}',
-          'status': status,
-        });
-        if (status == 'missed') {
-          _alerts.add(
-            "${patient['name']} missed ${data['timeOfDay']} Check-In at ${time.hour}:${time.minute.toString().padLeft(2, '0')}",
-          );
+      final timestamp = data['timestamp'];
+      if (timestamp is Timestamp) {
+        final time = timestamp.toDate();
+        if (time.year == today.year &&
+            time.month == today.month &&
+            time.day == today.day) {
+          final status = data['status'] ?? 'confirmed';
+          _todayTasks.add({
+            'name': '${data['timeOfDay']} Check-In',
+            'patient_name': patient['name'],
+            'time': '${time.hour}:${time.minute.toString().padLeft(2, '0')}',
+            'status': status,
+          });
+          if (status == 'missed') {
+            _alerts.add(
+              "${patient['name']} missed ${data['timeOfDay']} Check-In at ${time.hour}:${time.minute.toString().padLeft(2, '0')}",
+            );
+          }
         }
       }
     }
@@ -180,21 +187,24 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
 
     for (var doc in hydrationSnapshot.docs) {
       final data = doc.data();
-      final time = (data['timestamp'] as Timestamp).toDate();
-      if (time.year == today.year &&
-          time.month == today.month &&
-          time.day == today.day) {
-        final status = data['status'] ?? 'hydration';
-        _todayTasks.add({
-          'name': '${data['period']} Hydration',
-          'patient_name': patient['name'],
-          'time': '${time.hour}:${time.minute.toString().padLeft(2, '0')}',
-          'status': status,
-        });
-        if (status == 'missed') {
-          _alerts.add(
-            "${patient['name']} missed ${data['period']} Hydration at ${time.hour}:${time.minute.toString().padLeft(2, '0')}",
-          );
+      final timestamp = data['timestamp'];
+      if (timestamp is Timestamp) {
+        final time = timestamp.toDate();
+        if (time.year == today.year &&
+            time.month == today.month &&
+            time.day == today.day) {
+          final status = data['status'] ?? 'hydration';
+          _todayTasks.add({
+            'name': '${data['period']} Hydration',
+            'patient_name': patient['name'],
+            'time': '${time.hour}:${time.minute.toString().padLeft(2, '0')}',
+            'status': status,
+          });
+          if (status == 'missed') {
+            _alerts.add(
+              "${patient['name']} missed ${data['period']} Hydration at ${time.hour}:${time.minute.toString().padLeft(2, '0')}",
+            );
+          }
         }
       }
     }
@@ -208,21 +218,24 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
 
     for (var doc in nutritionSnapshot.docs) {
       final data = doc.data();
-      final time = (data['timestamp'] as Timestamp).toDate();
-      if (time.year == today.year &&
-          time.month == today.month &&
-          time.day == today.day) {
-        final status = data['status'] ?? 'nutrition';
-        _todayTasks.add({
-          'name': '${data['period'] ?? data['timeOfDay']} Nutrition',
-          'patient_name': patient['name'],
-          'time': '${time.hour}:${time.minute.toString().padLeft(2, '0')}',
-          'status': status,
-        });
-        if (status == 'missed') {
-          _alerts.add(
-            "${patient['name']} missed ${data['period'] ?? data['timeOfDay']} Nutrition at ${time.hour}:${time.minute.toString().padLeft(2, '0')}",
-          );
+      final timestamp = data['timestamp'];
+      if (timestamp is Timestamp) {
+        final time = timestamp.toDate();
+        if (time.year == today.year &&
+            time.month == today.month &&
+            time.day == today.day) {
+          final status = data['status'] ?? 'nutrition';
+          _todayTasks.add({
+            'name': '${data['period'] ?? data['timeOfDay']} Nutrition',
+            'patient_name': patient['name'],
+            'time': '${time.hour}:${time.minute.toString().padLeft(2, '0')}',
+            'status': status,
+          });
+          if (status == 'missed') {
+            _alerts.add(
+              "${patient['name']} missed ${data['period'] ?? data['timeOfDay']} Nutrition at ${time.hour}:${time.minute.toString().padLeft(2, '0')}",
+            );
+          }
         }
       }
     }
@@ -630,123 +643,7 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
           ],
         ),
         actions: [
-          StreamBuilder<QuerySnapshot>(
-            stream:
-                FirebaseFirestore.instance
-                    .collection('notifications')
-                    .where(
-                      'caregiver_id',
-                      isEqualTo: FirebaseAuth.instance.currentUser!.uid,
-                    )
-                    .snapshots(),
-            builder: (context, snapshot) {
-              final docs = snapshot.data?.docs ?? [];
-
-              return Stack(
-                children: [
-                  PopupMenuButton(
-                    icon: const Icon(Icons.notifications, color: Colors.black),
-                    onOpened: () async {
-                      // Marcar todas como lidas ao abrir
-                      for (var doc in docs) {
-                        await doc.reference.update({'read': true});
-                      }
-                    },
-                    itemBuilder: (context) {
-                      if (docs.isEmpty) {
-                        return [
-                          const PopupMenuItem(child: Text("No notifications")),
-                        ];
-                      }
-
-                      return docs.map((doc) {
-                        final data = doc.data() as Map<String, dynamic>? ?? {};
-                        final message = data['message'] ?? 'No message';
-                        final type = data['type'] ?? 'default';
-                        final timestamp = data['timestamp'];
-                        final docRef = doc.reference;
-
-                        String timeString = '';
-                        if (timestamp is Timestamp) {
-                          final time = timestamp.toDate();
-                          timeString =
-                              '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
-                        }
-
-                        // Escolhe ícone e cor conforme o tipo
-                        IconData icon;
-                        Color iconColor;
-                        switch (type) {
-                          case 'alert':
-                            icon = Icons.warning_amber_rounded;
-                            iconColor = Colors.red;
-                            break;
-                          case 'task':
-                            icon = Icons.check_circle_outline;
-                            iconColor = Colors.green;
-                            break;
-                          case 'hydration':
-                            icon = Icons.local_drink;
-                            iconColor = Colors.blue;
-                            break;
-                          default:
-                            icon = Icons.notifications;
-                            iconColor = Colors.grey;
-                        }
-
-                        return PopupMenuItem(
-                          child: ListTile(
-                            leading: Icon(icon, color: iconColor),
-                            title: Text(
-                              message,
-                              style: const TextStyle(fontSize: 14),
-                            ),
-                            subtitle: Text(
-                              timeString,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey,
-                              ),
-                            ),
-                            trailing: IconButton(
-                              icon: const Icon(
-                                Icons.delete,
-                                size: 20,
-                                color: Colors.grey,
-                              ),
-                              onPressed: () async {
-                                await docRef.delete();
-                                Navigator.pop(context); // Fecha o dropdown
-                              },
-                            ),
-                          ),
-                        );
-                      }).toList();
-                    },
-                  ),
-                  if (docs.where((d) => !(d['read'] ?? false)).isNotEmpty)
-                    Positioned(
-                      right: 6,
-                      top: 6,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: Colors.red,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          '${docs.where((d) => !(d['read'] ?? false)).length}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
+          NotificationDropdown(),
           IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
             onPressed: () => Navigator.pushNamed(context, '/profile'),
@@ -1585,49 +1482,59 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
-                                    children: const [
-                                      Text(
+                                    children: [
+                                      const Text(
                                         'Summary',
                                         style: TextStyle(
                                           fontWeight: FontWeight.bold,
                                           fontSize: 24,
                                         ),
                                       ),
-                                      SizedBox(height: 16),
+                                      const SizedBox(height: 16),
                                       Text(
                                         'Check-ins Today',
-                                        style: TextStyle(fontSize: 16),
+                                        style: const TextStyle(fontSize: 16),
                                       ),
                                       Text(
-                                        '4 / 5',
-                                        style: TextStyle(
+                                        '	${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('check-in')).where((t) => t['status'] == 'confirmed' || t['status'] == 'done').length} / ${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('check-in')).length}',
+                                        style: const TextStyle(
                                           fontSize: 18,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
-                                      SizedBox(height: 10),
+                                      const SizedBox(height: 10),
                                       Text(
                                         'Medications',
-                                        style: TextStyle(fontSize: 16),
+                                        style: const TextStyle(fontSize: 16),
                                       ),
                                       Text(
-                                        '12 / 15',
-                                        style: TextStyle(
+                                        '	${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('medication') || t['name'].toString().toLowerCase().contains('task')).where((t) => t['status'] == 'confirmed' || t['status'] == 'done').length} / ${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('medication') || t['name'].toString().toLowerCase().contains('task')).length}',
+                                        style: const TextStyle(
                                           fontSize: 18,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
-                                      SizedBox(height: 10),
+                                      const SizedBox(height: 10),
                                       Text(
                                         'SOS',
-                                        style: TextStyle(fontSize: 16),
+                                        style: const TextStyle(fontSize: 16),
                                       ),
-                                      Text(
-                                        '0',
-                                        style: TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                      StreamBuilder<QuerySnapshot>(
+                                        stream: FirebaseFirestore.instance
+                                            .collection('notifications')
+                                            .where('caregiver_id', isEqualTo: FirebaseAuth.instance.currentUser!.uid)
+                                            .where('type', isEqualTo: 'alert')
+                                            .snapshots(),
+                                        builder: (context, snapshot) {
+                                          final sosCount = snapshot.data?.docs.length ?? 0;
+                                          return Text(
+                                            '$sosCount',
+                                            style: const TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          );
+                                        },
                                       ),
                                     ],
                                   ),
@@ -1645,6 +1552,147 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
           },
         ),
       ),
+    );
+  }
+}
+
+class NotificationDropdown extends StatefulWidget {
+  @override
+  _NotificationDropdownState createState() => _NotificationDropdownState();
+}
+
+class _NotificationDropdownState extends State<NotificationDropdown> {
+  bool _dropdownOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot>(
+      stream: FirebaseFirestore.instance
+          .collection('notifications')
+          .where('caregiver_id', isEqualTo: FirebaseAuth.instance.currentUser!.uid)
+          .snapshots(),
+      builder: (context, snapshot) {
+        final docs = snapshot.data?.docs ?? [];
+        return Stack(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.notifications, color: Colors.black),
+              onPressed: () async {
+                setState(() {
+                  _dropdownOpen = !_dropdownOpen;
+                });
+                if (_dropdownOpen) {
+                  // Mark all as read
+                  for (var doc in docs) {
+                    await doc.reference.update({'read': true});
+                  }
+                  showDialog(
+                    context: context,
+                    builder: (context) {
+                      return StatefulBuilder(
+                        builder: (context, setStateDialog) {
+                          return AlertDialog(
+                            title: const Text('Notifications'),
+                            content: SizedBox(
+                              width: 350,
+                              child: docs.isEmpty
+                                  ? const Text('No notifications')
+                                  : ListView(
+                                      shrinkWrap: true,
+                                      children: docs.map((doc) {
+                                        final data = doc.data() as Map<String, dynamic>? ?? {};
+                                        final message = data['message'] ?? 'No message';
+                                        final type = data['type'] ?? 'default';
+                                        final timestamp = data['timestamp'];
+                                        final docRef = doc.reference;
+                                        String timeString = '';
+                                        if (timestamp is Timestamp) {
+                                          final time = timestamp.toDate();
+                                          timeString = '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
+                                        }
+                                        IconData icon;
+                                        Color iconColor;
+                                        switch (type) {
+                                          case 'alert':
+                                            icon = Icons.warning_amber_rounded;
+                                            iconColor = Colors.red;
+                                            break;
+                                          case 'task':
+                                            icon = Icons.check_circle_outline;
+                                            iconColor = Colors.green;
+                                            break;
+                                          case 'hydration':
+                                            icon = Icons.local_drink;
+                                            iconColor = Colors.blue;
+                                            break;
+                                          case 'nutrition':
+                                            icon = Icons.restaurant;
+                                            iconColor = Colors.orange;
+                                            break;
+                                          case 'checkin':
+                                            icon = Icons.access_time;
+                                            iconColor = Colors.purple;
+                                            break;
+                                          default:
+                                            icon = Icons.notifications;
+                                            iconColor = Colors.grey;
+                                        }
+                                        return ListTile(
+                                          leading: Icon(icon, color: iconColor),
+                                          title: Text(message, style: const TextStyle(fontSize: 14)),
+                                          subtitle: Text(timeString, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                                          trailing: IconButton(
+                                            icon: const Icon(Icons.delete, size: 20, color: Colors.grey),
+                                            onPressed: () async {
+                                              await docRef.delete();
+                                              setStateDialog(() {}); // Refresh dialog
+                                            },
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.of(context).pop();
+                                  setState(() {
+                                    _dropdownOpen = false;
+                                  });
+                                },
+                                child: const Text('Close'),
+                              ),
+                            ],
+                          );
+                        },
+                      );
+                    },
+                  );
+                }
+              },
+            ),
+            if (docs.where((d) => !(d['read'] ?? false)).isNotEmpty)
+              Positioned(
+                right: 6,
+                top: 6,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    color: Colors.red,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${docs.where((d) => !(d['read'] ?? false)).length}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

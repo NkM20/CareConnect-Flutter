@@ -1,6 +1,7 @@
+import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 class FamilyDashboard extends StatefulWidget {
   const FamilyDashboard({super.key});
@@ -10,291 +11,301 @@ class FamilyDashboard extends StatefulWidget {
 }
 
 class _FamilyDashboardState extends State<FamilyDashboard> {
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  List<Map<String, dynamic>> patients = [];
-  List<Map<String, dynamic>> alerts = [];
-  List<Map<String, dynamic>> tasks = [];
-  List<Map<String, dynamic>> dailyEvents = [];
-  bool loading = true;
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _taskNameController = TextEditingController();
+  final TextEditingController _taskDescriptionController =
+      TextEditingController();
+  final List<Map<String, dynamic>> _linkedPatients = [];
+  final List<Map<String, dynamic>> _todayTasks = [];
+  final List<String> _alerts = [];
   String familyName = '';
+  String? _selectedPatientId;
 
-  @override
-  void initState() {
-    super.initState();
-    fetchFamilyName();
-    fetchAll();
+  Future<void> linkPatientToFamily(String email) async {
+    try {
+      final querySnapshot =
+          await FirebaseFirestore.instance
+              .collection('users')
+              .where('email', isEqualTo: email)
+              .where('role', isEqualTo: 'older_adult')
+              .get();
+
+      if (querySnapshot.docs.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No older adult found with this email')),
+        );
+        return;
+      }
+
+      final patientId = querySnapshot.docs.first.id;
+      final currentUser = FirebaseAuth.instance.currentUser;
+
+      await FirebaseFirestore.instance.collection('family_patients').add({
+        'family_id': currentUser!.uid,
+        'patient_id': patientId,
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Family member linked successfully')),
+      );
+
+      fetchLinkedPatients();
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error: $e')));
+    }
   }
 
-  Future<void> fetchFamilyName() async {
-    final currentUser = _auth.currentUser;
-    if (currentUser == null) return;
-    final userDoc =
+  Future<void> fetchLinkedPatients() async {
+    final currentUser = FirebaseAuth.instance.currentUser;
+    final familyId = currentUser!.uid;
+
+    final familySnapshot =
         await FirebaseFirestore.instance
             .collection('users')
-            .doc(currentUser.uid)
+            .doc(familyId)
             .get();
-    if (userDoc.exists) {
+
+    if (familySnapshot.exists) {
       setState(() {
-        familyName = userDoc.data()?['name'] ?? '';
+        familyName = familySnapshot.data()!['name'] ?? '';
       });
     }
-  }
 
-  Future<void> fetchAll() async {
-    try {
-      await fetchPatients();
-      await fetchAlerts();
-      await fetchTasks();
-      await fetchDailyEvents();
-    } catch (e, st) {
-      print('Error in fetchAll: $e\n$st');
-    } finally {
-      if (mounted) {
-        setState(() {
-          loading = false;
-        });
-      }
-    }
-  }
-
-  Future<void> fetchPatients() async {
-    final currentUser = _auth.currentUser;
-    if (currentUser == null) return;
-
-    final relationSnapshot =
+    final links =
         await FirebaseFirestore.instance
             .collection('family_patients')
-            .where('family_id', isEqualTo: currentUser.uid)
+            .where('family_id', isEqualTo: familyId)
             .get();
 
-    final patientIds =
-        relationSnapshot.docs.map((doc) => doc['patient_id']).toList();
+    final Set<String> seenPatientIds = {};
+    final List<Map<String, dynamic>> patients = [];
 
-    if (patientIds.isEmpty) {
-      setState(() {
-        patients = [];
-      });
-      return;
+    for (var doc in links.docs) {
+      final patientId = doc['patient_id'];
+      if (seenPatientIds.contains(patientId)) continue;
+      seenPatientIds.add(patientId);
+
+      final patientRef =
+          await FirebaseFirestore.instance
+              .collection('users')
+              .doc(patientId)
+              .get();
+      if (patientRef.exists) {
+        final data = patientRef.data()!..['id'] = patientRef.id;
+        patients.add({
+          'id': patientRef.id,
+          'name': data['name'],
+          'email': data['email'],
+          'image':
+              (data['profileImage'] != null &&
+                      data['profileImage'].toString().startsWith('http'))
+                  ? data['profileImage']
+                  : 'assets/images/default-profile-picture.png',
+          'dob': data['dob'] ?? '',
+        });
+        await fetchTasksForPatient(data);
+      }
     }
 
-    final userSnapshot =
-        await FirebaseFirestore.instance
-            .collection('users')
-            .where(FieldPath.documentId, whereIn: patientIds)
-            .get();
-
     setState(() {
-      patients =
-          userSnapshot.docs.map((doc) {
-            final data = doc.data();
-            return {
-              'name': data['name'] ?? 'Unknown',
-              'age': _calculateAge(data['dob']),
-              'image': (data['profileImage'] ?? data['image'] ?? '').toString(),
-              'uid': doc.id,
-            };
-          }).toList();
+      _linkedPatients.clear();
+      _linkedPatients.addAll(patients);
     });
   }
 
-  Future<void> fetchAlerts() async {
-    if (patients.isEmpty) {
-      setState(() => alerts = []);
-      return;
-    }
-    final ids = patients.map((p) => p['uid']).toList();
-    final snapshot =
-        await FirebaseFirestore.instance
-            .collection('alerts')
-            .where('patient_id', whereIn: ids)
-            .limit(5)
-            .get();
-    setState(() {
-      alerts = snapshot.docs.map((doc) => doc.data()).toList();
-    });
-  }
+  Future<void> fetchTasksForPatient(Map<String, dynamic> patient) async {
+    final today = DateTime.now();
+    final dateStr =
+        "${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}";
 
-  Future<void> fetchTasks() async {
-    if (patients.isEmpty) {
-      setState(() => tasks = []);
-      return;
-    }
-    final ids = patients.map((p) => p['uid']).toList();
-    final snapshot =
+    final taskSnapshot =
         await FirebaseFirestore.instance
             .collection('tasks')
-            .where('patient_id', whereIn: ids)
+            .where('patient_id', isEqualTo: patient['id'])
+            .where('date', isEqualTo: dateStr)
             .get();
-    setState(() {
-      tasks = snapshot.docs.map((doc) => doc.data()).toList();
+
+    for (var doc in taskSnapshot.docs) {
+      final data = doc.data();
+      data['patient_name'] = patient['name'];
+      data['type'] = 'task';
+      data['status'] = data['status'] ?? 'pending';
+      data['time'] = data['time'] ?? '';
+      _todayTasks.add(data);
+      if (data['status'] == 'missed') {
+        _alerts.add(
+          "${patient['name']} missed ${data['name']} at ${data['time']}",
+        );
+      }
+    }
+
+    final todayStart = DateTime(today.year, today.month, today.day);
+
+    final checkinSnapshot =
+        await FirebaseFirestore.instance
+            .collection('checkin_logs')
+            .where('patient_id', isEqualTo: patient['id'])
+            .get();
+
+    for (var doc in checkinSnapshot.docs) {
+      final data = doc.data();
+      final timestamp = data['timestamp'];
+      if (timestamp is Timestamp) {
+        final time = timestamp.toDate();
+        if (time.year == today.year &&
+            time.month == today.month &&
+            time.day == today.day) {
+          final status = data['status'] ?? 'confirmed';
+          _todayTasks.add({
+            'name': '${data['timeOfDay']} Check-In',
+            'patient_name': patient['name'],
+            'time': '${time.hour}:${time.minute.toString().padLeft(2, '0')}',
+            'status': status,
+          });
+          if (status == 'missed') {
+            _alerts.add(
+              "${patient['name']} missed ${data['timeOfDay']} Check-In at ${time.hour}:${time.minute.toString().padLeft(2, '0')}",
+            );
+          }
+        }
+      }
+    }
+
+    final hydrationSnapshot =
+        await FirebaseFirestore.instance
+            .collection('hydration_logs')
+            .where('patient_id', isEqualTo: patient['id'])
+            .get();
+
+    for (var doc in hydrationSnapshot.docs) {
+      final data = doc.data();
+      final timestamp = data['timestamp'];
+      if (timestamp is Timestamp) {
+        final time = timestamp.toDate();
+        if (time.year == today.year &&
+            time.month == today.month &&
+            time.day == today.day) {
+          final status = data['status'] ?? 'hydration';
+          _todayTasks.add({
+            'name': '${data['period']} Hydration',
+            'patient_name': patient['name'],
+            'time': '${time.hour}:${time.minute.toString().padLeft(2, '0')}',
+            'status': status,
+          });
+          if (status == 'missed') {
+            _alerts.add(
+              "${patient['name']} missed ${data['period']} Hydration at ${time.hour}:${time.minute.toString().padLeft(2, '0')}",
+            );
+          }
+        }
+      }
+    }
+
+    final nutritionSnapshot =
+        await FirebaseFirestore.instance
+            .collection('nutrition_logs')
+            .where('patient_id', isEqualTo: patient['id'])
+            .get();
+
+    for (var doc in nutritionSnapshot.docs) {
+      final data = doc.data();
+      final timestamp = data['timestamp'];
+      if (timestamp is Timestamp) {
+        final time = timestamp.toDate();
+        if (time.year == today.year &&
+            time.month == today.month &&
+            time.day == today.day) {
+          final status = data['status'] ?? 'nutrition';
+          _todayTasks.add({
+            'name': '${data['period'] ?? data['timeOfDay']} Nutrition',
+            'patient_name': patient['name'],
+            'time': '${time.hour}:${time.minute.toString().padLeft(2, '0')}',
+            'status': status,
+          });
+          if (status == 'missed') {
+            _alerts.add(
+              "${patient['name']} missed ${data['period'] ?? data['timeOfDay']} Nutrition at ${time.hour}:${time.minute.toString().padLeft(2, '0')}",
+            );
+          }
+        }
+      }
+    }
+
+    _todayTasks.sort((a, b) {
+      final aTime = a['time'] ?? '';
+      final bTime = b['time'] ?? '';
+      try {
+        final aParts = aTime.split(':');
+        final bParts = bTime.split(':');
+        final aDt = DateTime(
+          0,
+          1,
+          1,
+          int.parse(aParts[0]),
+          int.parse(aParts[1]),
+        );
+        final bDt = DateTime(
+          0,
+          1,
+          1,
+          int.parse(bParts[0]),
+          int.parse(bParts[1]),
+        );
+        return bDt.compareTo(aDt);
+      } catch (_) {
+        return 0;
+      }
     });
+    _alerts.sort((a, b) {
+      final aTime = a.split('at ').last;
+      final bTime = b.split('at ').last;
+      try {
+        final aParts = aTime.split(':');
+        final bParts = bTime.split(':');
+        final aDt = DateTime(
+          0,
+          1,
+          1,
+          int.parse(aParts[0]),
+          int.parse(aParts[1]),
+        );
+        final bDt = DateTime(
+          0,
+          1,
+          1,
+          int.parse(bParts[0]),
+          int.parse(bParts[1]),
+        );
+        return bDt.compareTo(aDt);
+      } catch (_) {
+        return 0;
+      }
+    });
+    setState(() {});
   }
 
-  Future<void> fetchDailyEvents() async {
-    if (patients.isEmpty) {
-      setState(() => dailyEvents = []);
-      return;
-    }
-    final today = DateTime.now();
-    final todayStr =
-        "${today.year}-${today.month.toString().padLeft(2, '0')}-${today.day.toString().padLeft(2, '0')}";
-    List<Map<String, dynamic>> allEvents = [];
-    for (final patient in patients) {
-      final uid = patient['uid'];
-      // Hydration
-      final hydrationSnapshot =
-          await FirebaseFirestore.instance
-              .collection('hydration_logs')
-              .where('patient_id', isEqualTo: uid)
-              .where('date', isEqualTo: todayStr)
-              .get();
-      if (hydrationSnapshot.docs.isEmpty) {
-        // If time passed, create missed log
-        final now = DateTime.now();
-        final expectedTimes = [8, 12, 16, 20]; // 8h, 12h, 16h, 20h
-        for (final hour in expectedTimes) {
-          final eventTime = DateTime(today.year, today.month, today.day, hour);
-          if (now.isAfter(eventTime)) {
-            // Check if log exists for this period
-            final period = hour;
-            final periodLog =
-                await FirebaseFirestore.instance
-                    .collection('hydration_logs')
-                    .where('patient_id', isEqualTo: uid)
-                    .where('date', isEqualTo: todayStr)
-                    .where('period', isEqualTo: period)
-                    .get();
-            if (periodLog.docs.isEmpty) {
-              await FirebaseFirestore.instance
-                  .collection('hydration_logs')
-                  .add({
-                    'patient_id': uid,
-                    'date': todayStr,
-                    'period': period,
-                    'status': 'missed',
-                    'created_at': Timestamp.now(),
-                  });
-              allEvents.add({
-                'type': 'hydration',
-                'patient_id': uid,
-                'period': period,
-                'status': 'missed',
-              });
-            }
-          }
-        }
-      } else {
-        for (final doc in hydrationSnapshot.docs) {
-          allEvents.add({
-            'type': 'hydration',
-            'patient_id': uid,
-            'period': doc['period'],
-            'status': doc['status'],
-          });
-        }
-      }
-      // Nutrition
-      final nutritionSnapshot =
-          await FirebaseFirestore.instance
-              .collection('nutrition_logs')
-              .where('patient_id', isEqualTo: uid)
-              .where('date', isEqualTo: todayStr)
-              .get();
-      if (nutritionSnapshot.docs.isEmpty) {
-        final now = DateTime.now();
-        final expectedTimes = [7, 12, 19]; // café, almoço, jantar
-        for (final hour in expectedTimes) {
-          final eventTime = DateTime(today.year, today.month, today.day, hour);
-          if (now.isAfter(eventTime)) {
-            final period = hour;
-            final periodLog =
-                await FirebaseFirestore.instance
-                    .collection('nutrition_logs')
-                    .where('patient_id', isEqualTo: uid)
-                    .where('date', isEqualTo: todayStr)
-                    .where('period', isEqualTo: period)
-                    .get();
-            if (periodLog.docs.isEmpty) {
-              await FirebaseFirestore.instance
-                  .collection('nutrition_logs')
-                  .add({
-                    'patient_id': uid,
-                    'date': todayStr,
-                    'period': period,
-                    'status': 'missed',
-                    'created_at': Timestamp.now(),
-                  });
-              allEvents.add({
-                'type': 'nutrition',
-                'patient_id': uid,
-                'period': period,
-                'status': 'missed',
-              });
-            }
-          }
-        }
-      } else {
-        for (final doc in nutritionSnapshot.docs) {
-          allEvents.add({
-            'type': 'nutrition',
-            'patient_id': uid,
-            'period': doc['period'],
-            'status': doc['status'],
-          });
-        }
-      }
-      // Check-in
-      final checkinSnapshot =
-          await FirebaseFirestore.instance
-              .collection('checkin_logs')
-              .where('patient_id', isEqualTo: uid)
-              .where('date', isEqualTo: todayStr)
-              .get();
-      if (checkinSnapshot.docs.isEmpty) {
-        final now = DateTime.now();
-        final expectedTimes = [9, 18]; // manhã, tarde
-        for (final hour in expectedTimes) {
-          final eventTime = DateTime(today.year, today.month, today.day, hour);
-          if (now.isAfter(eventTime)) {
-            final period = hour;
-            final periodLog =
-                await FirebaseFirestore.instance
-                    .collection('checkin_logs')
-                    .where('patient_id', isEqualTo: uid)
-                    .where('date', isEqualTo: todayStr)
-                    .where('period', isEqualTo: period)
-                    .get();
-            if (periodLog.docs.isEmpty) {
-              await FirebaseFirestore.instance.collection('checkin_logs').add({
-                'patient_id': uid,
-                'date': todayStr,
-                'period': period,
-                'status': 'missed',
-                'created_at': Timestamp.now(),
-              });
-              allEvents.add({
-                'type': 'checkin',
-                'patient_id': uid,
-                'period': period,
-                'status': 'missed',
-              });
-            }
-          }
-        }
-      } else {
-        for (final doc in checkinSnapshot.docs) {
-          allEvents.add({
-            'type': 'checkin',
-            'patient_id': uid,
-            'period': doc['period'],
-            'status': doc['status'],
-          });
-        }
-      }
-    }
-    setState(() {
-      dailyEvents = allEvents;
+  Future<void> addTaskForPatient() async {
+    if (_selectedPatientId == null || _taskNameController.text.isEmpty) return;
+
+    final now = DateTime.now();
+    final dateStr = DateFormat('yyyy-MM-dd').format(now);
+    final timeStr = DateFormat('HH:mm').format(now);
+
+    await FirebaseFirestore.instance.collection('tasks').add({
+      'patient_id': _selectedPatientId,
+      'name': _taskNameController.text,
+      'description': _taskDescriptionController.text,
+      'date': dateStr,
+      'time': timeStr,
+      'status': 'pending',
     });
+
+    _taskNameController.clear();
+    _taskDescriptionController.clear();
+    _selectedPatientId = null;
+    fetchLinkedPatients();
   }
 
   int _calculateAge(String dob) {
@@ -317,593 +328,236 @@ class _FamilyDashboardState extends State<FamilyDashboard> {
     }
   }
 
-  String _weekday(int weekday) {
-    switch (weekday) {
-      case 1:
-        return "Monday";
-      case 2:
-        return "Tuesday";
-      case 3:
-        return "Wednesday";
-      case 4:
-        return "Thursday";
-      case 5:
-        return "Friday";
-      case 6:
-        return "Saturday";
-      case 7:
-        return "Sunday";
-      default:
-        return "";
+  String getGreeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) {
+      return 'Good Morning';
+    } else if (hour < 18) {
+      return 'Good Afternoon';
+    } else {
+      return 'Good Evening';
     }
   }
 
-  void _showAddTaskDialog() {
-    final TextEditingController nameController = TextEditingController();
-    final TextEditingController descController = TextEditingController();
-    DateTime? selectedDate;
-    TimeOfDay? selectedTime;
-    final TextEditingController dateController = TextEditingController();
-    final TextEditingController timeController = TextEditingController();
-    String? selectedPatientId =
-        patients.isNotEmpty ? patients.first['uid'] : null;
-
-    showDialog(
-      context: context,
-      builder:
-          (_) => StatefulBuilder(
-            builder:
-                (context, setState) => Dialog(
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  backgroundColor: const Color(0xFFF7FAFC),
-                  child: Padding(
-                    padding: const EdgeInsets.all(28),
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          CircleAvatar(
-                            radius: 38,
-                            backgroundColor: const Color(0xFF2F8369),
-                            child: Icon(
-                              Icons.add_task,
-                              color: Colors.white,
-                              size: 40,
-                            ),
-                          ),
-                          const SizedBox(height: 18),
-                          const Text(
-                            'Add New Task',
-                            style: TextStyle(
-                              fontSize: 26,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF2F8369),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          const Text(
-                            'Fill in the details below to add a new task.',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: Colors.black54,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 22),
-                          // Dropdown para selecionar o paciente
-                          DropdownButtonFormField<String>(
-                            value: selectedPatientId,
-                            decoration: InputDecoration(
-                              labelText: 'Select Older Adult *',
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
-                            items:
-                                patients.map((p) {
-                                  return DropdownMenuItem<String>(
-                                    value: p['uid'],
-                                    child: Text(p['name']),
-                                  );
-                                }).toList(),
-                            onChanged: (value) {
-                              setState(() {
-                                selectedPatientId = value;
-                              });
-                            },
-                          ),
-                          const SizedBox(height: 16),
-                          TextField(
-                            controller: nameController,
-                            style: const TextStyle(fontSize: 20),
-                            decoration: InputDecoration(
-                              labelText: 'Task Name *',
-                              labelStyle: const TextStyle(
-                                fontSize: 18,
-                                color: Colors.black87,
-                              ),
-                              prefixIcon: const Icon(
-                                Icons.edit,
-                                color: Color(0xFF2F8369),
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          TextField(
-                            controller: descController,
-                            maxLines: 3,
-                            style: const TextStyle(fontSize: 18),
-                            decoration: InputDecoration(
-                              labelText: 'Description',
-                              labelStyle: const TextStyle(
-                                fontSize: 17,
-                                color: Colors.black87,
-                              ),
-                              prefixIcon: const Icon(
-                                Icons.notes,
-                                color: Color(0xFF2F8369),
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
-                              ),
-                              filled: true,
-                              fillColor: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: GestureDetector(
-                                  onTap: () async {
-                                    final pickedDate = await showDatePicker(
-                                      context: context,
-                                      initialDate:
-                                          selectedDate ?? DateTime.now(),
-                                      firstDate: DateTime(2000),
-                                      lastDate: DateTime(2100),
-                                    );
-                                    if (pickedDate != null) {
-                                      setState(() {
-                                        selectedDate = pickedDate;
-                                        dateController.text =
-                                            "${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}";
-                                      });
-                                    }
-                                  },
-                                  child: AbsorbPointer(
-                                    child: TextField(
-                                      controller: dateController,
-                                      readOnly: true,
-                                      style: const TextStyle(fontSize: 18),
-                                      decoration: InputDecoration(
-                                        labelText: 'Date *',
-                                        labelStyle: const TextStyle(
-                                          fontSize: 17,
-                                          color: Colors.black87,
-                                        ),
-                                        prefixIcon: const Icon(
-                                          Icons.calendar_today,
-                                          color: Color(0xFF2F8369),
-                                        ),
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                        ),
-                                        filled: true,
-                                        fillColor: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: GestureDetector(
-                                  onTap: () async {
-                                    final pickedTime = await showTimePicker(
-                                      context: context,
-                                      initialTime:
-                                          selectedTime ?? TimeOfDay.now(),
-                                    );
-                                    if (pickedTime != null) {
-                                      setState(() {
-                                        selectedTime = pickedTime;
-                                        timeController.text = pickedTime.format(
-                                          context,
-                                        );
-                                      });
-                                    }
-                                  },
-                                  child: AbsorbPointer(
-                                    child: TextField(
-                                      controller: timeController,
-                                      readOnly: true,
-                                      style: const TextStyle(fontSize: 18),
-                                      decoration: InputDecoration(
-                                        labelText: 'Hour',
-                                        labelStyle: const TextStyle(
-                                          fontSize: 17,
-                                          color: Colors.black87,
-                                        ),
-                                        prefixIcon: const Icon(
-                                          Icons.access_time,
-                                          color: Color(0xFF2F8369),
-                                        ),
-                                        border: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                        ),
-                                        filled: true,
-                                        fillColor: Colors.white,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 28),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              TextButton.icon(
-                                icon: const Icon(
-                                  Icons.cancel,
-                                  color: Colors.black54,
-                                ),
-                                label: const Text(
-                                  'Cancel',
-                                  style: TextStyle(
-                                    fontSize: 18,
-                                    color: Colors.black,
-                                  ),
-                                ),
-                                onPressed: () => Navigator.of(context).pop(),
-                                style: TextButton.styleFrom(
-                                  backgroundColor: Colors.grey.shade200,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 22,
-                                    vertical: 14,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              ElevatedButton.icon(
-                                icon: const Icon(
-                                  Icons.check_circle,
-                                  color: Colors.white,
-                                ),
-                                label: const Text(
-                                  'Add Task',
-                                  style: TextStyle(
-                                    fontSize: 20,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF2F8369),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 28,
-                                    vertical: 14,
-                                  ),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                                onPressed: () async {
-                                  if (nameController.text.trim().isEmpty ||
-                                      selectedDate == null ||
-                                      selectedPatientId == null) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Name, Date and Older Adult are required.',
-                                        ),
-                                        backgroundColor: Colors.red,
-                                      ),
-                                    );
-                                    return;
-                                  }
-                                  if (selectedTime != null) {
-                                    final dateTime = DateTime(
-                                      selectedDate!.year,
-                                      selectedDate!.month,
-                                      selectedDate!.day,
-                                      selectedTime!.hour,
-                                      selectedTime!.minute,
-                                    );
-                                    await FirebaseFirestore.instance
-                                        .collection('tasks')
-                                        .add({
-                                          'name': nameController.text.trim(),
-                                          'description':
-                                              descController.text.trim(),
-                                          'date': Timestamp.fromDate(dateTime),
-                                          'patient_id': selectedPatientId,
-                                          'status': 'pending',
-                                        });
-                                    Navigator.of(context).pop();
-                                    // Mensagem de confirmação após adicionar a task
-                                    final patientName =
-                                        patients.firstWhere(
-                                          (p) => p['uid'] == selectedPatientId,
-                                          orElse: () => {'name': 'o paciente'},
-                                        )['name'];
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text(
-                                          'Task added to $patientName task list!',
-                                        ),
-                                        backgroundColor: Colors.green,
-                                        duration: const Duration(seconds: 3),
-                                      ),
-                                    );
-                                    fetchAll();
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-          ),
-    );
-  }
-
-  void _showAddMedicationDialog() {
-    // Placeholder para evitar erro de getter não definido
-    showDialog(
-      context: context,
-      builder:
-          (context) => AlertDialog(
-            title: const Text('Add Medication'),
-            content: const Text(
-              'Medication creation not implemented in this mockup.',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Close'),
-              ),
-            ],
-          ),
-    );
-  }
-
-  void _showAddPatientDialog() {
-    final TextEditingController emailController = TextEditingController();
-    String? errorText;
-    bool isLoading = false;
-
-    showDialog(
-      context: context,
-      builder: (BuildContext context) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Dialog(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 350),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CircleAvatar(
-                        radius: 32,
-                        backgroundColor: Colors.green,
-                        child: Icon(
-                          Icons.person_add,
-                          color: Colors.white,
-                          size: 38,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Add Older Adult',
-                        style: TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Enter the email of the older adult you want to add to your family list.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 15, color: Colors.black54),
-                      ),
-                      const SizedBox(height: 24),
-                      TextField(
-                        controller: emailController,
-                        decoration: InputDecoration(
-                          labelText: 'Older Adult Email',
-                          prefixIcon: const Icon(Icons.email),
-                          border: const OutlineInputBorder(),
-                          errorText: errorText,
-                        ),
-                        keyboardType: TextInputType.emailAddress,
-                        onChanged: (_) {
-                          if (errorText != null)
-                            setModalState(() => errorText = null);
-                        },
-                      ),
-                      const SizedBox(height: 18),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          TextButton.icon(
-                            icon: const Icon(
-                              Icons.cancel,
-                              color: Colors.black54,
-                            ),
-                            label: const Text(
-                              'Cancel',
-                              style: TextStyle(color: Colors.black),
-                            ),
-                            onPressed: () => Navigator.of(context).pop(),
-                            style: TextButton.styleFrom(
-                              backgroundColor: Colors.grey.shade200,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 20,
-                                vertical: 12,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          ElevatedButton.icon(
-                            icon:
-                                isLoading
-                                    ? const SizedBox(
-                                      width: 18,
-                                      height: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                    : const Icon(
-                                      Icons.check,
-                                      color: Colors.white,
-                                    ),
-                            label: const Text(
-                              'Link',
-                              style: TextStyle(
-                                fontSize: 16,
-                                color: Colors.white,
-                              ),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: Colors.green,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 24,
-                                vertical: 12,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                            ),
-                            onPressed:
-                                isLoading
-                                    ? null
-                                    : () async {
-                                      final email = emailController.text.trim();
-                                      if (email.isEmpty) {
-                                        setModalState(
-                                          () =>
-                                              errorText =
-                                                  'Please enter an email.',
-                                        );
-                                        return;
-                                      }
-                                      if (!RegExp(
-                                        r"^[\w\.-]+@[\w\.-]+\.\w+",
-                                      ).hasMatch(email)) {
-                                        setModalState(
-                                          () =>
-                                              errorText =
-                                                  'Enter a valid email.',
-                                        );
-                                        return;
-                                      }
-                                      setModalState(() => isLoading = true);
-
-                                      final result =
-                                          await FirebaseFirestore.instance
-                                              .collection('users')
-                                              .where('email', isEqualTo: email)
-                                              .limit(1)
-                                              .get();
-
-                                      if (result.docs.isEmpty ||
-                                          result.docs.first['role'] !=
-                                              'older_adult') {
-                                        setModalState(() {
-                                          isLoading = false;
-                                          errorText = 'Older adult not found.';
-                                        });
-                                        return;
-                                      }
-
-                                      final userId = result.docs.first.id;
-                                      final familyId = _auth.currentUser!.uid;
-
-                                      final existingRelation =
-                                          await FirebaseFirestore.instance
-                                              .collection('family_patients')
-                                              .where(
-                                                'family_id',
-                                                isEqualTo: familyId,
-                                              )
-                                              .where(
-                                                'patient_id',
-                                                isEqualTo: userId,
-                                              )
-                                              .limit(1)
-                                              .get();
-
-                                      if (existingRelation.docs.isNotEmpty) {
-                                        setModalState(() {
-                                          isLoading = false;
-                                          errorText =
-                                              'This older adult is already linked to you.';
-                                        });
-                                        return;
-                                      }
-
-                                      await FirebaseFirestore.instance
-                                          .collection('family_patients')
-                                          .add({
-                                            'family_id': familyId,
-                                            'patient_id': userId,
-                                          });
-
-                                      setModalState(() => isLoading = false);
-                                      Navigator.of(context).pop();
-                                      fetchAll();
-                                    },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+  Future<void> checkAndMarkMissedTasks() async {
+    final now = DateTime.now();
+    final dateStr =
+        "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+    for (final patient in _linkedPatients) {
+      final taskSnapshot =
+          await FirebaseFirestore.instance
+              .collection('tasks')
+              .where('patient_id', isEqualTo: patient['id'])
+              .where('date', isEqualTo: dateStr)
+              .get();
+      for (var doc in taskSnapshot.docs) {
+        final data = doc.data();
+        final status = data['status'] ?? '';
+        final timeStr = data['time'] ?? '';
+        if (status != 'confirmed' &&
+            status != 'done' &&
+            status != 'missed' &&
+            timeStr.isNotEmpty) {
+          final parts = timeStr.split(':');
+          if (parts.length == 2) {
+            final taskTime = DateTime(
+              now.year,
+              now.month,
+              now.day,
+              int.tryParse(parts[0]) ?? 0,
+              int.tryParse(parts[1]) ?? 0,
             );
-          },
-        );
-      },
-    );
+            if (now.isAfter(taskTime)) {
+              await doc.reference.update({'status': 'missed'});
+            }
+          }
+        }
+      }
+      final checkinSnapshot =
+          await FirebaseFirestore.instance
+              .collection('checkin_logs')
+              .where('patient_id', isEqualTo: patient['id'])
+              .get();
+      for (var doc in checkinSnapshot.docs) {
+        final data = doc.data();
+        final status = data['status'] ?? '';
+        final timestamp = data['timestamp'];
+        if (status != 'confirmed' &&
+            status != 'done' &&
+            status != 'missed' &&
+            timestamp is Timestamp) {
+          final time = timestamp.toDate();
+          if (time.year == now.year &&
+              time.month == now.month &&
+              time.day == now.day &&
+              now.isAfter(time)) {
+            await doc.reference.update({'status': 'missed'});
+          }
+        }
+      }
+      final hydrationSnapshot =
+          await FirebaseFirestore.instance
+              .collection('hydration_logs')
+              .where('patient_id', isEqualTo: patient['id'])
+              .get();
+      for (var doc in hydrationSnapshot.docs) {
+        final data = doc.data();
+        final status = data['status'] ?? '';
+        final timestamp = data['timestamp'];
+        if (status != 'confirmed' &&
+            status != 'done' &&
+            status != 'missed' &&
+            timestamp is Timestamp) {
+          final time = timestamp.toDate();
+          if (time.year == now.year &&
+              time.month == now.month &&
+              time.day == now.day &&
+              now.isAfter(time)) {
+            await doc.reference.update({'status': 'missed'});
+          }
+        }
+      }
+      final nutritionSnapshot =
+          await FirebaseFirestore.instance
+              .collection('nutrition_logs')
+              .where('patient_id', isEqualTo: patient['id'])
+              .get();
+      for (var doc in nutritionSnapshot.docs) {
+        final data = doc.data();
+        final status = data['status'] ?? '';
+        final timestamp = data['timestamp'];
+        if (status != 'confirmed' &&
+            status != 'done' &&
+            status != 'missed' &&
+            timestamp is Timestamp) {
+          final time = timestamp.toDate();
+          if (time.year == now.year &&
+              time.month == now.month &&
+              time.day == now.day &&
+              now.isAfter(time)) {
+            await doc.reference.update({'status': 'missed'});
+          }
+        }
+      }
+    }
+  }
+
+  Future<void> checkAndMarkAllExpectedMissed() async {
+    final now = DateTime.now();
+    final dateStr =
+        "${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}";
+    final hydrationPeriods = ['Morning', 'Afternoon', 'Evening'];
+    final nutritionPeriods = ['Breakfast', 'Lunch', 'Dinner'];
+    final checkinPeriods = ['Morning', 'Afternoon', 'Evening'];
+    final hydrationTimes = {'Morning': 10, 'Afternoon': 16, 'Evening': 22};
+    final nutritionTimes = {'Breakfast': 10, 'Lunch': 15, 'Dinner': 21};
+    final checkinTimes = {'Morning': 10, 'Afternoon': 16, 'Evening': 22};
+    for (final patient in _linkedPatients) {
+      final patientId = patient['id'];
+      for (final period in hydrationPeriods) {
+        final hydrationSnapshot =
+            await FirebaseFirestore.instance
+                .collection('hydration_logs')
+                .where('patient_id', isEqualTo: patientId)
+                .where('period', isEqualTo: period)
+                .get();
+        final exists = hydrationSnapshot.docs.any((doc) {
+          final ts = doc['timestamp'];
+          if (ts is Timestamp) {
+            final t = ts.toDate();
+            return t.year == now.year &&
+                t.month == now.month &&
+                t.day == now.day;
+          }
+          return false;
+        });
+        final hourLimit = hydrationTimes[period] ?? 23;
+        if (!exists && now.hour >= hourLimit) {
+          await FirebaseFirestore.instance.collection('hydration_logs').add({
+            'patient_id': patientId,
+            'period': period,
+            'amount_ml': 0,
+            'timestamp': Timestamp.fromDate(
+              DateTime(now.year, now.month, now.day, hourLimit),
+            ),
+            'status': 'missed',
+          });
+        }
+      }
+      for (final period in nutritionPeriods) {
+        final nutritionSnapshot =
+            await FirebaseFirestore.instance
+                .collection('nutrition_logs')
+                .where('patient_id', isEqualTo: patientId)
+                .where('period', isEqualTo: period)
+                .get();
+        final exists = nutritionSnapshot.docs.any((doc) {
+          final ts = doc['timestamp'];
+          if (ts is Timestamp) {
+            final t = ts.toDate();
+            return t.year == now.year &&
+                t.month == now.month &&
+                t.day == now.day;
+          }
+          return false;
+        });
+        final hourLimit = nutritionTimes[period] ?? 23;
+        if (!exists && now.hour >= hourLimit) {
+          await FirebaseFirestore.instance.collection('nutrition_logs').add({
+            'patient_id': patientId,
+            'period': period,
+            'timestamp': Timestamp.fromDate(
+              DateTime(now.year, now.month, now.day, hourLimit),
+            ),
+            'status': 'missed',
+          });
+        }
+      }
+      for (final period in checkinPeriods) {
+        final checkinSnapshot =
+            await FirebaseFirestore.instance
+                .collection('checkin_logs')
+                .where('patient_id', isEqualTo: patientId)
+                .where('timeOfDay', isEqualTo: period)
+                .get();
+        final exists = checkinSnapshot.docs.any((doc) {
+          final ts = doc['timestamp'];
+          if (ts is Timestamp) {
+            final t = ts.toDate();
+            return t.year == now.year &&
+                t.month == now.month &&
+                t.day == now.day;
+          }
+          return false;
+        });
+        final hourLimit = checkinTimes[period] ?? 23;
+        if (!exists && now.hour >= hourLimit) {
+          await FirebaseFirestore.instance.collection('checkin_logs').add({
+            'patient_id': patientId,
+            'timeOfDay': period,
+            'timestamp': Timestamp.fromDate(
+              DateTime(now.year, now.month, now.day, hourLimit),
+            ),
+            'status': 'missed',
+          });
+        }
+      }
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    fetchLinkedPatients().then((_) async {
+      await checkAndMarkAllExpectedMissed();
+      await checkAndMarkMissedTasks();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final today = DateTime.now();
-    final todayStr =
-        "${_weekday(today.weekday)}, " +
-        "${today.day.toString().padLeft(2, '0')}/${today.month.toString().padLeft(2, '0')}/${today.year}";
+    final todayFormatted = DateFormat('EEEE, MMMM d').format(DateTime.now());
+
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -933,844 +587,1116 @@ class _FamilyDashboardState extends State<FamilyDashboard> {
               ),
             ),
             const Spacer(),
-            TextButton(
-              onPressed: () {
-                Navigator.pushNamed(context, '/family_dashboard');
-              },
-              child: Text(
-                'Dashboard',
-                style: TextStyle(
-                  color:
-                      ModalRoute.of(context)?.settings.name ==
-                              '/family_dashboard'
-                          ? Colors.blue
-                          : Colors.black,
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextButton(
+                  onPressed:
+                      () => Navigator.pushNamed(context, '/family_dashboard'),
+                  child: Text(
+                    'Dashboard',
+                    style: TextStyle(
+                      color:
+                          ModalRoute.of(context)?.settings.name ==
+                                  '/family_dashboard'
+                              ? Colors.blue
+                              : Colors.black,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 16),
-            TextButton(
-              onPressed: () {
-                Navigator.pushNamed(context, '/manage_patients_family');
-              },
-              child: Text(
-                'Family Members',
-                style: TextStyle(
-                  color:
-                      ModalRoute.of(context)?.settings.name ==
-                              '/manage_patients_family'
-                          ? Colors.blue
-                          : Colors.black,
+                const SizedBox(width: 16),
+                TextButton(
+                  onPressed:
+                      () => Navigator.pushNamed(
+                        context,
+                        '/manage_patients_family',
+                      ),
+                  child: Text(
+                    'Family Members',
+                    style: TextStyle(
+                      color:
+                          ModalRoute.of(context)?.settings.name ==
+                                  '/manage_patients_family'
+                              ? Colors.blue
+                              : Colors.black,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
             const Spacer(),
           ],
         ),
         actions: [
-          StreamBuilder<QuerySnapshot>(
-            stream:
-                FirebaseFirestore.instance
-                    .collection('notifications')
-                    .where(
-                      'family_id',
-                      isEqualTo: FirebaseAuth.instance.currentUser!.uid,
-                    )
-                    .snapshots(),
-            builder: (context, snapshot) {
-              final docs = snapshot.data?.docs ?? [];
-              return Stack(
-                children: [
-                  PopupMenuButton(
-                    icon: const Icon(Icons.notifications, color: Colors.black),
-                    onOpened: () async {
-                      // Mark all as read when opened
-                      for (var doc in docs) {
-                        await doc.reference.update({'read': true});
-                      }
-                    },
-                    itemBuilder: (context) {
-                      if (docs.isEmpty) {
-                        return [
-                          const PopupMenuItem(child: Text("No notifications")),
-                        ];
-                      }
-                      return docs.map((doc) {
-                        final data = doc.data() as Map<String, dynamic>? ?? {};
-                        final message = data['message'] ?? 'No message';
-                        final type = data['type'] ?? 'default';
-                        final timestamp = data['timestamp'];
-                        final docRef = doc.reference;
-                        String timeString = '';
-                        if (timestamp is Timestamp) {
-                          final time = timestamp.toDate();
-                          timeString =
-                              '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
-                        }
-                        IconData icon;
-                        Color iconColor;
-                        switch (type) {
-                          case 'alert':
-                            icon = Icons.warning_amber_rounded;
-                            iconColor = Colors.red;
-                            break;
-                          case 'task':
-                            icon = Icons.check_circle_outline;
-                            iconColor = Colors.green;
-                            break;
-                          case 'hydration':
-                            icon = Icons.local_drink;
-                            iconColor = Colors.blue;
-                            break;
-                          default:
-                            icon = Icons.notifications;
-                            iconColor = Colors.grey;
-                        }
-                        return PopupMenuItem(
-                          child: ListTile(
-                            leading: Icon(icon, color: iconColor),
-                            title: Text(
-                              message,
-                              style: const TextStyle(fontSize: 14),
-                            ),
-                            subtitle: Text(
-                              timeString,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: Colors.grey,
-                              ),
-                            ),
-                            trailing: IconButton(
-                              icon: const Icon(
-                                Icons.delete,
-                                size: 20,
-                                color: Colors.grey,
-                              ),
-                              onPressed: () async {
-                                await docRef.delete();
-                                Navigator.pop(context);
-                              },
-                            ),
-                          ),
-                        );
-                      }).toList();
-                    },
-                  ),
-                  if (docs.where((d) => !(d['read'] ?? false)).isNotEmpty)
-                    Positioned(
-                      right: 6,
-                      top: 6,
-                      child: Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          color: Colors.red,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Text(
-                          '${docs.where((d) => !(d['read'] ?? false)).length}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
+          FamilyNotificationDropdown(),
           IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
-            onPressed: () {
-              Navigator.pushNamed(context, '/profile');
-            },
+            onPressed: () => Navigator.pushNamed(context, '/profile'),
           ),
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.black),
-            onPressed: () {
-              Navigator.pushNamed(context, '/home_screen');
-            },
+            onPressed: () => Navigator.pushNamed(context, '/home_screen'),
           ),
         ],
       ),
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 12),
-        child: Column(
-          children: [
-            // HEADER
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Good Morning, $familyName!',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 22,
-                      ),
-                    ),
-                    Text(
-                      todayStr,
-                      style: const TextStyle(
-                        color: Colors.black54,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ],
-                ),
                 Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    ElevatedButton.icon(
-                      onPressed: _showAddPatientDialog,
-                      icon: const Icon(
-                        Icons.person_add,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                      label: const Text(
-                        'Add Family Member',
-                        style: TextStyle(fontSize: 13),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue.shade700,
-                        minimumSize: const Size(0, 32),
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${getGreeting()}, $familyName!',
+                          style: const TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          todayFormatted,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 6),
-                    ElevatedButton.icon(
-                      onPressed: _showAddMedicationDialog,
-                      icon: const Icon(
-                        Icons.medication,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                      label: const Text(
-                        'Add Medication',
-                        style: TextStyle(fontSize: 13),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue,
-                        minimumSize: const Size(0, 32),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    ElevatedButton.icon(
-                      onPressed: _showAddTaskDialog,
-                      icon: const Icon(
-                        Icons.add,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                      label: const Text(
-                        'Add Task',
-                        style: TextStyle(fontSize: 13),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green.shade700,
-                        minimumSize: const Size(0, 32),
-                      ),
+                    Row(
+                      children: [
+                        ElevatedButton.icon(
+                          onPressed: () async {
+                            await showDialog(
+                              context: context,
+                              builder: (context) {
+                                return AlertDialog(
+                                  title: const Text('Add Family Member'),
+                                  content: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Enter the email of the older adult you want to add\nto your family list.',
+                                        style: TextStyle(fontSize: 13),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      TextField(
+                                        controller: _emailController,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Family Member Email',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    ElevatedButton(
+                                      onPressed: () async {
+                                        await linkPatientToFamily(
+                                          _emailController.text,
+                                        );
+                                        Navigator.pop(context);
+                                      },
+                                      child: const Text('Add'),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.person_add,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                          label: const Text(
+                            'Add Family Member',
+                            style: TextStyle(fontSize: 13),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.blue.shade700,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            minimumSize: const Size(0, 32),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        ElevatedButton.icon(
+                          onPressed: () async {
+                            await showDialog(
+                              context: context,
+                              builder: (context) {
+                                return AlertDialog(
+                                  title: const Text('Add Task'),
+                                  content: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      DropdownButtonFormField<String>(
+                                        value: _selectedPatientId,
+                                        items:
+                                            _linkedPatients
+                                                .map(
+                                                  (p) =>
+                                                      DropdownMenuItem<String>(
+                                                        value:
+                                                            p['id'] as String,
+                                                        child: Text(p['name']),
+                                                      ),
+                                                )
+                                                .toList(),
+                                        onChanged: (value) {
+                                          setState(() {
+                                            _selectedPatientId = value;
+                                          });
+                                        },
+                                        decoration: const InputDecoration(
+                                          labelText: 'Select Family Member',
+                                        ),
+                                      ),
+                                      TextField(
+                                        controller: _taskNameController,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Task Name',
+                                        ),
+                                      ),
+                                      TextField(
+                                        controller: _taskDescriptionController,
+                                        decoration: const InputDecoration(
+                                          labelText: 'Description',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    ElevatedButton(
+                                      onPressed: () async {
+                                        await addTaskForPatient();
+                                        Navigator.pop(context);
+                                      },
+                                      child: const Text('Add'),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                          },
+                          icon: const Icon(
+                            Icons.add,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                          label: const Text(
+                            'Add Task',
+                            style: TextStyle(fontSize: 13),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green.shade700,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 8,
+                            ),
+                            minimumSize: const Size(0, 32),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Primeira linha: Family Members | Recent Alerts
-            Expanded(
-              flex: 1,
-              child: Row(
-                children: [
-                  // Family Members
-                  Expanded(
-                    child: Card(
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      margin: const EdgeInsets.only(right: 10, bottom: 8),
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(height: 16),
+                Expanded(
+                  child: Column(
+                    children: [
+                      Expanded(
+                        flex: 1,
+                        child: Row(
                           children: [
-                            const Text(
-                              'Family Members',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 24,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            SizedBox(
-                              height: 140,
-                              child:
-                                  patients.isEmpty
-                                      ? const Center(
-                                        child: Text(
-                                          'No family members linked.',
-                                          style: TextStyle(fontSize: 16),
-                                        ),
-                                      )
-                                      : ListView.separated(
-                                        scrollDirection: Axis.horizontal,
-                                        itemCount: patients.length,
-                                        separatorBuilder:
-                                            (context, _) =>
-                                                const SizedBox(width: 18),
-                                        itemBuilder: (context, idx) {
-                                          final p = patients[idx];
-                                          return Container(
-                                            width: 120,
-                                            height: 130,
-                                            decoration: BoxDecoration(
-                                              color: Colors.white,
-                                              borderRadius:
-                                                  BorderRadius.circular(14),
-                                              boxShadow: [
-                                                BoxShadow(
-                                                  color: Colors.black12,
-                                                  blurRadius: 3,
-                                                  offset: Offset(0, 2),
-                                                ),
-                                              ],
-                                              border: Border.all(
-                                                color: Colors.grey.shade200,
-                                              ),
-                                            ),
-                                            child: Column(
-                                              children: [
-                                                ClipRRect(
-                                                  borderRadius:
-                                                      const BorderRadius.vertical(
-                                                        top: Radius.circular(
-                                                          14,
-                                                        ),
-                                                      ),
-                                                  child:
-                                                      p['image']
-                                                              .toString()
-                                                              .startsWith(
-                                                                'http',
-                                                              )
-                                                          ? Image.network(
-                                                            p['image'],
-                                                            height: 70,
-                                                            width:
-                                                                double.infinity,
-                                                            fit: BoxFit.cover,
-                                                            errorBuilder:
-                                                                (
-                                                                  context,
-                                                                  error,
-                                                                  stackTrace,
-                                                                ) => const Icon(
-                                                                  Icons.error,
-                                                                ),
-                                                          )
-                                                          : Image.asset(
-                                                            p['image'],
-                                                            height: 70,
-                                                            width:
-                                                                double.infinity,
-                                                            fit: BoxFit.cover,
-                                                          ),
-                                                ),
-                                                Expanded(
-                                                  child: Padding(
-                                                    padding:
-                                                        const EdgeInsets.symmetric(
-                                                          vertical: 6,
-                                                          horizontal: 6,
-                                                        ),
-                                                    child: Column(
-                                                      mainAxisAlignment:
-                                                          MainAxisAlignment
-                                                              .center,
-                                                      children: [
-                                                        Text(
-                                                          p['name'],
-                                                          textAlign:
-                                                              TextAlign.center,
-                                                          maxLines: 1,
-                                                          overflow:
-                                                              TextOverflow
-                                                                  .ellipsis,
-                                                          style:
-                                                              const TextStyle(
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w700,
-                                                                fontSize: 16,
-                                                              ),
-                                                        ),
-                                                        const SizedBox(
-                                                          height: 2,
-                                                        ),
-                                                        Text(
-                                                          'Age: ${p['age']}',
-                                                          style:
-                                                              const TextStyle(
-                                                                color:
-                                                                    Colors.grey,
-                                                                fontSize: 14,
-                                                              ),
-                                                        ),
-                                                      ],
-                                                    ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          );
-                                        },
-                                      ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // Recent Alerts
-                  Expanded(
-                    child: Card(
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      margin: const EdgeInsets.only(left: 10, bottom: 8),
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Recent Alerts',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 24,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
                             Expanded(
-                              child:
-                                  alerts.isEmpty
-                                      ? const Center(
-                                        child: Text(
-                                          'No recent alerts.',
-                                          style: TextStyle(
-                                            color: Colors.grey,
-                                            fontSize: 16,
-                                          ),
+                              flex: 1,
+                              child: Card(
+                                elevation: 2,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                margin: const EdgeInsets.only(
+                                  right: 10,
+                                  bottom: 8,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Family Members',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 24,
                                         ),
-                                      )
-                                      : ListView.builder(
-                                        itemCount: alerts.length,
-                                        itemBuilder: (context, idx) {
-                                          final alert = alerts[idx];
-                                          return Padding(
-                                            padding: const EdgeInsets.symmetric(
-                                              vertical: 4.0,
-                                            ),
-                                            child: Row(
-                                              children: [
-                                                const Icon(
-                                                  Icons.warning,
-                                                  size: 18,
-                                                  color: Colors.red,
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Expanded(
+                                      ),
+                                      const SizedBox(height: 16),
+                                      SizedBox(
+                                        height: 140,
+                                        child:
+                                            _linkedPatients.isEmpty
+                                                ? const Center(
                                                   child: Text(
-                                                    alert['message'] ?? '',
-                                                    style: const TextStyle(
+                                                    'No family members linked.',
+                                                    style: TextStyle(
                                                       fontSize: 16,
                                                     ),
                                                   ),
-                                                ),
-                                              ],
-                                            ),
-                                          );
-                                        },
-                                      ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            // Segunda linha: Today's Tasks (3/4) | Summary (1/4)
-            Expanded(
-              flex: 1,
-              child: Row(
-                children: [
-                  // Today's Tasks
-                  Expanded(
-                    flex: 3,
-                    child: Card(
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      margin: const EdgeInsets.only(right: 10, top: 8),
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              "Today's Tasks",
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 24,
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-                            Expanded(
-                              child:
-                                  tasks.isEmpty
-                                      ? const Center(
-                                        child: Text(
-                                          'No tasks for today.',
-                                          style: TextStyle(fontSize: 16),
-                                        ),
-                                      )
-                                      : LayoutBuilder(
-                                        builder: (context, constraints) {
-                                          return SingleChildScrollView(
-                                            scrollDirection: Axis.vertical,
-                                            child: SizedBox(
-                                              width: constraints.maxWidth,
-                                              child: DataTable(
-                                                columnSpacing:
-                                                    constraints.maxWidth * 0.06,
-                                                horizontalMargin: 0,
-                                                headingRowHeight: 44,
-                                                columns: const [
-                                                  DataColumn(
-                                                    label: Text(
-                                                      'Task',
-                                                      style: TextStyle(
-                                                        fontSize: 18,
+                                                )
+                                                : ListView.separated(
+                                                  scrollDirection:
+                                                      Axis.horizontal,
+                                                  itemCount:
+                                                      _linkedPatients.length,
+                                                  separatorBuilder:
+                                                      (_, __) => const SizedBox(
+                                                        width: 18,
                                                       ),
-                                                    ),
-                                                  ),
-                                                  DataColumn(
-                                                    label: Text(
-                                                      'Type',
-                                                      style: TextStyle(
-                                                        fontSize: 18,
+                                                  itemBuilder: (context, idx) {
+                                                    final p =
+                                                        _linkedPatients[idx];
+                                                    final age = _calculateAge(
+                                                      p['dob'],
+                                                    );
+                                                    return Container(
+                                                      width: 120,
+                                                      height: 130,
+                                                      decoration: BoxDecoration(
+                                                        color: Colors.white,
+                                                        borderRadius:
+                                                            BorderRadius.circular(
+                                                              14,
+                                                            ),
+                                                        boxShadow: [
+                                                          BoxShadow(
+                                                            color:
+                                                                Colors.black12,
+                                                            blurRadius: 3,
+                                                            offset: Offset(
+                                                              0,
+                                                              2,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                        border: Border.all(
+                                                          color:
+                                                              Colors
+                                                                  .grey
+                                                                  .shade200,
+                                                        ),
                                                       ),
-                                                    ),
-                                                  ),
-                                                  DataColumn(
-                                                    label: Text(
-                                                      'Family Member',
-                                                      style: TextStyle(
-                                                        fontSize: 18,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  DataColumn(
-                                                    label: Text(
-                                                      'Time',
-                                                      style: TextStyle(
-                                                        fontSize: 18,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                  DataColumn(
-                                                    label: Text(
-                                                      'Status',
-                                                      style: TextStyle(
-                                                        fontSize: 18,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                                rows:
-                                                    tasks.map((t) {
-                                                      IconData icon;
-                                                      Color color;
-                                                      Color rowColor;
-                                                      String statusText;
-                                                      String typeText;
-                                                      switch ((t['status'] ??
-                                                              '')
-                                                          .toLowerCase()) {
-                                                        case 'missed':
-                                                          icon =
-                                                              Icons
-                                                                  .warning_amber_rounded;
-                                                          color = Colors.red;
-                                                          statusText = 'Missed';
-                                                          rowColor = Colors.red
-                                                              .withOpacity(
-                                                                0.07,
-                                                              );
-                                                          break;
-                                                        case 'hydration':
-                                                          icon =
-                                                              Icons.local_drink;
-                                                          color = Colors.blue;
-                                                          statusText = 'Done';
-                                                          rowColor = Colors.blue
-                                                              .withOpacity(
-                                                                0.07,
-                                                              );
-                                                          break;
-                                                        case 'nutrition':
-                                                          icon =
-                                                              Icons.restaurant;
-                                                          color = Colors.green;
-                                                          statusText = 'Done';
-                                                          rowColor = Colors
-                                                              .green
-                                                              .withOpacity(
-                                                                0.07,
-                                                              );
-                                                          break;
-                                                        case 'confirmed':
-                                                          icon =
-                                                              Icons
-                                                                  .check_circle_outline;
-                                                          color = Colors.green;
-                                                          statusText = 'Done';
-                                                          rowColor = Colors
-                                                              .green
-                                                              .withOpacity(
-                                                                0.07,
-                                                              );
-                                                          break;
-                                                        default:
-                                                          icon = Icons.task_alt;
-                                                          color = Colors.orange;
-                                                          statusText =
-                                                              'Pending';
-                                                          rowColor = Colors
-                                                              .orange
-                                                              .withOpacity(
-                                                                0.07,
-                                                              );
-                                                      }
-                                                      if ((t['status'] ?? '')
-                                                                  .toLowerCase() ==
-                                                              'hydration' ||
-                                                          (t['name'] ?? '')
-                                                              .toString()
-                                                              .toLowerCase()
-                                                              .contains(
-                                                                'hydration',
-                                                              )) {
-                                                        typeText = 'Hydration';
-                                                      } else if ((t['status'] ??
-                                                                      '')
-                                                                  .toLowerCase() ==
-                                                              'nutrition' ||
-                                                          (t['name'] ?? '')
-                                                              .toString()
-                                                              .toLowerCase()
-                                                              .contains(
-                                                                'nutrition',
-                                                              )) {
-                                                        typeText = 'Nutrition';
-                                                      } else if ((t['name'] ??
-                                                              '')
-                                                          .toString()
-                                                          .toLowerCase()
-                                                          .contains(
-                                                            'check-in',
-                                                          )) {
-                                                        typeText = 'Check-in';
-                                                      } else {
-                                                        typeText = 'Other';
-                                                      }
-                                                      return DataRow(
-                                                        color:
-                                                            MaterialStateProperty.resolveWith<
-                                                              Color?
-                                                            >((
-                                                              Set<MaterialState>
-                                                              states,
-                                                            ) {
-                                                              return rowColor;
-                                                            }),
-                                                        cells: [
-                                                          DataCell(
-                                                            Row(
-                                                              children: [
-                                                                Icon(
-                                                                  icon,
-                                                                  color: color,
-                                                                  size: 22,
+                                                      child: Column(
+                                                        children: [
+                                                          ClipRRect(
+                                                            borderRadius:
+                                                                const BorderRadius.vertical(
+                                                                  top:
+                                                                      Radius.circular(
+                                                                        14,
+                                                                      ),
                                                                 ),
-                                                                const SizedBox(
-                                                                  width: 10,
-                                                                ),
-                                                                Expanded(
-                                                                  child: Text(
-                                                                    t['name'] ??
-                                                                        '',
-                                                                    style: const TextStyle(
-                                                                      fontSize:
-                                                                          17,
+                                                            child:
+                                                                p['image']
+                                                                        .toString()
+                                                                        .startsWith(
+                                                                          'http',
+                                                                        )
+                                                                    ? Image.network(
+                                                                      p['image'],
+                                                                      height:
+                                                                          70,
+                                                                      width:
+                                                                          double
+                                                                              .infinity,
+                                                                      fit:
+                                                                          BoxFit
+                                                                              .cover,
+                                                                      errorBuilder:
+                                                                          (
+                                                                            context,
+                                                                            error,
+                                                                            stackTrace,
+                                                                          ) => const Icon(
+                                                                            Icons.error,
+                                                                          ),
+                                                                    )
+                                                                    : Image.asset(
+                                                                      p['image'],
+                                                                      height:
+                                                                          70,
+                                                                      width:
+                                                                          double
+                                                                              .infinity,
+                                                                      fit:
+                                                                          BoxFit
+                                                                              .cover,
                                                                     ),
-                                                                  ),
-                                                                ),
-                                                              ],
-                                                            ),
                                                           ),
-                                                          DataCell(
-                                                            Text(
-                                                              typeText,
-                                                              style: TextStyle(
-                                                                fontSize: 16,
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .w600,
-                                                                color: color,
-                                                              ),
-                                                            ),
-                                                          ),
-                                                          DataCell(
-                                                            Text(
-                                                              patients.firstWhere(
-                                                                (p) =>
-                                                                    p['uid'] ==
-                                                                    t['patient_id'],
-                                                                orElse:
-                                                                    () => {
-                                                                      'name':
-                                                                          '-',
-                                                                    },
-                                                              )['name'],
-                                                              style:
-                                                                  const TextStyle(
-                                                                    fontSize:
-                                                                        17,
-                                                                  ),
-                                                            ),
-                                                          ),
-                                                          DataCell(
-                                                            Text(
-                                                              t['time'] ?? '-',
-                                                              style:
-                                                                  const TextStyle(
-                                                                    fontSize:
-                                                                        17,
-                                                                  ),
-                                                            ),
-                                                          ),
-                                                          DataCell(
-                                                            Container(
+                                                          Expanded(
+                                                            child: Padding(
                                                               padding:
                                                                   const EdgeInsets.symmetric(
-                                                                    horizontal:
-                                                                        12,
                                                                     vertical: 6,
+                                                                    horizontal:
+                                                                        6,
                                                                   ),
-                                                              decoration: BoxDecoration(
-                                                                color: color
-                                                                    .withOpacity(
-                                                                      0.18,
+                                                              child: Column(
+                                                                mainAxisAlignment:
+                                                                    MainAxisAlignment
+                                                                        .center,
+                                                                children: [
+                                                                  Text(
+                                                                    p['name'],
+                                                                    textAlign:
+                                                                        TextAlign
+                                                                            .center,
+                                                                    maxLines: 1,
+                                                                    overflow:
+                                                                        TextOverflow
+                                                                            .ellipsis,
+                                                                    style: const TextStyle(
+                                                                      fontWeight:
+                                                                          FontWeight
+                                                                              .w700,
+                                                                      fontSize:
+                                                                          16,
                                                                     ),
-                                                                borderRadius:
-                                                                    BorderRadius.circular(
-                                                                      6,
+                                                                  ),
+                                                                  const SizedBox(
+                                                                    height: 2,
+                                                                  ),
+                                                                  Text(
+                                                                    'Age: $age',
+                                                                    style: const TextStyle(
+                                                                      color:
+                                                                          Colors
+                                                                              .grey,
+                                                                      fontSize:
+                                                                          14,
                                                                     ),
-                                                              ),
-                                                              child: Text(
-                                                                statusText,
-                                                                style: TextStyle(
-                                                                  color: color,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w700,
-                                                                  fontSize: 16,
-                                                                ),
+                                                                  ),
+                                                                ],
                                                               ),
                                                             ),
                                                           ),
                                                         ],
-                                                      );
-                                                    }).toList(),
-                                              ),
-                                            ),
-                                          );
-                                        },
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
                                       ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 1,
+                              child: Card(
+                                elevation: 2,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                margin: const EdgeInsets.only(
+                                  left: 10,
+                                  bottom: 8,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Recent Alerts',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 24,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      Expanded(
+                                        child:
+                                            _alerts.isEmpty
+                                                ? const Center(
+                                                  child: Text(
+                                                    'No recent alerts.',
+                                                    style: TextStyle(
+                                                      color: Colors.grey,
+                                                      fontSize: 16,
+                                                    ),
+                                                  ),
+                                                )
+                                                : ListView(
+                                                  children:
+                                                      _alerts
+                                                          .map(
+                                                            (alert) => Padding(
+                                                              padding:
+                                                                  const EdgeInsets.symmetric(
+                                                                    vertical:
+                                                                        4.0,
+                                                                  ),
+                                                              child: Row(
+                                                                children: [
+                                                                  const Icon(
+                                                                    Icons
+                                                                        .warning,
+                                                                    size: 18,
+                                                                    color:
+                                                                        Colors
+                                                                            .red,
+                                                                  ),
+                                                                  SizedBox(
+                                                                    width: 8,
+                                                                  ),
+                                                                  Expanded(
+                                                                    child: Text(
+                                                                      alert,
+                                                                      style: TextStyle(
+                                                                        fontSize:
+                                                                            16,
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                            ),
+                                                          )
+                                                          .toList(),
+                                                ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
                             ),
                           ],
                         ),
                       ),
-                    ),
-                  ),
-                  // Summary
-                  Expanded(
-                    flex: 1,
-                    child: Card(
-                      elevation: 2,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      margin: const EdgeInsets.only(left: 10, top: 8),
-                      child: Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: const [
-                            Text(
-                              'Summary',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 24,
+                      Expanded(
+                        flex: 1,
+                        child: Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: Card(
+                                elevation: 2,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                margin: const EdgeInsets.only(
+                                  right: 10,
+                                  top: 8,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        "Today's Tasks",
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 24,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      Expanded(
+                                        child:
+                                            _todayTasks.isEmpty
+                                                ? const Center(
+                                                  child: Text(
+                                                    'No tasks for today.',
+                                                    style: TextStyle(
+                                                      fontSize: 16,
+                                                    ),
+                                                  ),
+                                                )
+                                                : LayoutBuilder(
+                                                  builder: (
+                                                    context,
+                                                    constraints,
+                                                  ) {
+                                                    return SingleChildScrollView(
+                                                      scrollDirection:
+                                                          Axis.vertical,
+                                                      child: SizedBox(
+                                                        width:
+                                                            constraints
+                                                                .maxWidth,
+                                                        child: DataTable(
+                                                          columnSpacing:
+                                                              constraints
+                                                                  .maxWidth *
+                                                              0.06,
+                                                          horizontalMargin: 0,
+                                                          headingRowHeight: 44,
+                                                          dataRowMinHeight: 44,
+                                                          dataRowMaxHeight: 50,
+                                                          columns: const [
+                                                            DataColumn(
+                                                              label: Text(
+                                                                'Task',
+                                                                style:
+                                                                    TextStyle(
+                                                                      fontSize:
+                                                                          18,
+                                                                    ),
+                                                              ),
+                                                              numeric: false,
+                                                            ),
+                                                            DataColumn(
+                                                              label: Text(
+                                                                'Type',
+                                                                style:
+                                                                    TextStyle(
+                                                                      fontSize:
+                                                                          18,
+                                                                    ),
+                                                              ),
+                                                              numeric: false,
+                                                            ),
+                                                            DataColumn(
+                                                              label: Text(
+                                                                'Family Member',
+                                                                style:
+                                                                    TextStyle(
+                                                                      fontSize:
+                                                                          18,
+                                                                    ),
+                                                              ),
+                                                              numeric: false,
+                                                            ),
+                                                            DataColumn(
+                                                              label: Text(
+                                                                'Time',
+                                                                style:
+                                                                    TextStyle(
+                                                                      fontSize:
+                                                                          18,
+                                                                    ),
+                                                              ),
+                                                              numeric: false,
+                                                            ),
+                                                            DataColumn(
+                                                              label: Text(
+                                                                'Status',
+                                                                style:
+                                                                    TextStyle(
+                                                                      fontSize:
+                                                                          18,
+                                                                    ),
+                                                              ),
+                                                              numeric: false,
+                                                            ),
+                                                          ],
+                                                          rows:
+                                                              _todayTasks.map((
+                                                                t,
+                                                              ) {
+                                                                IconData icon;
+                                                                Color color;
+                                                                Color rowColor;
+                                                                String
+                                                                statusText;
+                                                                String typeText;
+                                                                switch (t['status']) {
+                                                                  case 'missed':
+                                                                    icon =
+                                                                        Icons
+                                                                            .warning_amber_rounded;
+                                                                    color =
+                                                                        Colors
+                                                                            .red;
+                                                                    statusText =
+                                                                        'Missed';
+                                                                    rowColor = Colors
+                                                                        .red
+                                                                        .withOpacity(
+                                                                          0.07,
+                                                                        );
+                                                                    break;
+                                                                  case 'hydration':
+                                                                    icon =
+                                                                        Icons
+                                                                            .local_drink;
+                                                                    color =
+                                                                        Colors
+                                                                            .blue;
+                                                                    statusText =
+                                                                        'Done';
+                                                                    rowColor = Colors
+                                                                        .blue
+                                                                        .withOpacity(
+                                                                          0.07,
+                                                                        );
+                                                                    break;
+                                                                  case 'nutrition':
+                                                                    icon =
+                                                                        Icons
+                                                                            .restaurant;
+                                                                    color =
+                                                                        Colors
+                                                                            .green;
+                                                                    statusText =
+                                                                        'Done';
+                                                                    rowColor = Colors
+                                                                        .green
+                                                                        .withOpacity(
+                                                                          0.07,
+                                                                        );
+                                                                    break;
+                                                                  case 'confirmed':
+                                                                    icon =
+                                                                        Icons
+                                                                            .check_circle_outline;
+                                                                    color =
+                                                                        Colors
+                                                                            .green;
+                                                                    statusText =
+                                                                        'Done';
+                                                                    rowColor = Colors
+                                                                        .green
+                                                                        .withOpacity(
+                                                                          0.07,
+                                                                        );
+                                                                    break;
+                                                                  default:
+                                                                    icon =
+                                                                        Icons
+                                                                            .task_alt;
+                                                                    color =
+                                                                        Colors
+                                                                            .orange;
+                                                                    statusText =
+                                                                        'Pending';
+                                                                    rowColor = Colors
+                                                                        .orange
+                                                                        .withOpacity(
+                                                                          0.07,
+                                                                        );
+                                                                }
+                                                                if (t['status'] ==
+                                                                        'hydration' ||
+                                                                    t['name']
+                                                                        .toString()
+                                                                        .toLowerCase()
+                                                                        .contains(
+                                                                          'hydration',
+                                                                        )) {
+                                                                  typeText =
+                                                                      'Hydration';
+                                                                } else if (t['status'] ==
+                                                                        'nutrition' ||
+                                                                    t['name']
+                                                                        .toString()
+                                                                        .toLowerCase()
+                                                                        .contains(
+                                                                          'nutrition',
+                                                                        )) {
+                                                                  typeText =
+                                                                      'Nutrition';
+                                                                } else if (t['name']
+                                                                    .toString()
+                                                                    .toLowerCase()
+                                                                    .contains(
+                                                                      'check-in',
+                                                                    )) {
+                                                                  typeText =
+                                                                      'Check-in';
+                                                                } else {
+                                                                  typeText =
+                                                                      'Other';
+                                                                }
+                                                                return DataRow(
+                                                                  color: MaterialStateProperty.resolveWith<
+                                                                    Color?
+                                                                  >((
+                                                                    Set<
+                                                                      MaterialState
+                                                                    >
+                                                                    states,
+                                                                  ) {
+                                                                    return rowColor;
+                                                                  }),
+                                                                  cells: [
+                                                                    DataCell(
+                                                                      Row(
+                                                                        children: [
+                                                                          Icon(
+                                                                            icon,
+                                                                            color:
+                                                                                color,
+                                                                            size:
+                                                                                22,
+                                                                          ),
+                                                                          const SizedBox(
+                                                                            width:
+                                                                                10,
+                                                                          ),
+                                                                          Expanded(
+                                                                            child: Text(
+                                                                              t['name'] ??
+                                                                                  '',
+                                                                              style: const TextStyle(
+                                                                                fontSize:
+                                                                                    17,
+                                                                              ),
+                                                                            ),
+                                                                          ),
+                                                                        ],
+                                                                      ),
+                                                                    ),
+                                                                    DataCell(
+                                                                      Text(
+                                                                        typeText,
+                                                                        style: TextStyle(
+                                                                          fontSize:
+                                                                              16,
+                                                                          fontWeight:
+                                                                              FontWeight.w600,
+                                                                          color:
+                                                                              color,
+                                                                        ),
+                                                                      ),
+                                                                    ),
+                                                                    DataCell(
+                                                                      Text(
+                                                                        t['patient_name'] ??
+                                                                            '',
+                                                                        style: const TextStyle(
+                                                                          fontSize:
+                                                                              17,
+                                                                        ),
+                                                                      ),
+                                                                    ),
+                                                                    DataCell(
+                                                                      Text(
+                                                                        t['time'] ??
+                                                                            '',
+                                                                        style: const TextStyle(
+                                                                          fontSize:
+                                                                              17,
+                                                                        ),
+                                                                      ),
+                                                                    ),
+                                                                    DataCell(
+                                                                      Container(
+                                                                        padding: const EdgeInsets.symmetric(
+                                                                          horizontal:
+                                                                              12,
+                                                                          vertical:
+                                                                              6,
+                                                                        ),
+                                                                        decoration: BoxDecoration(
+                                                                          color: color.withOpacity(
+                                                                            0.18,
+                                                                          ),
+                                                                          borderRadius:
+                                                                              BorderRadius.circular(
+                                                                                6,
+                                                                              ),
+                                                                        ),
+                                                                        child: Text(
+                                                                          statusText,
+                                                                          style: TextStyle(
+                                                                            color:
+                                                                                color,
+                                                                            fontWeight:
+                                                                                FontWeight.w700,
+                                                                            fontSize:
+                                                                                16,
+                                                                          ),
+                                                                        ),
+                                                                      ),
+                                                                    ),
+                                                                  ],
+                                                                );
+                                                              }).toList(),
+                                                        ),
+                                                      ),
+                                                    );
+                                                  },
+                                                ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
-                            SizedBox(height: 16),
-                            Text(
-                              'Check-ins Today',
-                              style: TextStyle(fontSize: 16),
-                            ),
-                            Text(
-                              '4 / 5',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            SizedBox(height: 10),
-                            Text('Medications', style: TextStyle(fontSize: 16)),
-                            Text(
-                              '12 / 15',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            SizedBox(height: 10),
-                            Text('SOS', style: TextStyle(fontSize: 16)),
-                            Text(
-                              '0',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
+                            Expanded(
+                              flex: 1,
+                              child: Card(
+                                elevation: 2,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                margin: const EdgeInsets.only(left: 10, top: 8),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(24),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: const [
+                                      Text(
+                                        'Summary',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 24,
+                                        ),
+                                      ),
+                                      SizedBox(height: 16),
+                                      Text(
+                                        'Check-ins Today',
+                                        style: TextStyle(fontSize: 16),
+                                      ),
+                                      Text(
+                                        '4 / 5',
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      SizedBox(height: 10),
+                                      Text(
+                                        'Medications',
+                                        style: TextStyle(fontSize: 16),
+                                      ),
+                                      Text(
+                                        '12 / 15',
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      SizedBox(height: 10),
+                                      Text(
+                                        'SOS',
+                                        style: TextStyle(fontSize: 16),
+                                      ),
+                                      Text(
+                                        '0',
+                                        style: TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-          ],
+                ),
+              ],
+            );
+          },
         ),
       ),
+    );
+  }
+}
+
+class FamilyNotificationDropdown extends StatefulWidget {
+  @override
+  _FamilyNotificationDropdownState createState() =>
+      _FamilyNotificationDropdownState();
+}
+
+class _FamilyNotificationDropdownState
+    extends State<FamilyNotificationDropdown> {
+  bool _dropdownOpen = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot>(
+      stream:
+          FirebaseFirestore.instance
+              .collection('notifications')
+              .where(
+                'family_id',
+                isEqualTo: FirebaseAuth.instance.currentUser!.uid,
+              )
+              .snapshots(),
+      builder: (context, snapshot) {
+        final docs = snapshot.data?.docs ?? [];
+        return Stack(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.notifications, color: Colors.black),
+              onPressed: () async {
+                setState(() {
+                  _dropdownOpen = !_dropdownOpen;
+                });
+                if (_dropdownOpen) {
+                  for (var doc in docs) {
+                    await doc.reference.update({'read': true});
+                  }
+                  showDialog(
+                    context: context,
+                    builder: (context) {
+                      return StatefulBuilder(
+                        builder: (context, setStateDialog) {
+                          return AlertDialog(
+                            title: const Text('Notifications'),
+                            content: SizedBox(
+                              width: 350,
+                              child:
+                                  docs.isEmpty
+                                      ? const Text('No notifications')
+                                      : ListView(
+                                        shrinkWrap: true,
+                                        children:
+                                            docs.map((doc) {
+                                              final data =
+                                                  doc.data()
+                                                      as Map<
+                                                        String,
+                                                        dynamic
+                                                      >? ??
+                                                  {};
+                                              final message =
+                                                  data['message'] ??
+                                                  'No message';
+                                              final type =
+                                                  data['type'] ?? 'default';
+                                              final timestamp =
+                                                  data['timestamp'];
+                                              final docRef = doc.reference;
+                                              String timeString = '';
+                                              if (timestamp is Timestamp) {
+                                                final time = timestamp.toDate();
+                                                timeString =
+                                                    '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
+                                              }
+                                              IconData icon;
+                                              Color iconColor;
+                                              switch (type) {
+                                                case 'alert':
+                                                  icon =
+                                                      Icons
+                                                          .warning_amber_rounded;
+                                                  iconColor = Colors.red;
+                                                  break;
+                                                case 'task':
+                                                  icon =
+                                                      Icons
+                                                          .check_circle_outline;
+                                                  iconColor = Colors.green;
+                                                  break;
+                                                case 'hydration':
+                                                  icon = Icons.local_drink;
+                                                  iconColor = Colors.blue;
+                                                  break;
+                                                case 'nutrition':
+                                                  icon = Icons.restaurant;
+                                                  iconColor = Colors.orange;
+                                                  break;
+                                                case 'checkin':
+                                                  icon = Icons.access_time;
+                                                  iconColor = Colors.purple;
+                                                  break;
+                                                default:
+                                                  icon = Icons.notifications;
+                                                  iconColor = Colors.grey;
+                                              }
+                                              return ListTile(
+                                                leading: Icon(
+                                                  icon,
+                                                  color: iconColor,
+                                                ),
+                                                title: Text(
+                                                  message,
+                                                  style: const TextStyle(
+                                                    fontSize: 14,
+                                                  ),
+                                                ),
+                                                subtitle: Text(
+                                                  timeString,
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                    color: Colors.grey,
+                                                  ),
+                                                ),
+                                                trailing: IconButton(
+                                                  icon: const Icon(
+                                                    Icons.delete,
+                                                    size: 20,
+                                                    color: Colors.grey,
+                                                  ),
+                                                  onPressed: () async {
+                                                    await docRef.delete();
+                                                    setStateDialog(() {});
+                                                  },
+                                                ),
+                                              );
+                                            }).toList(),
+                                      ),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () {
+                                  Navigator.of(context).pop();
+                                  setState(() {
+                                    _dropdownOpen = false;
+                                  });
+                                },
+                                child: const Text('Close'),
+                              ),
+                            ],
+                          );
+                        },
+                      );
+                    },
+                  );
+                }
+              },
+            ),
+            if (docs.where((d) => !(d['read'] ?? false)).isNotEmpty)
+              Positioned(
+                right: 6,
+                top: 6,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    color: Colors.red,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    '${docs.where((d) => !(d['read'] ?? false)).length}',
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }
