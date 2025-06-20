@@ -367,6 +367,7 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
         final timeStr = data['time'] ?? '';
         if (status != 'confirmed' &&
             status != 'done' &&
+            status != 'completed' &&
             status != 'missed' &&
             timeStr.isNotEmpty) {
           final parts = timeStr.split(':');
@@ -396,6 +397,7 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
         final timestamp = data['timestamp'];
         if (status != 'confirmed' &&
             status != 'done' &&
+            status != 'completed' &&
             status != 'missed' &&
             timestamp is Timestamp) {
           final time = timestamp.toDate();
@@ -419,6 +421,7 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
         final timestamp = data['timestamp'];
         if (status != 'confirmed' &&
             status != 'done' &&
+            status != 'completed' &&
             status != 'missed' &&
             timestamp is Timestamp) {
           final time = timestamp.toDate();
@@ -442,6 +445,7 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
         final timestamp = data['timestamp'];
         if (status != 'confirmed' &&
             status != 'done' &&
+            status != 'completed' &&
             status != 'missed' &&
             timestamp is Timestamp) {
           final time = timestamp.toDate();
@@ -1291,6 +1295,8 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
                                                                         );
                                                                     break;
                                                                   case 'confirmed':
+                                                                  case 'done':
+                                                                  case 'completed':
                                                                     icon =
                                                                         Icons
                                                                             .check_circle_outline;
@@ -1496,7 +1502,7 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
                                         style: const TextStyle(fontSize: 16),
                                       ),
                                       Text(
-                                        '	${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('check-in')).where((t) => t['status'] == 'confirmed' || t['status'] == 'done').length} / ${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('check-in')).length}',
+                                        '	${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('check-in')).where((t) => t['status'] == 'confirmed' || t['status'] == 'done' || t['status'] == 'completed').length} / ${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('check-in')).length}',
                                         style: const TextStyle(
                                           fontSize: 18,
                                           fontWeight: FontWeight.w700,
@@ -1508,7 +1514,7 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
                                         style: const TextStyle(fontSize: 16),
                                       ),
                                       Text(
-                                        '	${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('medication') || t['name'].toString().toLowerCase().contains('task')).where((t) => t['status'] == 'confirmed' || t['status'] == 'done').length} / ${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('medication') || t['name'].toString().toLowerCase().contains('task')).length}',
+                                        '	${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('medication') || t['name'].toString().toLowerCase().contains('task')).where((t) => t['status'] == 'confirmed' || t['status'] == 'done' || t['status'] == 'completed').length} / ${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('medication') || t['name'].toString().toLowerCase().contains('task')).length}',
                                         style: const TextStyle(
                                           fontSize: 18,
                                           fontWeight: FontWeight.w700,
@@ -1520,13 +1526,25 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
                                         style: const TextStyle(fontSize: 16),
                                       ),
                                       StreamBuilder<QuerySnapshot>(
-                                        stream: FirebaseFirestore.instance
-                                            .collection('notifications')
-                                            .where('caregiver_id', isEqualTo: FirebaseAuth.instance.currentUser!.uid)
-                                            .where('type', isEqualTo: 'alert')
-                                            .snapshots(),
+                                        stream:
+                                            FirebaseFirestore.instance
+                                                .collection('notifications')
+                                                .where(
+                                                  'caregiver_id',
+                                                  isEqualTo:
+                                                      FirebaseAuth
+                                                          .instance
+                                                          .currentUser!
+                                                          .uid,
+                                                )
+                                                .where(
+                                                  'type',
+                                                  isEqualTo: 'alert',
+                                                )
+                                                .snapshots(),
                                         builder: (context, snapshot) {
-                                          final sosCount = snapshot.data?.docs.length ?? 0;
+                                          final sosCount =
+                                              snapshot.data?.docs.length ?? 0;
                                           return Text(
                                             '$sosCount',
                                             style: const TextStyle(
@@ -1567,10 +1585,14 @@ class _NotificationDropdownState extends State<NotificationDropdown> {
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<QuerySnapshot>(
-      stream: FirebaseFirestore.instance
-          .collection('notifications')
-          .where('caregiver_id', isEqualTo: FirebaseAuth.instance.currentUser!.uid)
-          .snapshots(),
+      stream:
+          FirebaseFirestore.instance
+              .collection('notifications')
+              .where(
+                'caregiver_id',
+                isEqualTo: FirebaseAuth.instance.currentUser!.uid,
+              )
+              .snapshots(),
       builder: (context, snapshot) {
         final docs = snapshot.data?.docs ?? [];
         return Stack(
@@ -1595,62 +1617,99 @@ class _NotificationDropdownState extends State<NotificationDropdown> {
                             title: const Text('Notifications'),
                             content: SizedBox(
                               width: 350,
-                              child: docs.isEmpty
-                                  ? const Text('No notifications')
-                                  : ListView(
-                                      shrinkWrap: true,
-                                      children: docs.map((doc) {
-                                        final data = doc.data() as Map<String, dynamic>? ?? {};
-                                        final message = data['message'] ?? 'No message';
-                                        final type = data['type'] ?? 'default';
-                                        final timestamp = data['timestamp'];
-                                        final docRef = doc.reference;
-                                        String timeString = '';
-                                        if (timestamp is Timestamp) {
-                                          final time = timestamp.toDate();
-                                          timeString = '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
-                                        }
-                                        IconData icon;
-                                        Color iconColor;
-                                        switch (type) {
-                                          case 'alert':
-                                            icon = Icons.warning_amber_rounded;
-                                            iconColor = Colors.red;
-                                            break;
-                                          case 'task':
-                                            icon = Icons.check_circle_outline;
-                                            iconColor = Colors.green;
-                                            break;
-                                          case 'hydration':
-                                            icon = Icons.local_drink;
-                                            iconColor = Colors.blue;
-                                            break;
-                                          case 'nutrition':
-                                            icon = Icons.restaurant;
-                                            iconColor = Colors.orange;
-                                            break;
-                                          case 'checkin':
-                                            icon = Icons.access_time;
-                                            iconColor = Colors.purple;
-                                            break;
-                                          default:
-                                            icon = Icons.notifications;
-                                            iconColor = Colors.grey;
-                                        }
-                                        return ListTile(
-                                          leading: Icon(icon, color: iconColor),
-                                          title: Text(message, style: const TextStyle(fontSize: 14)),
-                                          subtitle: Text(timeString, style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                                          trailing: IconButton(
-                                            icon: const Icon(Icons.delete, size: 20, color: Colors.grey),
-                                            onPressed: () async {
-                                              await docRef.delete();
-                                              setStateDialog(() {}); // Refresh dialog
-                                            },
-                                          ),
-                                        );
-                                      }).toList(),
-                                    ),
+                              child:
+                                  docs.isEmpty
+                                      ? const Text('No notifications')
+                                      : ListView(
+                                        shrinkWrap: true,
+                                        children:
+                                            docs.map((doc) {
+                                              final data =
+                                                  doc.data()
+                                                      as Map<
+                                                        String,
+                                                        dynamic
+                                                      >? ??
+                                                  {};
+                                              final message =
+                                                  data['message'] ??
+                                                  'No message';
+                                              final type =
+                                                  data['type'] ?? 'default';
+                                              final timestamp =
+                                                  data['timestamp'];
+                                              final docRef = doc.reference;
+                                              String timeString = '';
+                                              if (timestamp is Timestamp) {
+                                                final time = timestamp.toDate();
+                                                timeString =
+                                                    '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
+                                              }
+                                              IconData icon;
+                                              Color iconColor;
+                                              switch (type) {
+                                                case 'alert':
+                                                  icon =
+                                                      Icons
+                                                          .warning_amber_rounded;
+                                                  iconColor = Colors.red;
+                                                  break;
+                                                case 'task':
+                                                  icon =
+                                                      Icons
+                                                          .check_circle_outline;
+                                                  iconColor = Colors.green;
+                                                  break;
+                                                case 'hydration':
+                                                  icon = Icons.local_drink;
+                                                  iconColor = Colors.blue;
+                                                  break;
+                                                case 'nutrition':
+                                                  icon = Icons.restaurant;
+                                                  iconColor = Colors.orange;
+                                                  break;
+                                                case 'checkin':
+                                                  icon = Icons.access_time;
+                                                  iconColor = Colors.purple;
+                                                  break;
+                                                default:
+                                                  icon = Icons.notifications;
+                                                  iconColor = Colors.grey;
+                                              }
+                                              return ListTile(
+                                                leading: Icon(
+                                                  icon,
+                                                  color: iconColor,
+                                                ),
+                                                title: Text(
+                                                  message,
+                                                  style: const TextStyle(
+                                                    fontSize: 14,
+                                                  ),
+                                                ),
+                                                subtitle: Text(
+                                                  timeString,
+                                                  style: const TextStyle(
+                                                    fontSize: 12,
+                                                    color: Colors.grey,
+                                                  ),
+                                                ),
+                                                trailing: IconButton(
+                                                  icon: const Icon(
+                                                    Icons.delete,
+                                                    size: 20,
+                                                    color: Colors.grey,
+                                                  ),
+                                                  onPressed: () async {
+                                                    await docRef.delete();
+                                                    setStateDialog(
+                                                      () {},
+                                                    ); // Refresh dialog
+                                                  },
+                                                ),
+                                              );
+                                            }).toList(),
+                                      ),
                             ),
                             actions: [
                               TextButton(
@@ -1683,10 +1742,7 @@ class _NotificationDropdownState extends State<NotificationDropdown> {
                   ),
                   child: Text(
                     '${docs.where((d) => !(d['read'] ?? false)).length}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 12,
-                    ),
+                    style: const TextStyle(color: Colors.white, fontSize: 12),
                   ),
                 ),
               ),

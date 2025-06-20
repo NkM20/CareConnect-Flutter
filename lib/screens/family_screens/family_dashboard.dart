@@ -356,6 +356,7 @@ class _FamilyDashboardState extends State<FamilyDashboard> {
         final timeStr = data['time'] ?? '';
         if (status != 'confirmed' &&
             status != 'done' &&
+            status != 'completed' &&
             status != 'missed' &&
             timeStr.isNotEmpty) {
           final parts = timeStr.split(':');
@@ -384,6 +385,7 @@ class _FamilyDashboardState extends State<FamilyDashboard> {
         final timestamp = data['timestamp'];
         if (status != 'confirmed' &&
             status != 'done' &&
+            status != 'completed' &&
             status != 'missed' &&
             timestamp is Timestamp) {
           final time = timestamp.toDate();
@@ -406,6 +408,7 @@ class _FamilyDashboardState extends State<FamilyDashboard> {
         final timestamp = data['timestamp'];
         if (status != 'confirmed' &&
             status != 'done' &&
+            status != 'completed' &&
             status != 'missed' &&
             timestamp is Timestamp) {
           final time = timestamp.toDate();
@@ -428,6 +431,7 @@ class _FamilyDashboardState extends State<FamilyDashboard> {
         final timestamp = data['timestamp'];
         if (status != 'confirmed' &&
             status != 'done' &&
+            status != 'completed' &&
             status != 'missed' &&
             timestamp is Timestamp) {
           final time = timestamp.toDate();
@@ -1228,8 +1232,7 @@ class _FamilyDashboardState extends State<FamilyDashboard> {
                                                                         Icons
                                                                             .warning_amber_rounded;
                                                                     color =
-                                                                        Colors
-                                                                            .red;
+                                                                        Colors.red;
                                                                     statusText =
                                                                         'Missed';
                                                                     rowColor = Colors
@@ -1243,8 +1246,7 @@ class _FamilyDashboardState extends State<FamilyDashboard> {
                                                                         Icons
                                                                             .local_drink;
                                                                     color =
-                                                                        Colors
-                                                                            .blue;
+                                                                        Colors.blue;
                                                                     statusText =
                                                                         'Done';
                                                                     rowColor = Colors
@@ -1258,8 +1260,7 @@ class _FamilyDashboardState extends State<FamilyDashboard> {
                                                                         Icons
                                                                             .restaurant;
                                                                     color =
-                                                                        Colors
-                                                                            .green;
+                                                                        Colors.green;
                                                                     statusText =
                                                                         'Done';
                                                                     rowColor = Colors
@@ -1269,12 +1270,13 @@ class _FamilyDashboardState extends State<FamilyDashboard> {
                                                                         );
                                                                     break;
                                                                   case 'confirmed':
+                                                                  case 'done':
+                                                                  case 'completed':
                                                                     icon =
                                                                         Icons
                                                                             .check_circle_outline;
                                                                     color =
-                                                                        Colors
-                                                                            .green;
+                                                                        Colors.green;
                                                                     statusText =
                                                                         'Done';
                                                                     rowColor = Colors
@@ -1288,8 +1290,7 @@ class _FamilyDashboardState extends State<FamilyDashboard> {
                                                                         Icons
                                                                             .task_alt;
                                                                     color =
-                                                                        Colors
-                                                                            .orange;
+                                                                        Colors.orange;
                                                                     statusText =
                                                                         'Pending';
                                                                     rowColor = Colors
