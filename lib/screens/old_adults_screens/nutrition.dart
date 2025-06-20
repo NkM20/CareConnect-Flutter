@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../../services/notification_service.dart';
 
 class NutritionScreen extends StatefulWidget {
   const NutritionScreen({super.key});
@@ -13,6 +16,15 @@ class _NutritionScreenState extends State<NutritionScreen> {
     'Lunch': false,
     'Dinner': false,
   };
+
+  bool _isWithinMealTime(String period) {
+    final hour = DateTime.now().hour;
+
+    if (period == 'Breakfast') return hour >= 7 && hour < 10;
+    if (period == 'Lunch') return hour >= 12 && hour < 15;
+    if (period == 'Dinner') return hour >= 19 && hour < 21;
+    return false;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -49,14 +61,20 @@ class _NutritionScreenState extends State<NutritionScreen> {
               onPressed: () {
                 Navigator.pushNamed(context, '/old_adult_dashboard');
               },
-              child: const Text('Dashboard', style: TextStyle(color: Colors.blue)),
+              child: const Text(
+                'Dashboard',
+                style: TextStyle(color: Colors.blue),
+              ),
             ),
             const SizedBox(width: 16),
             TextButton(
               onPressed: () {
                 Navigator.pushNamed(context, '/manage_caregivers');
               },
-              child: const Text('Caregivers', style: TextStyle(color: Colors.black)),
+              child: const Text(
+                'Caregivers',
+                style: TextStyle(color: Colors.black),
+              ),
             ),
             const Spacer(),
           ],
@@ -106,7 +124,9 @@ class _NutritionScreenState extends State<NutritionScreen> {
                           Navigator.of(context).pop(); // Close the dialog
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Emergency activated! Help is on the way.'),
+                              content: Text(
+                                'Emergency activated! Help is on the way.',
+                              ),
                               backgroundColor: Colors.red,
                             ),
                           );
@@ -190,14 +210,20 @@ class _NutritionScreenState extends State<NutritionScreen> {
     );
   }
 
-  Widget _buildMealCard(BuildContext context,
-      {required IconData icon, required String title, required String time}) {
+  Widget _buildMealCard(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String time,
+  }) {
     final isConfirmed = _mealConfirmed[title] ?? false;
 
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: Colors.green.shade100), // Lighter green for the border
+        side: BorderSide(
+          color: Colors.green.shade100,
+        ), // Lighter green for the border
       ),
       color: Colors.green.shade50, // Lighter green for the background
       child: Container(
@@ -227,26 +253,95 @@ class _NutritionScreenState extends State<NutritionScreen> {
             const SizedBox(height: 16),
             SizedBox(
               height: 60,
-              child: isConfirmed
-                  ? const Icon(Icons.check_circle, color: Colors.green, size: 40)
-                  : ElevatedButton(
-                      onPressed: () {
-                        setState(() {
-                          _mealConfirmed[title] = true;
-                        });
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.green,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+              child:
+                  isConfirmed
+                      ? const Icon(
+                        Icons.check_circle,
+                        color: Colors.green,
+                        size: 40,
+                      )
+                      : ElevatedButton(
+                        onPressed: () async {
+                          if (_mealConfirmed[title] == true) return;
+
+                          // if (!_isWithinMealTime(title)) {
+                          //   ScaffoldMessenger.of(context).showSnackBar(
+                          //     SnackBar(
+                          //       content: Text(
+                          //         'You can only confirm $title during $time.',
+                          //       ),
+                          //       backgroundColor: Colors.red,
+                          //     ),
+                          //   );
+                          //   return;
+                          // }
+
+                          setState(() {
+                            _mealConfirmed[title] = true;
+                          });
+
+                          final user = FirebaseAuth.instance.currentUser;
+                          if (user != null) {
+                            await FirebaseFirestore.instance
+                                .collection('nutrition_logs')
+                                .add({
+                                  'patient_id': user.uid,
+                                  'period': title,
+                                  'timestamp': Timestamp.now(),
+                                });
+
+                            final userDoc =
+                                await FirebaseFirestore.instance
+                                    .collection('users')
+                                    .doc(user.uid)
+                                    .get();
+
+                            final patientName =
+                                userDoc.data()?['name'] ?? 'Older adult';
+
+                            final relationSnapshot =
+                                await FirebaseFirestore.instance
+                                    .collection('caregiver_patients')
+                                    .where('patient_id', isEqualTo: user.uid)
+                                    .get();
+
+                            final caregiverIds =
+                                relationSnapshot.docs
+                                    .map((doc) => doc['caregiver_id'])
+                                    .toSet(); 
+
+                            for (var caregiverId in caregiverIds) {
+                              await NotificationService().createNotification(
+                                caregiverId: caregiverId,
+                                patientId: user.uid,
+                                message: '$patientName confirmed $title',
+                                type: 'nutrition',
+                              );
+                            }
+
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('$title confirmed and saved!'),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          }
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.green,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 16,
+                          ),
                         ),
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                        child: const Text(
+                          'Confirm',
+                          style: TextStyle(fontSize: 20, color: Colors.white),
+                        ),
                       ),
-                      child: const Text(
-                        'Confirm',
-                        style: TextStyle(fontSize: 20, color: Colors.white),
-                      ),
-                    ),
             ),
           ],
         ),

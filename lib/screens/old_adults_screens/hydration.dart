@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import '../../services/notification_service.dart';
 
 class HydrationScreen extends StatefulWidget {
   const HydrationScreen({super.key});
@@ -253,45 +254,76 @@ class _HydrationScreenState extends State<HydrationScreen> {
                     )
                     : ElevatedButton(
                       onPressed: () async {
-                        if (_isWithinTimeRange(period)) {
-                          setState(() {
-                            _hydrationConfirmed[period] = true;
-                          });
+                        if (_hydrationConfirmed[period] == true) return;
 
-                          final user = FirebaseAuth.instance.currentUser;
-                          if (user != null) {
-                            final amountMl =
-                                {
-                                  'Morning': 750,
-                                  'Afternoon': 1000,
-                                  'Evening': 250,
-                                }[period]!;
-
-                            await FirebaseFirestore.instance
-                                .collection('hydration_logs')
-                                .add({
-                                  'patient_id': user.uid,
-                                  'period': period,
-                                  'amount_ml': amountMl,
-                                  'timestamp': Timestamp.now(),
-                                });
-
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  '$period hydration confirmed and saved!',
-                                ),
-                                backgroundColor: Colors.green,
-                              ),
-                            );
-                          }
-                        } else {
+                        if (!_isWithinTimeRange(period)) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(
                                 'You can only confirm $period hydration during $time.',
                               ),
                               backgroundColor: Colors.red,
+                            ),
+                          );
+                          return;
+                        }
+
+                        setState(() {
+                          _hydrationConfirmed[period] = true;
+                        });
+
+                        final user = FirebaseAuth.instance.currentUser;
+                        if (user != null) {
+                          final amountMl =
+                              {
+                                'Morning': 750,
+                                'Afternoon': 1000,
+                                'Evening': 250,
+                              }[period]!;
+
+                          await FirebaseFirestore.instance
+                              .collection('hydration_logs')
+                              .add({
+                                'patient_id': user.uid,
+                                'period': period,
+                                'amount_ml': amountMl,
+                                'timestamp': Timestamp.now(),
+                              });
+
+                          // Buscar nome do paciente
+                          final userDoc =
+                              await FirebaseFirestore.instance
+                                  .collection('users')
+                                  .doc(user.uid)
+                                  .get();
+                          final patientName =
+                              userDoc.data()?['name'] ?? 'Older adult';
+
+                          // Criar notificação para cuidadores
+                          final relationSnapshot =
+                              await FirebaseFirestore.instance
+                                  .collection('caregiver_patients')
+                                  .where('patient_id', isEqualTo: user.uid)
+                                  .get();
+
+                          for (var doc in relationSnapshot.docs) {
+                            final caregiverId = doc['caregiver_id'];
+
+                            await NotificationService().createNotification(
+                              caregiverId: caregiverId,
+                              patientId: user.uid,
+                              message:
+                                  '$patientName confirmed $period hydration',
+                              type: 'hydration',
+                            );
+                          }
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                '$period hydration confirmed and saved!',
+                              ),
+                              backgroundColor: Colors.green,
                             ),
                           );
                         }

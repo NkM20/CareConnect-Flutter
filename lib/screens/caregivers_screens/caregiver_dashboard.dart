@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 class CaregiverDashboard extends StatefulWidget {
   const CaregiverDashboard({super.key});
@@ -272,9 +271,103 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications, color: Colors.black),
-            onPressed: () {},
+          StreamBuilder<QuerySnapshot>(
+            stream:
+                FirebaseFirestore.instance
+                    .collection('notifications')
+                    .where(
+                      'caregiver_id',
+                      isEqualTo: FirebaseAuth.instance.currentUser!.uid,
+                    )
+                    .snapshots(),
+            builder: (context, snapshot) {
+              final docs = snapshot.data?.docs ?? [];
+
+              return Stack(
+                children: [
+                  PopupMenuButton(
+                    icon: const Icon(Icons.notifications, color: Colors.black),
+                    onOpened: () async {
+                      // Marcar todas como lidas ao abrir
+                      for (var doc in docs) {
+                        await doc.reference.update({'read': true});
+                      }
+                    },
+                    itemBuilder: (context) {
+                      if (docs.isEmpty) {
+                        return [
+                          const PopupMenuItem(child: Text("No notifications")),
+                        ];
+                      }
+
+                      return docs.map((doc) {
+                        final data = doc.data() as Map<String, dynamic>? ?? {};
+                        final message = data['message'] ?? 'No message';
+                        final timestamp = data['timestamp'];
+                        final docRef = doc.reference;
+
+                        String timeString = '';
+                        if (timestamp is Timestamp) {
+                          final time = timestamp.toDate();
+                          timeString =
+                              '${time.hour}:${time.minute.toString().padLeft(2, '0')}';
+                        }
+
+                        return PopupMenuItem(
+                          child: ListTile(
+                            leading: const Icon(
+                              Icons.notifications,
+                              color: Colors.blue,
+                            ),
+                            title: Text(
+                              message,
+                              style: const TextStyle(fontSize: 14),
+                            ),
+                            subtitle: Text(
+                              timeString,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey,
+                              ),
+                            ),
+                            trailing: IconButton(
+                              icon: const Icon(
+                                Icons.delete,
+                                size: 20,
+                                color: Colors.grey,
+                              ),
+                              onPressed: () async {
+                                await docRef.delete();
+                                Navigator.pop(context); // Fecha o dropdown
+                              },
+                            ),
+                          ),
+                        );
+                      }).toList();
+                    },
+                  ),
+                  if (docs.where((d) => !(d['read'] ?? false)).isNotEmpty)
+                    Positioned(
+                      right: 6,
+                      top: 6,
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: const BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Text(
+                          '${docs.where((d) => !(d['read'] ?? false)).length}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
           ),
           IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
