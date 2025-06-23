@@ -6,10 +6,12 @@ class FamilyPatientProfileScreen extends StatefulWidget {
   const FamilyPatientProfileScreen({super.key});
 
   @override
-  State<FamilyPatientProfileScreen> createState() => _FamilyPatientProfileScreenState();
+  State<FamilyPatientProfileScreen> createState() =>
+      _FamilyPatientProfileScreenState();
 }
 
-class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen> {
+class _FamilyPatientProfileScreenState
+    extends State<FamilyPatientProfileScreen> {
   Map<String, dynamic>? patient;
   List<Map<String, dynamic>> tasks = [];
   List<Map<String, dynamic>> alerts = [];
@@ -55,7 +57,11 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
 
   Future<void> fetchPatient() async {
     if (patientUid == null) return;
-    final doc = await FirebaseFirestore.instance.collection('users').doc(patientUid).get();
+    final doc =
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(patientUid)
+            .get();
     if (doc.exists) {
       final data = doc.data()!;
       setState(() {
@@ -73,19 +79,18 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
   Future<void> fetchTasks() async {
     if (patientUid == null) return;
     // Remover o orderBy('date', descending: false) para evitar erro de índice
-    final snapshot = await FirebaseFirestore.instance
-        .collection('tasks')
-        .where('patient_id', isEqualTo: patientUid)
-        //.orderBy('date', descending: false) // Remover esta linha
-        .get();
+    final snapshot =
+        await FirebaseFirestore.instance
+            .collection('tasks')
+            .where('patient_id', isEqualTo: patientUid)
+            //.orderBy('date', descending: false) // Remover esta linha
+            .get();
     setState(() {
-      tasks = snapshot.docs.map((doc) {
-        final data = doc.data();
-        return {
-          ...data,
-          'id': doc.id,
-        };
-      }).toList();
+      tasks =
+          snapshot.docs.map((doc) {
+            final data = doc.data();
+            return {...data, 'id': doc.id};
+          }).toList();
     });
   }
 
@@ -95,25 +100,28 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
     final patientName = patient?['name'] ?? '';
 
     // Tasks
-    final taskSnapshot = await FirebaseFirestore.instance
-        .collection('tasks')
-        .where('patient_id', isEqualTo: patientUid)
-        .get();
+    final taskSnapshot =
+        await FirebaseFirestore.instance
+            .collection('tasks')
+            .where('patient_id', isEqualTo: patientUid)
+            .get();
     for (var doc in taskSnapshot.docs) {
       final data = doc.data();
       if ((data['status'] ?? '') == 'missed') {
         generatedAlerts.add({
-          'message': "$patientName missed ${data['name']} at ${data['time'] ?? ''}",
+          'message':
+              "$patientName missed ${data['name']} at ${data['time'] ?? ''}",
           'date': data['date'],
         });
       }
     }
 
     // Check-in logs
-    final checkinSnapshot = await FirebaseFirestore.instance
-        .collection('checkin_logs')
-        .where('patient_id', isEqualTo: patientUid)
-        .get();
+    final checkinSnapshot =
+        await FirebaseFirestore.instance
+            .collection('checkin_logs')
+            .where('patient_id', isEqualTo: patientUid)
+            .get();
     for (var doc in checkinSnapshot.docs) {
       final data = doc.data();
       if ((data['status'] ?? '') == 'missed') {
@@ -121,20 +129,23 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
         String timeStr = '';
         if (timestamp is Timestamp) {
           final t = timestamp.toDate();
-          timeStr = "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}";
+          timeStr =
+              "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}";
         }
         generatedAlerts.add({
-          'message': "$patientName missed ${data['timeOfDay']} Check-In at $timeStr",
+          'message':
+              "$patientName missed ${data['timeOfDay']} Check-In at $timeStr",
           'date': timestamp,
         });
       }
     }
 
     // Hydration logs
-    final hydrationSnapshot = await FirebaseFirestore.instance
-        .collection('hydration_logs')
-        .where('patient_id', isEqualTo: patientUid)
-        .get();
+    final hydrationSnapshot =
+        await FirebaseFirestore.instance
+            .collection('hydration_logs')
+            .where('patient_id', isEqualTo: patientUid)
+            .get();
     for (var doc in hydrationSnapshot.docs) {
       final data = doc.data();
       if ((data['status'] ?? '') == 'missed') {
@@ -142,20 +153,23 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
         String timeStr = '';
         if (timestamp is Timestamp) {
           final t = timestamp.toDate();
-          timeStr = "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}";
+          timeStr =
+              "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}";
         }
         generatedAlerts.add({
-          'message': "$patientName missed ${data['period']} Hydration at $timeStr",
+          'message':
+              "$patientName missed ${data['period']} Hydration at $timeStr",
           'date': timestamp,
         });
       }
     }
 
     // Nutrition logs
-    final nutritionSnapshot = await FirebaseFirestore.instance
-        .collection('nutrition_logs')
-        .where('patient_id', isEqualTo: patientUid)
-        .get();
+    final nutritionSnapshot =
+        await FirebaseFirestore.instance
+            .collection('nutrition_logs')
+            .where('patient_id', isEqualTo: patientUid)
+            .get();
     for (var doc in nutritionSnapshot.docs) {
       final data = doc.data();
       if ((data['status'] ?? '') == 'missed') {
@@ -163,10 +177,12 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
         String timeStr = '';
         if (timestamp is Timestamp) {
           final t = timestamp.toDate();
-          timeStr = "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}";
+          timeStr =
+              "${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}";
         }
         generatedAlerts.add({
-          'message': "$patientName missed ${(data['period'] ?? data['timeOfDay'])} Nutrition at $timeStr",
+          'message':
+              "$patientName missed ${(data['period'] ?? data['timeOfDay'])} Nutrition at $timeStr",
           'date': timestamp,
         });
       }
@@ -190,12 +206,13 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
   Future<void> fetchAlerts() async {
     if (patientUid == null) return;
     // Remover o orderBy('date', descending: true) para evitar erro de índice
-    final snapshot = await FirebaseFirestore.instance
-        .collection('alerts')
-        .where('patient_id', isEqualTo: patientUid)
-        //.orderBy('date', descending: true) // Remover esta linha
-        .limit(10)
-        .get();
+    final snapshot =
+        await FirebaseFirestore.instance
+            .collection('alerts')
+            .where('patient_id', isEqualTo: patientUid)
+            //.orderBy('date', descending: true) // Remover esta linha
+            .limit(10)
+            .get();
     setState(() {
       alerts = snapshot.docs.map((doc) => doc.data()).toList();
     });
@@ -206,69 +223,79 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
     List<Map<String, dynamic>> all = [];
 
     // Fetch caregivers (corrigido para não filtrar por role)
-    final caregiverRelationSnapshot = await FirebaseFirestore.instance
-        .collection('caregivers_patients')
-        .where('patient_id', isEqualTo: patientUid)
-        .get();
+    final caregiverRelationSnapshot =
+        await FirebaseFirestore.instance
+            .collection('caregiver_patients')
+            .where('patient_id', isEqualTo: patientUid)
+            .get();
 
-    final caregiverIds = caregiverRelationSnapshot.docs
-        .map((doc) => doc['caregiver_id'])
-        .where((id) => id != null)
-        .toList();
+    final caregiverIds =
+        caregiverRelationSnapshot.docs
+            .map((doc) => doc['caregiver_id'])
+            .where((id) => id != null)
+            .toList();
 
     if (caregiverIds.isNotEmpty) {
       // Divida em lotes de até 10 para evitar erro do Firestore
       for (var i = 0; i < caregiverIds.length; i += 10) {
         final batchIds = caregiverIds.skip(i).take(10).toList();
-        final caregiverSnapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .where(FieldPath.documentId, whereIn: batchIds)
-            .get();
+        final caregiverSnapshot =
+            await FirebaseFirestore.instance
+                .collection('users')
+                .where(FieldPath.documentId, whereIn: batchIds)
+                .get();
 
-        all.addAll(caregiverSnapshot.docs.map((doc) {
-          final data = doc.data();
-          return {
-            'name': data['name'] ?? 'Unknown',
-            'email': data['email'] ?? '',
-            'phone': data['phone'] ?? '',
-            'image': (data['profileImage'] ?? data['image'] ?? '').toString(),
-            'uid': doc.id,
-            'role': data['role'] ?? 'caregiver',
-          };
-        }));
+        all.addAll(
+          caregiverSnapshot.docs.map((doc) {
+            final data = doc.data();
+            return {
+              'name': data['name'] ?? 'Unknown',
+              'email': data['email'] ?? '',
+              'phone': data['phone'] ?? '',
+              'image': (data['profileImage'] ?? data['image'] ?? '').toString(),
+              'uid': doc.id,
+              'role': data['role'] ?? 'caregiver',
+            };
+          }),
+        );
       }
     }
 
     // Fetch family members
-    final familyRelationSnapshot = await FirebaseFirestore.instance
-        .collection('family_patients')
-        .where('patient_id', isEqualTo: patientUid)
-        .get();
+    final familyRelationSnapshot =
+        await FirebaseFirestore.instance
+            .collection('family_patients')
+            .where('patient_id', isEqualTo: patientUid)
+            .get();
 
-    final familyIds = familyRelationSnapshot.docs
-        .map((doc) => doc['family_id'])
-        .where((id) => id != null)
-        .toList();
+    final familyIds =
+        familyRelationSnapshot.docs
+            .map((doc) => doc['family_id'])
+            .where((id) => id != null)
+            .toList();
 
     if (familyIds.isNotEmpty) {
       for (var i = 0; i < familyIds.length; i += 10) {
         final batchIds = familyIds.skip(i).take(10).toList();
-        final familySnapshot = await FirebaseFirestore.instance
-            .collection('users')
-            .where(FieldPath.documentId, whereIn: batchIds)
-            .get();
+        final familySnapshot =
+            await FirebaseFirestore.instance
+                .collection('users')
+                .where(FieldPath.documentId, whereIn: batchIds)
+                .get();
 
-        all.addAll(familySnapshot.docs.map((doc) {
-          final data = doc.data();
-          return {
-            'name': data['name'] ?? 'Unknown',
-            'email': data['email'] ?? '',
-            'phone': data['phone'] ?? '',
-            'image': (data['profileImage'] ?? data['image'] ?? '').toString(),
-            'uid': doc.id,
-            'role': data['role'] ?? 'family',
-          };
-        }));
+        all.addAll(
+          familySnapshot.docs.map((doc) {
+            final data = doc.data();
+            return {
+              'name': data['name'] ?? 'Unknown',
+              'email': data['email'] ?? '',
+              'phone': data['phone'] ?? '',
+              'image': (data['profileImage'] ?? data['image'] ?? '').toString(),
+              'uid': doc.id,
+              'role': data['role'] ?? 'family',
+            };
+          }),
+        );
       }
     }
 
@@ -287,198 +314,289 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
 
     showDialog(
       context: context,
-      builder: (_) => StatefulBuilder(
-        builder: (context, setState) => Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          backgroundColor: const Color(0xFFF7FAFC),
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircleAvatar(
-                    radius: 38,
-                    backgroundColor: const Color(0xFF2F8369),
-                    child: Icon(Icons.add_task, color: Colors.white, size: 40),
+      builder:
+          (_) => StatefulBuilder(
+            builder:
+                (context, setState) => Dialog(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
                   ),
-                  const SizedBox(height: 18),
-                  const Text(
-                    'Add New Task',
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF2F8369),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Fill in the details below to add a new task.',
-                    style: TextStyle(fontSize: 16, color: Colors.black54),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 22),
-                  TextField(
-                    controller: nameController,
-                    style: const TextStyle(fontSize: 20),
-                    decoration: InputDecoration(
-                      labelText: 'Task Name *',
-                      labelStyle: const TextStyle(fontSize: 18, color: Colors.black87),
-                      prefixIcon: const Icon(Icons.edit, color: Color(0xFF2F8369)),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      filled: true,
-                      fillColor: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: descController,
-                    maxLines: 3,
-                    style: const TextStyle(fontSize: 18),
-                    decoration: InputDecoration(
-                      labelText: 'Description',
-                      labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
-                      prefixIcon: const Icon(Icons.notes, color: Color(0xFF2F8369)),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      filled: true,
-                      fillColor: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () async {
-                            final pickedDate = await showDatePicker(
-                              context: context,
-                              initialDate: selectedDate ?? DateTime.now(),
-                              firstDate: DateTime(2000),
-                              lastDate: DateTime(2100),
-                            );
-                            if (pickedDate != null) {
-                              setState(() {
-                                selectedDate = pickedDate;
-                                dateController.text = "${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}";
-                              });
-                            }
-                          },
-                          child: AbsorbPointer(
-                            child: TextField(
-                              controller: dateController,
-                              readOnly: true,
-                              style: const TextStyle(fontSize: 18),
-                              decoration: InputDecoration(
-                                labelText: 'Date *',
-                                labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
-                                prefixIcon: const Icon(Icons.calendar_today, color: Color(0xFF2F8369)),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                                filled: true,
-                                fillColor: Colors.white,
-                              ),
+                  backgroundColor: const Color(0xFFF7FAFC),
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircleAvatar(
+                            radius: 38,
+                            backgroundColor: const Color(0xFF2F8369),
+                            child: Icon(
+                              Icons.add_task,
+                              color: Colors.white,
+                              size: 40,
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () async {
-                            final pickedTime = await showTimePicker(
-                              context: context,
-                              initialTime: selectedTime ?? TimeOfDay.now(),
-                            );
-                            if (pickedTime != null) {
-                              setState(() {
-                                selectedTime = pickedTime;
-                                timeController.text = pickedTime.format(context);
-                              });
-                            }
-                          },
-                          child: AbsorbPointer(
-                            child: TextField(
-                              controller: timeController,
-                              readOnly: true,
-                              style: const TextStyle(fontSize: 18),
-                              decoration: InputDecoration(
-                                labelText: 'Hour',
-                                labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
-                                prefixIcon: const Icon(Icons.access_time, color: Color(0xFF2F8369)),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                                filled: true,
-                                fillColor: Colors.white,
-                              ),
+                          const SizedBox(height: 18),
+                          const Text(
+                            'Add New Task',
+                            style: TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF2F8369),
                             ),
                           ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 28),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton.icon(
-                        icon: const Icon(Icons.cancel, color: Colors.black54),
-                        label: const Text('Cancel', style: TextStyle(fontSize: 18, color: Colors.black)),
-                        onPressed: () => Navigator.of(context).pop(),
-                        style: TextButton.styleFrom(
-                          backgroundColor: Colors.grey.shade200,
-                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      ElevatedButton.icon(
-                        icon: const Icon(Icons.check_circle, color: Colors.white),
-                        label: const Text('Add Task', style: TextStyle(fontSize: 20, color: Colors.white)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF2F8369),
-                          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                        onPressed: () async {
-                          if (nameController.text.trim().isEmpty || selectedDate == null) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Name and Date are required.'), backgroundColor: Colors.red),
-                            );
-                            return;
-                          }
-                          if (selectedTime != null) {
-                            final dateTime = DateTime(
-                              selectedDate!.year,
-                              selectedDate!.month,
-                              selectedDate!.day,
-                              selectedTime!.hour,
-                              selectedTime!.minute,
-                            );
-                            await FirebaseFirestore.instance.collection('tasks').add({
-                              'name': nameController.text.trim(),
-                              'description': descController.text.trim(),
-                              'date': Timestamp.fromDate(dateTime),
-                              'patient_id': patientUid,
-                              'status': 'pending',
-                            });
-                            Navigator.of(context).pop();
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text('Task adicionada para ${patient?['name'] ?? 'o paciente'}!'),
-                                backgroundColor: Colors.green,
-                                duration: const Duration(seconds: 3),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Fill in the details below to add a new task.',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Colors.black54,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 22),
+                          TextField(
+                            controller: nameController,
+                            style: const TextStyle(fontSize: 20),
+                            decoration: InputDecoration(
+                              labelText: 'Task Name *',
+                              labelStyle: const TextStyle(
+                                fontSize: 18,
+                                color: Colors.black87,
                               ),
-                            );
-                            fetchAll();
-                          }
-                        },
+                              prefixIcon: const Icon(
+                                Icons.edit,
+                                color: Color(0xFF2F8369),
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              filled: true,
+                              fillColor: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          TextField(
+                            controller: descController,
+                            maxLines: 3,
+                            style: const TextStyle(fontSize: 18),
+                            decoration: InputDecoration(
+                              labelText: 'Description',
+                              labelStyle: const TextStyle(
+                                fontSize: 17,
+                                color: Colors.black87,
+                              ),
+                              prefixIcon: const Icon(
+                                Icons.notes,
+                                color: Color(0xFF2F8369),
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              filled: true,
+                              fillColor: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () async {
+                                    final pickedDate = await showDatePicker(
+                                      context: context,
+                                      initialDate:
+                                          selectedDate ?? DateTime.now(),
+                                      firstDate: DateTime(2000),
+                                      lastDate: DateTime(2100),
+                                    );
+                                    if (pickedDate != null) {
+                                      setState(() {
+                                        selectedDate = pickedDate;
+                                        dateController.text =
+                                            "${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}";
+                                      });
+                                    }
+                                  },
+                                  child: AbsorbPointer(
+                                    child: TextField(
+                                      controller: dateController,
+                                      readOnly: true,
+                                      style: const TextStyle(fontSize: 18),
+                                      decoration: InputDecoration(
+                                        labelText: 'Date *',
+                                        labelStyle: const TextStyle(
+                                          fontSize: 17,
+                                          color: Colors.black87,
+                                        ),
+                                        prefixIcon: const Icon(
+                                          Icons.calendar_today,
+                                          color: Color(0xFF2F8369),
+                                        ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () async {
+                                    final pickedTime = await showTimePicker(
+                                      context: context,
+                                      initialTime:
+                                          selectedTime ?? TimeOfDay.now(),
+                                    );
+                                    if (pickedTime != null) {
+                                      setState(() {
+                                        selectedTime = pickedTime;
+                                        timeController.text = pickedTime.format(
+                                          context,
+                                        );
+                                      });
+                                    }
+                                  },
+                                  child: AbsorbPointer(
+                                    child: TextField(
+                                      controller: timeController,
+                                      readOnly: true,
+                                      style: const TextStyle(fontSize: 18),
+                                      decoration: InputDecoration(
+                                        labelText: 'Hour',
+                                        labelStyle: const TextStyle(
+                                          fontSize: 17,
+                                          color: Colors.black87,
+                                        ),
+                                        prefixIcon: const Icon(
+                                          Icons.access_time,
+                                          color: Color(0xFF2F8369),
+                                        ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 28),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              TextButton.icon(
+                                icon: const Icon(
+                                  Icons.cancel,
+                                  color: Colors.black54,
+                                ),
+                                label: const Text(
+                                  'Cancel',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                                onPressed: () => Navigator.of(context).pop(),
+                                style: TextButton.styleFrom(
+                                  backgroundColor: Colors.grey.shade200,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 22,
+                                    vertical: 14,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              ElevatedButton.icon(
+                                icon: const Icon(
+                                  Icons.check_circle,
+                                  color: Colors.white,
+                                ),
+                                label: const Text(
+                                  'Add Task',
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF2F8369),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 28,
+                                    vertical: 14,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                onPressed: () async {
+                                  if (nameController.text.trim().isEmpty ||
+                                      selectedDate == null) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'Name and Date are required.',
+                                        ),
+                                        backgroundColor: Colors.red,
+                                      ),
+                                    );
+                                    return;
+                                  }
+                                  if (selectedTime != null) {
+                                    final dateTime = DateTime(
+                                      selectedDate!.year,
+                                      selectedDate!.month,
+                                      selectedDate!.day,
+                                      selectedTime!.hour,
+                                      selectedTime!.minute,
+                                    );
+                                    await FirebaseFirestore.instance
+                                        .collection('tasks')
+                                        .add({
+                                          'name': nameController.text.trim(),
+                                          'description':
+                                              descController.text.trim(),
+                                          'date': Timestamp.fromDate(dateTime),
+                                          'patient_id': patientUid,
+                                          'status': 'pending',
+                                        });
+                                    Navigator.of(context).pop();
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(
+                                          'Task adicionada para ${patient?['name'] ?? 'o paciente'}!',
+                                        ),
+                                        backgroundColor: Colors.green,
+                                        duration: const Duration(seconds: 3),
+                                      ),
+                                    );
+                                    fetchAll();
+                                  }
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ],
-              ),
-            ),
+                ),
           ),
-        ),
-      ),
     );
   }
 
@@ -497,370 +615,518 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
 
     showDialog(
       context: context,
-      builder: (_) => StatefulBuilder(
-        builder: (context, setState) => Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          backgroundColor: const Color(0xFFF7FAFC),
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  CircleAvatar(
-                    radius: 38,
-                    backgroundColor: Colors.blue,
-                    child: Icon(Icons.medication, color: Colors.white, size: 40),
+      builder:
+          (_) => StatefulBuilder(
+            builder:
+                (context, setState) => Dialog(
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
                   ),
-                  const SizedBox(height: 18),
-                  const Text(
-                    'Add Medication',
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.blue,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Fill in the details below to add a new medication.',
-                    style: TextStyle(fontSize: 16, color: Colors.black54),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 22),
-                  TextField(
-                    controller: nameController,
-                    style: const TextStyle(fontSize: 20),
-                    decoration: InputDecoration(
-                      labelText: 'Medication Name *',
-                      labelStyle: const TextStyle(fontSize: 18, color: Colors.black87),
-                      prefixIcon: const Icon(Icons.edit, color: Colors.blue),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      filled: true,
-                      fillColor: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: dosageController,
-                    style: const TextStyle(fontSize: 18),
-                    decoration: InputDecoration(
-                      labelText: 'Dosage *',
-                      labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
-                      prefixIcon: const Icon(Icons.medical_services, color: Colors.blue),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      filled: true,
-                      fillColor: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: descController,
-                    maxLines: 2,
-                    style: const TextStyle(fontSize: 18),
-                    decoration: InputDecoration(
-                      labelText: 'Description',
-                      labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
-                      prefixIcon: const Icon(Icons.notes, color: Colors.blue),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      filled: true,
-                      fillColor: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () async {
-                            final pickedDate = await showDatePicker(
-                              context: context,
-                              initialDate: startDate ?? DateTime.now(),
-                              firstDate: DateTime.now(),
-                              lastDate: DateTime.now().add(const Duration(days: 365)),
-                            );
-                            if (pickedDate != null) {
-                              setState(() {
-                                startDate = pickedDate;
-                                startDateController.text = "${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}";
-                              });
-                            }
-                          },
-                          child: AbsorbPointer(
-                            child: TextField(
-                              controller: startDateController,
-                              readOnly: true,
-                              style: const TextStyle(fontSize: 18),
-                              decoration: InputDecoration(
-                                labelText: 'Start Date *',
-                                labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
-                                prefixIcon: const Icon(Icons.calendar_today, color: Colors.blue),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                                filled: true,
-                                fillColor: Colors.white,
+                  backgroundColor: const Color(0xFFF7FAFC),
+                  child: Padding(
+                    padding: const EdgeInsets.all(28),
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          CircleAvatar(
+                            radius: 38,
+                            backgroundColor: Colors.blue,
+                            child: Icon(
+                              Icons.medication,
+                              color: Colors.white,
+                              size: 40,
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          const Text(
+                            'Add Medication',
+                            style: TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.blue,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Fill in the details below to add a new medication.',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Colors.black54,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 22),
+                          TextField(
+                            controller: nameController,
+                            style: const TextStyle(fontSize: 20),
+                            decoration: InputDecoration(
+                              labelText: 'Medication Name *',
+                              labelStyle: const TextStyle(
+                                fontSize: 18,
+                                color: Colors.black87,
+                              ),
+                              prefixIcon: const Icon(
+                                Icons.edit,
+                                color: Colors.blue,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              filled: true,
+                              fillColor: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          TextField(
+                            controller: dosageController,
+                            style: const TextStyle(fontSize: 18),
+                            decoration: InputDecoration(
+                              labelText: 'Dosage *',
+                              labelStyle: const TextStyle(
+                                fontSize: 17,
+                                color: Colors.black87,
+                              ),
+                              prefixIcon: const Icon(
+                                Icons.medical_services,
+                                color: Colors.blue,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              filled: true,
+                              fillColor: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          TextField(
+                            controller: descController,
+                            maxLines: 2,
+                            style: const TextStyle(fontSize: 18),
+                            decoration: InputDecoration(
+                              labelText: 'Description',
+                              labelStyle: const TextStyle(
+                                fontSize: 17,
+                                color: Colors.black87,
+                              ),
+                              prefixIcon: const Icon(
+                                Icons.notes,
+                                color: Colors.blue,
+                              ),
+                              border: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              filled: true,
+                              fillColor: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () async {
+                                    final pickedDate = await showDatePicker(
+                                      context: context,
+                                      initialDate: startDate ?? DateTime.now(),
+                                      firstDate: DateTime.now(),
+                                      lastDate: DateTime.now().add(
+                                        const Duration(days: 365),
+                                      ),
+                                    );
+                                    if (pickedDate != null) {
+                                      setState(() {
+                                        startDate = pickedDate;
+                                        startDateController.text =
+                                            "${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}";
+                                      });
+                                    }
+                                  },
+                                  child: AbsorbPointer(
+                                    child: TextField(
+                                      controller: startDateController,
+                                      readOnly: true,
+                                      style: const TextStyle(fontSize: 18),
+                                      decoration: InputDecoration(
+                                        labelText: 'Start Date *',
+                                        labelStyle: const TextStyle(
+                                          fontSize: 17,
+                                          color: Colors.black87,
+                                        ),
+                                        prefixIcon: const Icon(
+                                          Icons.calendar_today,
+                                          color: Colors.blue,
+                                        ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: GestureDetector(
+                                  onTap: () async {
+                                    final pickedDate = await showDatePicker(
+                                      context: context,
+                                      initialDate:
+                                          endDate ??
+                                          (startDate ?? DateTime.now()),
+                                      firstDate: startDate ?? DateTime.now(),
+                                      lastDate: DateTime.now().add(
+                                        const Duration(days: 365),
+                                      ),
+                                    );
+                                    if (pickedDate != null) {
+                                      setState(() {
+                                        endDate = pickedDate;
+                                        endDateController.text =
+                                            "${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}";
+                                      });
+                                    }
+                                  },
+                                  child: AbsorbPointer(
+                                    child: TextField(
+                                      controller: endDateController,
+                                      readOnly: true,
+                                      style: const TextStyle(fontSize: 18),
+                                      decoration: InputDecoration(
+                                        labelText: 'End Date *',
+                                        labelStyle: const TextStyle(
+                                          fontSize: 17,
+                                          color: Colors.black87,
+                                        ),
+                                        prefixIcon: const Icon(
+                                          Icons.calendar_today,
+                                          color: Colors.blue,
+                                        ),
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          GestureDetector(
+                            onTap: () async {
+                              final pickedTime = await showTimePicker(
+                                context: context,
+                                initialTime: firstHour ?? TimeOfDay.now(),
+                              );
+                              if (pickedTime != null) {
+                                setState(() {
+                                  firstHour = pickedTime;
+                                  firstHourController.text = pickedTime.format(
+                                    context,
+                                  );
+                                });
+                              }
+                            },
+                            child: AbsorbPointer(
+                              child: TextField(
+                                controller: firstHourController,
+                                readOnly: true,
+                                style: const TextStyle(fontSize: 18),
+                                decoration: InputDecoration(
+                                  labelText: 'First Hour *',
+                                  labelStyle: const TextStyle(
+                                    fontSize: 17,
+                                    color: Colors.black87,
+                                  ),
+                                  prefixIcon: const Icon(
+                                    Icons.access_time,
+                                    color: Colors.blue,
+                                  ),
+                                  border: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () async {
-                            final pickedDate = await showDatePicker(
-                              context: context,
-                              initialDate: endDate ?? (startDate ?? DateTime.now()),
-                              firstDate: startDate ?? DateTime.now(),
-                              lastDate: DateTime.now().add(const Duration(days: 365)),
-                            );
-                            if (pickedDate != null) {
-                              setState(() {
-                                endDate = pickedDate;
-                                endDateController.text = "${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}";
-                              });
-                            }
-                          },
-                          child: AbsorbPointer(
-                            child: TextField(
-                              controller: endDateController,
-                              readOnly: true,
-                              style: const TextStyle(fontSize: 18),
-                              decoration: InputDecoration(
-                                labelText: 'End Date *',
-                                labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
-                                prefixIcon: const Icon(Icons.calendar_today, color: Colors.blue),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                                filled: true,
-                                fillColor: Colors.white,
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: intervalController,
+                                  keyboardType: TextInputType.number,
+                                  decoration: InputDecoration(
+                                    labelText: 'Interval (hours) *',
+                                    labelStyle: const TextStyle(
+                                      fontSize: 17,
+                                      color: Colors.black87,
+                                    ),
+                                    prefixIcon: const Icon(
+                                      Icons.repeat,
+                                      color: Colors.blue,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    filled: true,
+                                    fillColor: Colors.white,
+                                  ),
+                                ),
                               ),
-                            ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: TextField(
+                                  controller: timesPerDayController,
+                                  keyboardType: TextInputType.number,
+                                  decoration: InputDecoration(
+                                    labelText: 'Times per day *',
+                                    labelStyle: const TextStyle(
+                                      fontSize: 17,
+                                      color: Colors.black87,
+                                    ),
+                                    prefixIcon: const Icon(
+                                      Icons.format_list_numbered,
+                                      color: Colors.blue,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    filled: true,
+                                    fillColor: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  GestureDetector(
-                    onTap: () async {
-                      final pickedTime = await showTimePicker(
-                        context: context,
-                        initialTime: firstHour ?? TimeOfDay.now(),
-                      );
-                      if (pickedTime != null) {
-                        setState(() {
-                          firstHour = pickedTime;
-                          firstHourController.text = pickedTime.format(context);
-                        });
-                      }
-                    },
-                    child: AbsorbPointer(
-                      child: TextField(
-                        controller: firstHourController,
-                        readOnly: true,
-                        style: const TextStyle(fontSize: 18),
-                        decoration: InputDecoration(
-                          labelText: 'First Hour *',
-                          labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
-                          prefixIcon: const Icon(Icons.access_time, color: Colors.blue),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                          filled: true,
-                          fillColor: Colors.white,
-                        ),
+                          const SizedBox(height: 28),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              TextButton.icon(
+                                icon: const Icon(
+                                  Icons.cancel,
+                                  color: Colors.black54,
+                                ),
+                                label: const Text(
+                                  'Cancel',
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                                onPressed: () => Navigator.of(context).pop(),
+                                style: TextButton.styleFrom(
+                                  backgroundColor: Colors.grey.shade200,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 22,
+                                    vertical: 14,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              ElevatedButton.icon(
+                                icon: const Icon(
+                                  Icons.check_circle,
+                                  color: Colors.white,
+                                ),
+                                label: const Text(
+                                  'Add Medication',
+                                  style: TextStyle(
+                                    fontSize: 20,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.blue,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 28,
+                                    vertical: 14,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                onPressed: () async {
+                                  if (nameController.text.trim().isEmpty ||
+                                      dosageController.text.trim().isEmpty ||
+                                      startDate == null ||
+                                      endDate == null ||
+                                      firstHour == null ||
+                                      intervalController.text.trim().isEmpty ||
+                                      timesPerDayController.text
+                                          .trim()
+                                          .isEmpty) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text(
+                                          'All fields are required.',
+                                        ),
+                                        backgroundColor: Colors.red,
+                                      ),
+                                    );
+                                    return;
+                                  }
+                                  await FirebaseFirestore.instance
+                                      .collection('medications')
+                                      .add({
+                                        'name': nameController.text.trim(),
+                                        'dosage': dosageController.text.trim(),
+                                        'description':
+                                            descController.text.trim(),
+                                        'start_date': Timestamp.fromDate(
+                                          startDate!,
+                                        ),
+                                        'end_date': Timestamp.fromDate(
+                                          endDate!,
+                                        ),
+                                        'first_hour':
+                                            '${firstHour!.hour.toString().padLeft(2, '0')}:${firstHour!.minute.toString().padLeft(2, '0')}',
+                                        'interval_hours':
+                                            int.tryParse(
+                                              intervalController.text.trim(),
+                                            ) ??
+                                            0,
+                                        'times_per_day':
+                                            int.tryParse(
+                                              timesPerDayController.text.trim(),
+                                            ) ??
+                                            0,
+                                        'patient_id': patientUid,
+                                        'taken': false,
+                                      });
+                                  Navigator.of(context).pop();
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'Medication added for ${patient?['name'] ?? 'the patient'}!',
+                                      ),
+                                      backgroundColor: Colors.blue,
+                                      duration: const Duration(seconds: 3),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: intervalController,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            labelText: 'Interval (hours) *',
-                            labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
-                            prefixIcon: const Icon(Icons.repeat, color: Colors.blue),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                            filled: true,
-                            fillColor: Colors.white,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: TextField(
-                          controller: timesPerDayController,
-                          keyboardType: TextInputType.number,
-                          decoration: InputDecoration(
-                            labelText: 'Times per day *',
-                            labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
-                            prefixIcon: const Icon(Icons.format_list_numbered, color: Colors.blue),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                            filled: true,
-                            fillColor: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 28),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      TextButton.icon(
-                        icon: const Icon(Icons.cancel, color: Colors.black54),
-                        label: const Text('Cancel', style: TextStyle(fontSize: 18, color: Colors.black)),
-                        onPressed: () => Navigator.of(context).pop(),
-                        style: TextButton.styleFrom(
-                          backgroundColor: Colors.grey.shade200,
-                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      ElevatedButton.icon(
-                        icon: const Icon(Icons.check_circle, color: Colors.white),
-                        label: const Text('Add Medication', style: TextStyle(fontSize: 20, color: Colors.white)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.blue,
-                          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                        onPressed: () async {
-                          if (nameController.text.trim().isEmpty ||
-                              dosageController.text.trim().isEmpty ||
-                              startDate == null ||
-                              endDate == null ||
-                              firstHour == null ||
-                              intervalController.text.trim().isEmpty ||
-                              timesPerDayController.text.trim().isEmpty) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('All fields are required.'), backgroundColor: Colors.red),
-                            );
-                            return;
-                          }
-                          await FirebaseFirestore.instance.collection('medications').add({
-                            'name': nameController.text.trim(),
-                            'dosage': dosageController.text.trim(),
-                            'description': descController.text.trim(),
-                            'start_date': Timestamp.fromDate(startDate!),
-                            'end_date': Timestamp.fromDate(endDate!),
-                            'first_hour': '${firstHour!.hour.toString().padLeft(2, '0')}:${firstHour!.minute.toString().padLeft(2, '0')}',
-                            'interval_hours': int.tryParse(intervalController.text.trim()) ?? 0,
-                            'times_per_day': int.tryParse(timesPerDayController.text.trim()) ?? 0,
-                            'patient_id': patientUid,
-                            'taken': false,
-                          });
-                          Navigator.of(context).pop();
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('Medication added for ${patient?['name'] ?? 'the patient'}!'),
-                              backgroundColor: Colors.blue,
-                              duration: const Duration(seconds: 3),
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+                ),
           ),
-        ),
-      ));
+    );
   }
 
   void _showRemoveConfirmation(BuildContext context) {
     showDialog(
       context: context,
-      builder: (context) => Dialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 350),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const CircleAvatar(
-                  radius: 32,
-                  backgroundColor: Colors.red,
-                  child: Icon(
-                    Icons.warning_amber_rounded,
-                    color: Colors.white,
-                    size: 38,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  'Remove ${patient?['name'] ?? 'patient'}?',
-                  style: const TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Are you sure you want to remove this patient from your care list? You will no longer have access to their information.',
-                  style: TextStyle(fontSize: 15, color: Colors.black54),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+      builder:
+          (context) => Dialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 350),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    TextButton.icon(
-                      icon: const Icon(Icons.cancel, color: Colors.black54),
-                      label: const Text(
-                        'Cancel',
-                        style: TextStyle(color: Colors.black),
-                      ),
-                      onPressed: () => Navigator.of(context).pop(),
-                      style: TextButton.styleFrom(
-                        backgroundColor: Colors.grey.shade200,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 20,
-                          vertical: 12,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                    const CircleAvatar(
+                      radius: 32,
+                      backgroundColor: Colors.red,
+                      child: Icon(
+                        Icons.warning_amber_rounded,
+                        color: Colors.white,
+                        size: 38,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    ElevatedButton.icon(
-                      icon: const Icon(Icons.delete, color: Colors.white),
-                      label: const Text(
-                        'Remove',
-                        style: TextStyle(fontSize: 16, color: Colors.white),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Remove ${patient?['name'] ?? 'patient'}?',
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
                       ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 24,
-                          vertical: 12,
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Are you sure you want to remove this patient from your care list? You will no longer have access to their information.',
+                      style: TextStyle(fontSize: 15, color: Colors.black54),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        TextButton.icon(
+                          icon: const Icon(Icons.cancel, color: Colors.black54),
+                          label: const Text(
+                            'Cancel',
+                            style: TextStyle(color: Colors.black),
+                          ),
+                          onPressed: () => Navigator.of(context).pop(),
+                          style: TextButton.styleFrom(
+                            backgroundColor: Colors.grey.shade200,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 20,
+                              vertical: 12,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
                         ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
+                        const SizedBox(width: 12),
+                        ElevatedButton.icon(
+                          icon: const Icon(Icons.delete, color: Colors.white),
+                          label: const Text(
+                            'Remove',
+                            style: TextStyle(fontSize: 16, color: Colors.white),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.red,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 24,
+                              vertical: 12,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          onPressed: () {
+                            Navigator.of(context).pop();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  '[${patient?['name'] ?? 'Patient'} removed successfully.',
+                                ),
+                              ),
+                            );
+                          },
                         ),
-                      ),
-                      onPressed: () {
-                        Navigator.of(context).pop();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('[${patient?['name'] ?? 'Patient'} removed successfully.')),
-                        );
-                      },
+                      ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
     );
   }
 
@@ -919,7 +1185,8 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                         ),
                         keyboardType: TextInputType.emailAddress,
                         onChanged: (_) {
-                          if (errorText != null) setModalState(() => errorText = null);
+                          if (errorText != null)
+                            setModalState(() => errorText = null);
                         },
                       ),
                       const SizedBox(height: 18),
@@ -927,97 +1194,149 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
                           TextButton.icon(
-                            icon: const Icon(Icons.cancel, color: Colors.black54),
-                            label: const Text('Cancel', style: TextStyle(color: Colors.black)),
+                            icon: const Icon(
+                              Icons.cancel,
+                              color: Colors.black54,
+                            ),
+                            label: const Text(
+                              'Cancel',
+                              style: TextStyle(color: Colors.black),
+                            ),
                             onPressed: () => Navigator.of(context).pop(),
                             style: TextButton.styleFrom(
                               backgroundColor: Colors.grey.shade200,
-                              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
                           ),
                           const SizedBox(width: 12),
                           ElevatedButton.icon(
-                            icon: isLoading
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                  )
-                                : const Icon(Icons.check, color: Colors.white),
-                            label: const Text('Add', style: TextStyle(fontSize: 16, color: Colors.white)),
+                            icon:
+                                isLoading
+                                    ? const SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                    : const Icon(
+                                      Icons.check,
+                                      color: Colors.white,
+                                    ),
+                            label: const Text(
+                              'Add',
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.white,
+                              ),
+                            ),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.blue,
-                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 12,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
                             ),
-                            onPressed: isLoading
-                                ? null
-                                : () async {
-                                    final email = emailController.text.trim();
-                                    if (email.isEmpty) {
-                                      setModalState(() => errorText = 'Please enter an email.');
-                                      return;
-                                    }
-                                    if (!RegExp(r"^[\w\.-]+@[\w\.-]+\.\w+").hasMatch(email)) {
-                                      setModalState(() => errorText = 'Enter a valid email.');
-                                      return;
-                                    }
-                                    setModalState(() => isLoading = true);
+                            onPressed:
+                                isLoading
+                                    ? null
+                                    : () async {
+                                      final email = emailController.text.trim();
+                                      if (email.isEmpty) {
+                                        setModalState(
+                                          () =>
+                                              errorText =
+                                                  'Please enter an email.',
+                                        );
+                                        return;
+                                      }
+                                      if (!RegExp(
+                                        r"^[\w\.-]+@[\w\.-]+\.\w+",
+                                      ).hasMatch(email)) {
+                                        setModalState(
+                                          () =>
+                                              errorText =
+                                                  'Enter a valid email.',
+                                        );
+                                        return;
+                                      }
+                                      setModalState(() => isLoading = true);
 
-                                    final result = await FirebaseFirestore.instance
-                                        .collection('users')
-                                        .where('email', isEqualTo: email)
-                                        .limit(1)
-                                        .get();
+                                      final result =
+                                          await FirebaseFirestore.instance
+                                              .collection('users')
+                                              .where('email', isEqualTo: email)
+                                              .limit(1)
+                                              .get();
 
-                                    if (result.docs.isEmpty || result.docs.first['role'] != 'caregiver') {
-                                      setModalState(() {
-                                        isLoading = false;
-                                        errorText = 'Caregiver not found.';
-                                      });
-                                      return;
-                                    }
-
-                                    final caregiverId = result.docs.first.id;
-
-                                    final existingRelation = await FirebaseFirestore.instance
-                                        .collection('caregivers_patients')
-                                        .where('caregiver_id', isEqualTo: caregiverId)
-                                        .where('patient_id', isEqualTo: patientUid)
-                                        .limit(1)
-                                        .get();
-
-                                    if (existingRelation.docs.isNotEmpty) {
-                                      setModalState(() {
-                                        isLoading = false;
-                                        errorText = 'This caregiver is already associated.';
-                                      });
-                                      return;
-                                    }
-
-                                    await FirebaseFirestore.instance
-                                        .collection('caregivers_patients')
-                                        .add({
-                                          'caregiver_id': caregiverId,
-                                          'patient_id': patientUid,
+                                      if (result.docs.isEmpty ||
+                                          result.docs.first['role'] !=
+                                              'caregiver') {
+                                        setModalState(() {
+                                          isLoading = false;
+                                          errorText = 'Caregiver not found.';
                                         });
+                                        return;
+                                      }
 
-                                    setModalState(() => isLoading = false);
-                                    Navigator.of(context).pop();
-                                    fetchCaregivers();
-                                  },
+                                      final caregiverId = result.docs.first.id;
+
+                                      final existingRelation =
+                                          await FirebaseFirestore.instance
+                                              .collection('caregivers_patients')
+                                              .where(
+                                                'caregiver_id',
+                                                isEqualTo: caregiverId,
+                                              )
+                                              .where(
+                                                'patient_id',
+                                                isEqualTo: patientUid,
+                                              )
+                                              .limit(1)
+                                              .get();
+
+                                      if (existingRelation.docs.isNotEmpty) {
+                                        setModalState(() {
+                                          isLoading = false;
+                                          errorText =
+                                              'This caregiver is already associated.';
+                                        });
+                                        return;
+                                      }
+
+                                      await FirebaseFirestore.instance
+                                          .collection('caregivers_patients')
+                                          .add({
+                                            'caregiver_id': caregiverId,
+                                            'patient_id': patientUid,
+                                          });
+
+                                      setModalState(() => isLoading = false);
+                                      Navigator.of(context).pop();
+                                      fetchCaregivers();
+                                    },
                           ),
                         ],
                       ),
                     ],
                   ),
                 ),
-              ));
-            },
-          );
-        },
-      );
+              ),
+            );
+          },
+        );
+      },
+    );
   }
 
   int _calculateAge(String? dob) {
@@ -1063,7 +1382,8 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
           Text(task),
           Text(time, style: const TextStyle(fontWeight: FontWeight.bold)),
         ],
-      ));
+      ),
+    );
   }
 
   Widget _buildAlertRow(String alert, String date) {
@@ -1097,7 +1417,13 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
 
   String _getLastCheckin() {
     // Exemplo: buscar a última task de check-in completada
-    final checkin = tasks.where((t) => (t['name'] ?? '').toString().toLowerCase().contains('check')).toList();
+    final checkin =
+        tasks
+            .where(
+              (t) =>
+                  (t['name'] ?? '').toString().toLowerCase().contains('check'),
+            )
+            .toList();
     if (checkin.isEmpty) return '-';
     final last = checkin.last;
     return _formatDate(last['date']);
@@ -1105,11 +1431,19 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
 
   String _getMedicationStatus() {
     // Exemplo: buscar última task de medicação
-    final meds = tasks.where((t) => (t['name'] ?? '').toString().toLowerCase().contains('medic')).toList();
+    final meds =
+        tasks
+            .where(
+              (t) =>
+                  (t['name'] ?? '').toString().toLowerCase().contains('medic'),
+            )
+            .toList();
     if (meds.isEmpty) return '-';
     final last = meds.last;
     final status = (last['status'] ?? '').toString();
-    return status.isNotEmpty ? status[0].toUpperCase() + status.substring(1) : '-';
+    return status.isNotEmpty
+        ? status[0].toUpperCase() + status.substring(1)
+        : '-';
   }
 
   // Adicione helpers para status das tasks:
@@ -1132,28 +1466,18 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
   @override
   Widget build(BuildContext context) {
     if (loading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     if (patientUid == null) {
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('Patient Profile'),
-        ),
-        body: const Center(
-          child: Text('No patient selected.'),
-        ),
+        appBar: AppBar(title: const Text('Patient Profile')),
+        body: const Center(child: Text('No patient selected.')),
       );
     }
     if (patient == null) {
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('Patient Profile'),
-        ),
-        body: const Center(
-          child: Text('Patient not found.'),
-        ),
+        appBar: AppBar(title: const Text('Patient Profile')),
+        body: const Center(child: Text('Patient not found.')),
       );
     }
     return Scaffold(
@@ -1186,17 +1510,17 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
             ),
             const Spacer(),
             TextButton(
-              onPressed: () => Navigator.pushNamed(context, '/family_dashboard'),
+              onPressed:
+                  () => Navigator.pushNamed(context, '/family_dashboard'),
               child: const Text(
                 'Dashboard',
-                style: TextStyle(
-                  color: Colors.black,
-                ),
+                style: TextStyle(color: Colors.black),
               ),
             ),
             const SizedBox(width: 16),
             TextButton(
-              onPressed: () => Navigator.pushNamed(context, '/manage_patients_family'),
+              onPressed:
+                  () => Navigator.pushNamed(context, '/manage_patients_family'),
               child: const Text(
                 'Family Members',
                 style: TextStyle(
@@ -1215,7 +1539,10 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.black),
             onPressed: () {
-              Navigator.pushNamed(context, '/home_screen'); // Navigate to home screen
+              Navigator.pushNamed(
+                context,
+                '/home_screen',
+              ); // Navigate to home screen
             },
           ),
         ],
@@ -1232,7 +1559,10 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                 decoration: const BoxDecoration(
                   color: Color.fromARGB(255, 161, 161, 161),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 36),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 28,
+                  vertical: 36,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -1241,13 +1571,15 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                       backgroundColor: Colors.white,
                       child: CircleAvatar(
                         radius: 50,
-                        backgroundImage: (patient!['image'] as String).startsWith('http')
-                            ? NetworkImage(patient!['image'])
-                            : AssetImage(
-                                patient!['image'].isNotEmpty
-                                    ? patient!['image']
-                                    : 'assets/images/default-profile-picture.png',
-                              ) as ImageProvider,
+                        backgroundImage:
+                            (patient!['image'] as String).startsWith('http')
+                                ? NetworkImage(patient!['image'])
+                                : AssetImage(
+                                      patient!['image'].isNotEmpty
+                                          ? patient!['image']
+                                          : 'assets/images/default-profile-picture.png',
+                                    )
+                                    as ImageProvider,
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -1264,12 +1596,19 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                     const SizedBox(height: 18),
                     Row(
                       children: [
-                        const Icon(Icons.email, color: Colors.white70, size: 20),
+                        const Icon(
+                          Icons.email,
+                          color: Colors.white70,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             patient!['email'],
-                            style: const TextStyle(color: Colors.white70, fontSize: 15),
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 15,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -1278,12 +1617,21 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Icon(Icons.phone, color: Colors.white70, size: 20),
+                        const Icon(
+                          Icons.phone,
+                          color: Colors.white70,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            (patient!['phone'] ?? '').toString().isNotEmpty ? patient!['phone'] : '-',
-                            style: const TextStyle(color: Colors.white70, fontSize: 15),
+                            (patient!['phone'] ?? '').toString().isNotEmpty
+                                ? patient!['phone']
+                                : '-',
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 15,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -1296,7 +1644,10 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                         const SizedBox(width: 8),
                         Text(
                           'Age: ${patient!['age']}',
-                          style: const TextStyle(color: Colors.white70, fontSize: 15),
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 15,
+                          ),
                         ),
                       ],
                     ),
@@ -1306,11 +1657,16 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                       child: ElevatedButton.icon(
                         onPressed: _showAddTaskDialog,
                         icon: const Icon(Icons.add_task, color: Colors.white),
-                        label: const Text('Add Task', style: TextStyle(color: Colors.white)),
+                        label: const Text(
+                          'Add Task',
+                          style: TextStyle(color: Colors.white),
+                        ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.green[700],
                           padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                           elevation: 0,
                         ),
                       ),
@@ -1321,11 +1677,16 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                       child: ElevatedButton.icon(
                         onPressed: _showAddMedicationDialog,
                         icon: const Icon(Icons.medication, color: Colors.white),
-                        label: const Text('Add Medication', style: TextStyle(color: Colors.white)),
+                        label: const Text(
+                          'Add Medication',
+                          style: TextStyle(color: Colors.white),
+                        ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.blue[700],
                           padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                           elevation: 0,
                         ),
                       ),
@@ -1335,12 +1696,21 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                       width: double.infinity,
                       child: ElevatedButton.icon(
                         onPressed: () => _showRemoveConfirmation(context),
-                        icon: const Icon(Icons.delete, color: Colors.white, size: 20),
-                        label: const Text('Remove Patient', style: TextStyle(color: Colors.white, fontSize: 16)),
+                        icon: const Icon(
+                          Icons.delete,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                        label: const Text(
+                          'Remove Patient',
+                          style: TextStyle(color: Colors.white, fontSize: 16),
+                        ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: Colors.red,
                           padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(8),
+                          ),
                           elevation: 0,
                         ),
                       ),
@@ -1353,7 +1723,10 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                 child: Container(
                   color: const Color(0xFFF7F6FB),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 0, vertical: 24),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 0,
+                      vertical: 24,
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -1371,15 +1744,22 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                     flex: 3,
                                     child: Card(
                                       elevation: 4,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(18),
+                                      ),
                                       child: Padding(
                                         padding: const EdgeInsets.all(24.0),
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Row(
                                               children: const [
-                                                Icon(Icons.checklist, color: Colors.green, size: 26),
+                                                Icon(
+                                                  Icons.checklist,
+                                                  color: Colors.green,
+                                                  size: 26,
+                                                ),
                                                 SizedBox(width: 8),
                                                 Text(
                                                   'Assigned Tasks',
@@ -1392,29 +1772,52 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                             ),
                                             const SizedBox(height: 18),
                                             if (tasks.isEmpty)
-                                              const Text('No tasks assigned.', style: TextStyle(color: Colors.grey)),
+                                              const Text(
+                                                'No tasks assigned.',
+                                                style: TextStyle(
+                                                  color: Colors.grey,
+                                                ),
+                                              ),
                                             LayoutBuilder(
                                               builder: (context, constraints) {
-                                                final nameCol = constraints.maxWidth * 0.32;
-                                                final dateCol = constraints.maxWidth * 0.18;
-                                                final hourCol = constraints.maxWidth * 0.18;
-                                                final statusCol = constraints.maxWidth * 0.22;
-                                                final sortedTasks = List<Map<String, dynamic>>.from(tasks);
+                                                final nameCol =
+                                                    constraints.maxWidth * 0.32;
+                                                final dateCol =
+                                                    constraints.maxWidth * 0.18;
+                                                final hourCol =
+                                                    constraints.maxWidth * 0.18;
+                                                final statusCol =
+                                                    constraints.maxWidth * 0.22;
+                                                final sortedTasks = List<
+                                                  Map<String, dynamic>
+                                                >.from(tasks);
                                                 sortedTasks.sort((a, b) {
-                                                  DateTime getDateTime(dynamic date) {
-                                                    if (date is Timestamp) return date.toDate();
-                                                    if (date is DateTime) return date;
-                                                    if (date is String && date.isNotEmpty) {
+                                                  DateTime getDateTime(
+                                                    dynamic date,
+                                                  ) {
+                                                    if (date is Timestamp)
+                                                      return date.toDate();
+                                                    if (date is DateTime)
+                                                      return date;
+                                                    if (date is String &&
+                                                        date.isNotEmpty) {
                                                       try {
-                                                        return DateTime.parse(date);
+                                                        return DateTime.parse(
+                                                          date,
+                                                        );
                                                       } catch (_) {
                                                         return DateTime(1970);
                                                       }
                                                     }
                                                     return DateTime(1970);
                                                   }
-                                                  final aDt = getDateTime(a['date']);
-                                                  final bDt = getDateTime(b['date']);
+
+                                                  final aDt = getDateTime(
+                                                    a['date'],
+                                                  );
+                                                  final bDt = getDateTime(
+                                                    b['date'],
+                                                  );
                                                   return bDt.compareTo(aDt);
                                                 });
                                                 return Column(
@@ -1426,8 +1829,12 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                                           child: const Text(
                                                             'Task',
                                                             style: TextStyle(
-                                                              fontWeight: FontWeight.bold,
-                                                              color: Colors.black54,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
+                                                              color:
+                                                                  Colors
+                                                                      .black54,
                                                               fontSize: 15,
                                                             ),
                                                           ),
@@ -1437,11 +1844,17 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                                           child: const Text(
                                                             'Date',
                                                             style: TextStyle(
-                                                              fontWeight: FontWeight.bold,
-                                                              color: Colors.black54,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
+                                                              color:
+                                                                  Colors
+                                                                      .black54,
                                                               fontSize: 15,
                                                             ),
-                                                            textAlign: TextAlign.center,
+                                                            textAlign:
+                                                                TextAlign
+                                                                    .center,
                                                           ),
                                                         ),
                                                         SizedBox(
@@ -1449,11 +1862,17 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                                           child: const Text(
                                                             'Hour',
                                                             style: TextStyle(
-                                                              fontWeight: FontWeight.bold,
-                                                              color: Colors.black54,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
+                                                              color:
+                                                                  Colors
+                                                                      .black54,
                                                               fontSize: 15,
                                                             ),
-                                                            textAlign: TextAlign.center,
+                                                            textAlign:
+                                                                TextAlign
+                                                                    .center,
                                                           ),
                                                         ),
                                                         SizedBox(
@@ -1461,11 +1880,17 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                                           child: const Text(
                                                             'Status',
                                                             style: TextStyle(
-                                                              fontWeight: FontWeight.bold,
-                                                              color: Colors.black54,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .bold,
+                                                              color:
+                                                                  Colors
+                                                                      .black54,
                                                               fontSize: 15,
                                                             ),
-                                                            textAlign: TextAlign.center,
+                                                            textAlign:
+                                                                TextAlign
+                                                                    .center,
                                                           ),
                                                         ),
                                                       ],
@@ -1473,63 +1898,132 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                                     const SizedBox(height: 6),
                                                     Container(
                                                       height: 260,
-                                                      child: sortedTasks.isEmpty
-                                                          ? const SizedBox.shrink()
-                                                          : ListView.builder(
-                                                              itemCount: sortedTasks.length,
-                                                              itemBuilder: (context, idx) {
-                                                                final task = sortedTasks[idx];
-                                                                return Container(
-                                                                  margin: const EdgeInsets.only(bottom: 8),
-                                                                  child: Row(
-                                                                    children: [
-                                                                      SizedBox(
-                                                                        width: nameCol,
-                                                                        child: Text(
-                                                                          task['name'] ?? '-',
-                                                                          style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
-                                                                          overflow: TextOverflow.ellipsis,
+                                                      child:
+                                                          sortedTasks.isEmpty
+                                                              ? const SizedBox.shrink()
+                                                              : ListView.builder(
+                                                                itemCount:
+                                                                    sortedTasks
+                                                                        .length,
+                                                                itemBuilder: (
+                                                                  context,
+                                                                  idx,
+                                                                ) {
+                                                                  final task =
+                                                                      sortedTasks[idx];
+                                                                  return Container(
+                                                                    margin:
+                                                                        const EdgeInsets.only(
+                                                                          bottom:
+                                                                              8,
                                                                         ),
-                                                                      ),
-                                                                      SizedBox(
-                                                                        width: dateCol,
-                                                                        child: Text(
-                                                                          _formatDate(task['date'], timeOnly: false).split(' ').first,
-                                                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.blueGrey),
-                                                                          textAlign: TextAlign.center,
-                                                                        ),
-                                                                      ),
-                                                                      SizedBox(
-                                                                        width: hourCol,
-                                                                        child: Text(
-                                                                          _formatDate(task['date'], timeOnly: true),
-                                                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.blueGrey),
-                                                                          textAlign: TextAlign.center,
-                                                                        ),
-                                                                      ),
-                                                                      SizedBox(
-                                                                        width: statusCol,
-                                                                        child: Container(
-                                                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                                          decoration: BoxDecoration(
-                                                                            color: _getTaskStatusColor(task['status']).withOpacity(0.15),
-                                                                            borderRadius: BorderRadius.circular(6),
-                                                                          ),
+                                                                    child: Row(
+                                                                      children: [
+                                                                        SizedBox(
+                                                                          width:
+                                                                              nameCol,
                                                                           child: Text(
-                                                                            _getTaskStatusText(task['status']),
-                                                                            style: TextStyle(
-                                                                              color: _getTaskStatusColor(task['status']),
-                                                                              fontWeight: FontWeight.bold,
-                                                                              fontSize: 13,
+                                                                            task['name'] ??
+                                                                                '-',
+                                                                            style: const TextStyle(
+                                                                              fontWeight:
+                                                                                  FontWeight.w600,
+                                                                              fontSize:
+                                                                                  16,
                                                                             ),
-                                                                            textAlign: TextAlign.center,
+                                                                            overflow:
+                                                                                TextOverflow.ellipsis,
                                                                           ),
                                                                         ),
-                                                                      ),
-                                                                    ],
-                                                                  ));
-                                                              },
-                                                            ),
+                                                                        SizedBox(
+                                                                          width:
+                                                                              dateCol,
+                                                                          child: Text(
+                                                                            _formatDate(
+                                                                                  task['date'],
+                                                                                  timeOnly:
+                                                                                      false,
+                                                                                )
+                                                                                .split(
+                                                                                  ' ',
+                                                                                )
+                                                                                .first,
+                                                                            style: const TextStyle(
+                                                                              fontWeight:
+                                                                                  FontWeight.bold,
+                                                                              fontSize:
+                                                                                  15,
+                                                                              color:
+                                                                                  Colors.blueGrey,
+                                                                            ),
+                                                                            textAlign:
+                                                                                TextAlign.center,
+                                                                          ),
+                                                                        ),
+                                                                        SizedBox(
+                                                                          width:
+                                                                              hourCol,
+                                                                          child: Text(
+                                                                            _formatDate(
+                                                                              task['date'],
+                                                                              timeOnly:
+                                                                                  true,
+                                                                            ),
+                                                                            style: const TextStyle(
+                                                                              fontWeight:
+                                                                                  FontWeight.bold,
+                                                                              fontSize:
+                                                                                  15,
+                                                                              color:
+                                                                                  Colors.blueGrey,
+                                                                            ),
+                                                                            textAlign:
+                                                                                TextAlign.center,
+                                                                          ),
+                                                                        ),
+                                                                        SizedBox(
+                                                                          width:
+                                                                              statusCol,
+                                                                          child: Container(
+                                                                            padding: const EdgeInsets.symmetric(
+                                                                              horizontal:
+                                                                                  8,
+                                                                              vertical:
+                                                                                  4,
+                                                                            ),
+                                                                            decoration: BoxDecoration(
+                                                                              color: _getTaskStatusColor(
+                                                                                task['status'],
+                                                                              ).withOpacity(
+                                                                                0.15,
+                                                                              ),
+                                                                              borderRadius: BorderRadius.circular(
+                                                                                6,
+                                                                              ),
+                                                                            ),
+                                                                            child: Text(
+                                                                              _getTaskStatusText(
+                                                                                task['status'],
+                                                                              ),
+                                                                              style: TextStyle(
+                                                                                color: _getTaskStatusColor(
+                                                                                  task['status'],
+                                                                                ),
+                                                                                fontWeight:
+                                                                                    FontWeight.bold,
+                                                                                fontSize:
+                                                                                    13,
+                                                                              ),
+                                                                              textAlign:
+                                                                                  TextAlign.center,
+                                                                            ),
+                                                                          ),
+                                                                        ),
+                                                                      ],
+                                                                    ),
+                                                                  );
+                                                                },
+                                                              ),
                                                     ),
                                                   ],
                                                 );
@@ -1546,15 +2040,22 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                     flex: 2,
                                     child: Card(
                                       elevation: 4,
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(18),
+                                      ),
                                       child: Padding(
                                         padding: const EdgeInsets.all(24.0),
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Row(
                                               children: const [
-                                                Icon(Icons.favorite, color: Colors.redAccent, size: 26),
+                                                Icon(
+                                                  Icons.favorite,
+                                                  color: Colors.redAccent,
+                                                  size: 26,
+                                                ),
                                                 SizedBox(width: 8),
                                                 Text(
                                                   'Health Status',
@@ -1566,23 +2067,53 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                               ],
                                             ),
                                             const SizedBox(height: 18),
-                                            _buildHealthStatusRow('Last Check-In', _getLastCheckin()),
-                                            _buildHealthStatusRow('Medication', _getMedicationStatus()),
+                                            _buildHealthStatusRow(
+                                              'Last Check-In',
+                                              _getLastCheckin(),
+                                            ),
+                                            _buildHealthStatusRow(
+                                              'Medication',
+                                              _getMedicationStatus(),
+                                            ),
                                             _buildHealthStatusRow(
                                               'Last Alert',
-                                              alerts.isNotEmpty ? _formatDate(alerts.first['date']) : 'No alerts',
+                                              alerts.isNotEmpty
+                                                  ? _formatDate(
+                                                    alerts.first['date'],
+                                                  )
+                                                  : 'No alerts',
                                             ),
                                             const Spacer(),
                                             SizedBox(
                                               width: double.infinity,
                                               child: ElevatedButton(
-                                                onPressed: () => Navigator.pushNamed(context, '/reports', arguments: {'uid': patientUid}),
+                                                onPressed:
+                                                    () => Navigator.pushNamed(
+                                                      context,
+                                                      '/reports',
+                                                      arguments: {
+                                                        'uid': patientUid,
+                                                      },
+                                                    ),
                                                 style: ElevatedButton.styleFrom(
                                                   backgroundColor: Colors.blue,
-                                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                                  padding: const EdgeInsets.symmetric(vertical: 12),
+                                                  shape: RoundedRectangleBorder(
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          8,
+                                                        ),
+                                                  ),
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        vertical: 12,
+                                                      ),
                                                 ),
-                                                child: const Text('View Full Report', style: TextStyle(color: Colors.white)),
+                                                child: const Text(
+                                                  'View Full Report',
+                                                  style: TextStyle(
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
                                               ),
                                             ),
                                           ],
@@ -1608,17 +2139,24 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                   flex: 3,
                                   child: Card(
                                     elevation: 4,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
                                     child: Padding(
                                       padding: const EdgeInsets.all(24.0),
                                       child: SizedBox(
                                         height: 308,
                                         child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
                                           children: [
                                             Row(
                                               children: [
-                                                const Icon(Icons.group, color: Colors.indigo, size: 26),
+                                                const Icon(
+                                                  Icons.group,
+                                                  color: Colors.indigo,
+                                                  size: 26,
+                                                ),
                                                 const SizedBox(width: 8),
                                                 const Text(
                                                   'Caregivers & Family Members',
@@ -1629,113 +2167,205 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                                 ),
                                                 const Spacer(),
                                                 ElevatedButton.icon(
-                                                  onPressed: _showAddCaregiverDialog,
-                                                  icon: const Icon(Icons.person_add, color: Colors.white),
-                                                  label: const Text('Add Caregiver', style: TextStyle(color: Colors.white)),
+                                                  onPressed:
+                                                      _showAddCaregiverDialog,
+                                                  icon: const Icon(
+                                                    Icons.person_add,
+                                                    color: Colors.white,
+                                                  ),
+                                                  label: const Text(
+                                                    'Add Caregiver',
+                                                    style: TextStyle(
+                                                      color: Colors.white,
+                                                    ),
+                                                  ),
                                                   style: ElevatedButton.styleFrom(
-                                                    backgroundColor: Colors.indigo,
-                                                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                                    backgroundColor:
+                                                        Colors.indigo,
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 18,
+                                                          vertical: 10,
+                                                        ),
+                                                    shape: RoundedRectangleBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            8,
+                                                          ),
+                                                    ),
                                                   ),
                                                 ),
                                               ],
                                             ),
                                             const SizedBox(height: 18),
                                             caregivers.isEmpty
-                                                ? const Text('No caregivers or family members associated.', style: TextStyle(color: Colors.grey))
-                                                : SizedBox(
-                                                    height: 210,
-                                                    child: ListView.separated(
-                                                      scrollDirection: Axis.horizontal,
-                                                      itemCount: caregivers.length,
-                                                      separatorBuilder: (_, __) => const SizedBox(width: 18),
-                                                      itemBuilder: (context, idx) {
-                                                        final cg = caregivers[idx];
-                                                        return Container(
-                                                          width: 200,
-                                                          decoration: BoxDecoration(
-                                                            color: Colors.white,
-                                                            borderRadius: BorderRadius.circular(16),
-                                                            boxShadow: [
-                                                              BoxShadow(
-                                                                color: Colors.grey.withOpacity(0.08),
-                                                                blurRadius: 8,
-                                                                offset: const Offset(0, 2),
-                                                              ),
-                                                            ],
-                                                          ),
-                                                          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
-                                                          child: Column(
-                                                            mainAxisSize: MainAxisSize.min,
-                                                            children: [
-                                                              CircleAvatar(
-                                                                radius: 36,
-                                                                backgroundColor: Colors.grey[200],
-                                                                backgroundImage: (cg['image'] as String).startsWith('http')
-                                                                    ? NetworkImage(cg['image'])
-                                                                    : AssetImage(
-                                                                        cg['image'].isNotEmpty
-                                                                            ? cg['image']
-                                                                            : 'assets/images/default-profile-picture.png',
-                                                                      ) as ImageProvider,
-                                                              ),
-                                                              const SizedBox(height: 10),
-                                                              Row(
-                                                                mainAxisAlignment: MainAxisAlignment.center,
-                                                                children: [
-                                                                  Flexible(
-                                                                    child: Text(
-                                                                      cg['name'],
-                                                                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                                                                      overflow: TextOverflow.ellipsis,
-                                                                      textAlign: TextAlign.center,
-                                                                    ),
-                                                                  ),
-                                                                  const SizedBox(width: 6),
-                                                                  if (cg['role'] == 'caregiver')
-                                                                    const Icon(Icons.medical_services, size: 16, color: Colors.blue)
-                                                                  else if (cg['role'] == 'family')
-                                                                    const Icon(Icons.family_restroom, size: 16, color: Colors.green),
-                                                                ],
-                                                              ),
-                                                              const SizedBox(height: 6),
-                                                              Row(
-                                                                mainAxisAlignment: MainAxisAlignment.center,
-                                                                children: [
-                                                                  const Icon(Icons.email, size: 15, color: Colors.blue),
-                                                                  const SizedBox(width: 4),
-                                                                  Flexible(
-                                                                    child: Text(
-                                                                      cg['email'],
-                                                                      style: const TextStyle(fontSize: 13, color: Colors.black87),
-                                                                      overflow: TextOverflow.ellipsis,
-                                                                      textAlign: TextAlign.center,
-                                                                    ),
-                                                                  ),
-                                                                ],
-                                                              ),
-                                                              const SizedBox(height: 4),
-                                                              Row(
-                                                                mainAxisAlignment: MainAxisAlignment.center,
-                                                                children: [
-                                                                  const Icon(Icons.phone, size: 15, color: Colors.green),
-                                                                  const SizedBox(width: 4),
-                                                                  Flexible(
-                                                                    child: Text(
-                                                                      cg['phone'].toString().isNotEmpty ? cg['phone'] : '-',
-                                                                      style: const TextStyle(fontSize: 13, color: Colors.black87),
-                                                                      overflow: TextOverflow.ellipsis,
-                                                                      textAlign: TextAlign.center,
-                                                                    ),
-                                                                  ),
-                                                                ],
-                                                              ),
-                                                            ],
-                                                          ),
-                                                        );
-                                                      },
-                                                    ),
+                                                ? const Text(
+                                                  'No caregivers or family members associated.',
+                                                  style: TextStyle(
+                                                    color: Colors.grey,
                                                   ),
+                                                )
+                                                : Expanded(
+                                                  child: GridView.builder(
+                                                    gridDelegate:
+                                                        const SliverGridDelegateWithFixedCrossAxisCount(
+                                                          crossAxisCount: 3,
+                                                          childAspectRatio:
+                                                              0.85,
+                                                          crossAxisSpacing: 18,
+                                                          mainAxisSpacing: 12,
+                                                        ),
+                                                    itemCount:
+                                                        caregivers.length,
+                                                    itemBuilder: (
+                                                      context,
+                                                      idx,
+                                                    ) {
+                                                      final cg =
+                                                          caregivers[idx];
+                                                      return Container(
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.white,
+                                                          borderRadius:
+                                                              BorderRadius.circular(
+                                                                16,
+                                                              ),
+                                                          boxShadow: [
+                                                            BoxShadow(
+                                                              color: Colors.grey
+                                                                  .withOpacity(
+                                                                    0.08,
+                                                                  ),
+                                                              blurRadius: 8,
+                                                              offset:
+                                                                  const Offset(
+                                                                    0,
+                                                                    2,
+                                                                  ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                        padding:
+                                                            const EdgeInsets.symmetric(
+                                                              vertical: 18,
+                                                              horizontal: 12,
+                                                            ),
+                                                        child: Column(
+                                                          mainAxisSize:
+                                                              MainAxisSize.min,
+                                                          children: [
+                                                            CircleAvatar(
+                                                              radius: 36,
+                                                              backgroundColor:
+                                                                  Colors
+                                                                      .grey[200],
+                                                              backgroundImage:
+                                                                  (cg['image']
+                                                                              as String)
+                                                                          .startsWith(
+                                                                            'http',
+                                                                          )
+                                                                      ? NetworkImage(
+                                                                        cg['image'],
+                                                                      )
+                                                                      : null,
+                                                            ),
+                                                            const SizedBox(
+                                                              height: 10,
+                                                            ),
+                                                            Text(
+                                                              cg['name'] ?? '-',
+                                                              style: const TextStyle(
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .bold,
+                                                                fontSize: 16,
+                                                              ),
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .ellipsis,
+                                                              textAlign:
+                                                                  TextAlign
+                                                                      .center,
+                                                            ),
+                                                            const SizedBox(
+                                                              height: 6,
+                                                            ),
+                                                            Row(
+                                                              mainAxisAlignment:
+                                                                  MainAxisAlignment
+                                                                      .center,
+                                                              children: [
+                                                                Icon(
+                                                                  Icons.email,
+                                                                  size: 16,
+                                                                  color:
+                                                                      Colors
+                                                                          .blueGrey[400],
+                                                                ),
+                                                                const SizedBox(
+                                                                  width: 4,
+                                                                ),
+                                                                Flexible(
+                                                                  child: Text(
+                                                                    cg['email'] ??
+                                                                        '-',
+                                                                    style: const TextStyle(
+                                                                      fontSize:
+                                                                          13,
+                                                                      color:
+                                                                          Colors
+                                                                              .blueGrey,
+                                                                    ),
+                                                                    overflow:
+                                                                        TextOverflow
+                                                                            .ellipsis,
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                            const SizedBox(
+                                                              height: 4,
+                                                            ),
+                                                            Row(
+                                                              mainAxisAlignment:
+                                                                  MainAxisAlignment
+                                                                      .center,
+                                                              children: [
+                                                                Icon(
+                                                                  Icons.phone,
+                                                                  size: 16,
+                                                                  color:
+                                                                      Colors
+                                                                          .green[400],
+                                                                ),
+                                                                const SizedBox(
+                                                                  width: 4,
+                                                                ),
+                                                                Flexible(
+                                                                  child: Text(
+                                                                    cg['phone'] ??
+                                                                        '-',
+                                                                    style: const TextStyle(
+                                                                      fontSize:
+                                                                          13,
+                                                                      color:
+                                                                          Colors
+                                                                              .green,
+                                                                    ),
+                                                                    overflow:
+                                                                        TextOverflow
+                                                                            .ellipsis,
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      );
+                                                    },
+                                                  ),
+                                                ),
                                           ],
                                         ),
                                       ),
@@ -1748,15 +2378,22 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                   flex: 2,
                                   child: Card(
                                     elevation: 4,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(18),
+                                    ),
                                     child: Padding(
                                       padding: const EdgeInsets.all(24.0),
                                       child: Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           Row(
                                             children: const [
-                                              Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 26),
+                                              Icon(
+                                                Icons.warning_amber_rounded,
+                                                color: Colors.orange,
+                                                size: 26,
+                                              ),
                                               SizedBox(width: 8),
                                               Text(
                                                 'Alert History',
@@ -1769,36 +2406,57 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
                                           ),
                                           const SizedBox(height: 18),
                                           if (alerts.isEmpty)
-                                            const Text('No alerts.', style: TextStyle(color: Colors.grey)),
+                                            const Text(
+                                              'No alerts.',
+                                              style: TextStyle(
+                                                color: Colors.grey,
+                                              ),
+                                            ),
                                           Container(
                                             height: 260,
-                                            child: alerts.isEmpty
-                                                ? const SizedBox.shrink()
-                                                : ListView.builder(
-                                                    itemCount: alerts.length,
-                                                    itemBuilder: (context, idx) {
-                                                      final alert = alerts[idx];
-                                                      return Padding(
-                                                        padding: const EdgeInsets.symmetric(vertical: 4.0),
-                                                        child: Row(
-                                                          children: [
-                                                            const Icon(
-                                                              Icons.warning,
-                                                              size: 18,
-                                                              color: Colors.red,
-                                                            ),
-                                                            const SizedBox(width: 8),
-                                                            Expanded(
-                                                              child: Text(
-                                                                alert['message'] ?? '-',
-                                                                style: const TextStyle(fontSize: 16),
+                                            child:
+                                                alerts.isEmpty
+                                                    ? const SizedBox.shrink()
+                                                    : ListView.builder(
+                                                      itemCount: alerts.length,
+                                                      itemBuilder: (
+                                                        context,
+                                                        idx,
+                                                      ) {
+                                                        final alert =
+                                                            alerts[idx];
+                                                        return Padding(
+                                                          padding:
+                                                              const EdgeInsets.symmetric(
+                                                                vertical: 4.0,
                                                               ),
-                                                            ),
-                                                          ],
-                                                        ),
-                                                      );
-                                                    },
-                                                  ),
+                                                          child: Row(
+                                                            children: [
+                                                              const Icon(
+                                                                Icons.warning,
+                                                                size: 18,
+                                                                color:
+                                                                    Colors.red,
+                                                              ),
+                                                              const SizedBox(
+                                                                width: 8,
+                                                              ),
+                                                              Expanded(
+                                                                child: Text(
+                                                                  alert['message'] ??
+                                                                      '-',
+                                                                  style:
+                                                                      const TextStyle(
+                                                                        fontSize:
+                                                                            16,
+                                                                      ),
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        );
+                                                      },
+                                                    ),
                                           ),
                                         ],
                                       ),
