@@ -483,20 +483,292 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
   }
 
   void _showAddMedicationDialog() {
-    // Placeholder para evitar erro de getter não definido
+    final TextEditingController nameController = TextEditingController();
+    final TextEditingController dosageController = TextEditingController();
+    final TextEditingController descController = TextEditingController();
+    DateTime? startDate;
+    DateTime? endDate;
+    TimeOfDay? firstHour;
+    final TextEditingController startDateController = TextEditingController();
+    final TextEditingController endDateController = TextEditingController();
+    final TextEditingController firstHourController = TextEditingController();
+    final TextEditingController intervalController = TextEditingController();
+    final TextEditingController timesPerDayController = TextEditingController();
+
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Add Medication'),
-        content: const Text('Medication creation not implemented in this mockup.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+      builder: (_) => StatefulBuilder(
+        builder: (context, setState) => Dialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          backgroundColor: const Color(0xFFF7FAFC),
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(
+                    radius: 38,
+                    backgroundColor: Colors.blue,
+                    child: Icon(Icons.medication, color: Colors.white, size: 40),
+                  ),
+                  const SizedBox(height: 18),
+                  const Text(
+                    'Add Medication',
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.blue,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Fill in the details below to add a new medication.',
+                    style: TextStyle(fontSize: 16, color: Colors.black54),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 22),
+                  TextField(
+                    controller: nameController,
+                    style: const TextStyle(fontSize: 20),
+                    decoration: InputDecoration(
+                      labelText: 'Medication Name *',
+                      labelStyle: const TextStyle(fontSize: 18, color: Colors.black87),
+                      prefixIcon: const Icon(Icons.edit, color: Colors.blue),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: dosageController,
+                    style: const TextStyle(fontSize: 18),
+                    decoration: InputDecoration(
+                      labelText: 'Dosage *',
+                      labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
+                      prefixIcon: const Icon(Icons.medical_services, color: Colors.blue),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: descController,
+                    maxLines: 2,
+                    style: const TextStyle(fontSize: 18),
+                    decoration: InputDecoration(
+                      labelText: 'Description',
+                      labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
+                      prefixIcon: const Icon(Icons.notes, color: Colors.blue),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      filled: true,
+                      fillColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () async {
+                            final pickedDate = await showDatePicker(
+                              context: context,
+                              initialDate: startDate ?? DateTime.now(),
+                              firstDate: DateTime.now(),
+                              lastDate: DateTime.now().add(const Duration(days: 365)),
+                            );
+                            if (pickedDate != null) {
+                              setState(() {
+                                startDate = pickedDate;
+                                startDateController.text = "${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}";
+                              });
+                            }
+                          },
+                          child: AbsorbPointer(
+                            child: TextField(
+                              controller: startDateController,
+                              readOnly: true,
+                              style: const TextStyle(fontSize: 18),
+                              decoration: InputDecoration(
+                                labelText: 'Start Date *',
+                                labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
+                                prefixIcon: const Icon(Icons.calendar_today, color: Colors.blue),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                filled: true,
+                                fillColor: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () async {
+                            final pickedDate = await showDatePicker(
+                              context: context,
+                              initialDate: endDate ?? (startDate ?? DateTime.now()),
+                              firstDate: startDate ?? DateTime.now(),
+                              lastDate: DateTime.now().add(const Duration(days: 365)),
+                            );
+                            if (pickedDate != null) {
+                              setState(() {
+                                endDate = pickedDate;
+                                endDateController.text = "${pickedDate.year}-${pickedDate.month.toString().padLeft(2, '0')}-${pickedDate.day.toString().padLeft(2, '0')}";
+                              });
+                            }
+                          },
+                          child: AbsorbPointer(
+                            child: TextField(
+                              controller: endDateController,
+                              readOnly: true,
+                              style: const TextStyle(fontSize: 18),
+                              decoration: InputDecoration(
+                                labelText: 'End Date *',
+                                labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
+                                prefixIcon: const Icon(Icons.calendar_today, color: Colors.blue),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                filled: true,
+                                fillColor: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  GestureDetector(
+                    onTap: () async {
+                      final pickedTime = await showTimePicker(
+                        context: context,
+                        initialTime: firstHour ?? TimeOfDay.now(),
+                      );
+                      if (pickedTime != null) {
+                        setState(() {
+                          firstHour = pickedTime;
+                          firstHourController.text = pickedTime.format(context);
+                        });
+                      }
+                    },
+                    child: AbsorbPointer(
+                      child: TextField(
+                        controller: firstHourController,
+                        readOnly: true,
+                        style: const TextStyle(fontSize: 18),
+                        decoration: InputDecoration(
+                          labelText: 'First Hour *',
+                          labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
+                          prefixIcon: const Icon(Icons.access_time, color: Colors.blue),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          filled: true,
+                          fillColor: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: intervalController,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText: 'Interval (hours) *',
+                            labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
+                            prefixIcon: const Icon(Icons.repeat, color: Colors.blue),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                            filled: true,
+                            fillColor: Colors.white,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: TextField(
+                          controller: timesPerDayController,
+                          keyboardType: TextInputType.number,
+                          decoration: InputDecoration(
+                            labelText: 'Times per day *',
+                            labelStyle: const TextStyle(fontSize: 17, color: Colors.black87),
+                            prefixIcon: const Icon(Icons.format_list_numbered, color: Colors.blue),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                            filled: true,
+                            fillColor: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 28),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton.icon(
+                        icon: const Icon(Icons.cancel, color: Colors.black54),
+                        label: const Text('Cancel', style: TextStyle(fontSize: 18, color: Colors.black)),
+                        onPressed: () => Navigator.of(context).pop(),
+                        style: TextButton.styleFrom(
+                          backgroundColor: Colors.grey.shade200,
+                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      ElevatedButton.icon(
+                        icon: const Icon(Icons.check_circle, color: Colors.white),
+                        label: const Text('Add Medication', style: TextStyle(fontSize: 20, color: Colors.white)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.blue,
+                          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        onPressed: () async {
+                          if (nameController.text.trim().isEmpty ||
+                              dosageController.text.trim().isEmpty ||
+                              startDate == null ||
+                              endDate == null ||
+                              firstHour == null ||
+                              intervalController.text.trim().isEmpty ||
+                              timesPerDayController.text.trim().isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('All fields are required.'), backgroundColor: Colors.red),
+                            );
+                            return;
+                          }
+                          await FirebaseFirestore.instance.collection('medications').add({
+                            'name': nameController.text.trim(),
+                            'dosage': dosageController.text.trim(),
+                            'description': descController.text.trim(),
+                            'start_date': Timestamp.fromDate(startDate!),
+                            'end_date': Timestamp.fromDate(endDate!),
+                            'first_hour': '${firstHour!.hour.toString().padLeft(2, '0')}:${firstHour!.minute.toString().padLeft(2, '0')}',
+                            'interval_hours': int.tryParse(intervalController.text.trim()) ?? 0,
+                            'times_per_day': int.tryParse(timesPerDayController.text.trim()) ?? 0,
+                            'patient_id': patientUid,
+                            'taken': false,
+                          });
+                          Navigator.of(context).pop();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Medication added for ${patient?['name'] ?? 'the patient'}!'),
+                              backgroundColor: Colors.blue,
+                              duration: const Duration(seconds: 3),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
-        ],
-      ),
-    );
+        ),
+      ));
   }
 
   void _showRemoveConfirmation(BuildContext context) {
