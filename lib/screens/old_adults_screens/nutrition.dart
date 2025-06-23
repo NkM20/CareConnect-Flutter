@@ -397,7 +397,7 @@ class _NutritionScreenState extends State<NutritionScreen> {
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
-                                  'Fora do horário de confirmação',
+                                  'Outside the confirmation time window',
                                   style: TextStyle(
                                     color: Colors.red,
                                     fontSize: 13,
