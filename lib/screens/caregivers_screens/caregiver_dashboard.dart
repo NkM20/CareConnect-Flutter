@@ -104,6 +104,7 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
                   ? data['profileImage']
                   : 'assets/images/default-profile-picture.png',
           'dob': data['dob'] ?? '',
+          'phone': data['phone'] ?? '', // <-- Add this line
         });
         await fetchTasksForPatient(data);
       }
@@ -727,158 +728,171 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
                                       ),
                                       const SizedBox(height: 16),
                                       SizedBox(
-                                        height: 140,
-                                        child:
-                                            _linkedPatients.isEmpty
-                                                ? const Center(
-                                                  child: Text(
-                                                    'No patients linked.',
-                                                    style: TextStyle(
-                                                      fontSize: 16,
-                                                    ),
+                                        height: 150,
+                                        child: _linkedPatients.isEmpty
+                                            ? const Center(
+                                                child: Text(
+                                                  'No patients linked.',
+                                                  style: TextStyle(
+                                                    fontSize: 16,
                                                   ),
-                                                )
-                                                : ListView.separated(
-                                                  scrollDirection:
-                                                      Axis.horizontal,
-                                                  itemCount:
-                                                      _linkedPatients.length,
-                                                  separatorBuilder:
-                                                      (_, __) => const SizedBox(
-                                                        width: 18,
+                                                ),
+                                              )
+                                            : ListView.separated(
+                                                scrollDirection:
+                                                    Axis.horizontal,
+                                                itemCount:
+                                                    _linkedPatients.length,
+                                                separatorBuilder:
+                                                    (_, __) => const SizedBox(
+                                                      width: 18,
+                                                    ),
+                                                itemBuilder: (context, idx) {
+                                                  final p = _linkedPatients[idx];
+                                                  return Container(
+                                                    width: 150,
+                                                    decoration: BoxDecoration(
+                                                      color: Colors.white,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                        14,
                                                       ),
-                                                  itemBuilder: (context, idx) {
-                                                    final p =
-                                                        _linkedPatients[idx];
-                                                    final age = _calculateAge(
-                                                      p['dob'],
-                                                    );
-                                                    return Container(
-                                                      width: 120,
-                                                      height: 130,
-                                                      decoration: BoxDecoration(
-                                                        color: Colors.white,
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              14,
-                                                            ),
-                                                        boxShadow: [
-                                                          BoxShadow(
-                                                            color:
-                                                                Colors.black12,
-                                                            blurRadius: 3,
-                                                            offset: Offset(
-                                                              0,
-                                                              2,
-                                                            ),
-                                                          ),
-                                                        ],
-                                                        border: Border.all(
+                                                      boxShadow: [
+                                                        BoxShadow(
                                                           color:
-                                                              Colors
-                                                                  .grey
-                                                                  .shade200,
+                                                              Colors.black12,
+                                                          blurRadius: 3,
+                                                          offset: Offset(
+                                                            0,
+                                                            2,
+                                                          ),
                                                         ),
+                                                      ],
+                                                      border: Border.all(
+                                                        color:
+                                                            Colors.grey.shade200,
                                                       ),
-                                                      child: Column(
-                                                        children: [
-                                                          ClipRRect(
+                                                    ),
+                                                    child: Column(
+                                                      mainAxisAlignment:
+                                                          MainAxisAlignment.start,
+                                                      children: [
+                                                        // Image takes 40% of the card height
+                                                        SizedBox(
+                                                          height: 60, // 40% of 150
+                                                          child: ClipRRect(
                                                             borderRadius:
                                                                 const BorderRadius.vertical(
-                                                                  top:
-                                                                      Radius.circular(
-                                                                        14,
-                                                                      ),
-                                                                ),
-                                                            child:
-                                                                p['image']
-                                                                        .toString()
-                                                                        .startsWith(
-                                                                          'http',
-                                                                        )
-                                                                    ? Image.network(
-                                                                      p['image'],
-                                                                      height:
-                                                                          70,
-                                                                      width:
-                                                                          double
-                                                                              .infinity,
-                                                                      fit:
-                                                                          BoxFit
-                                                                              .cover,
-                                                                      errorBuilder:
-                                                                          (
-                                                                            context,
-                                                                            error,
-                                                                            stackTrace,
-                                                                          ) => const Icon(
-                                                                            Icons.error,
-                                                                          ),
-                                                                    )
-                                                                    : Image.asset(
-                                                                      p['image'],
-                                                                      height:
-                                                                          70,
-                                                                      width:
-                                                                          double
-                                                                              .infinity,
-                                                                      fit:
-                                                                          BoxFit
-                                                                              .cover,
-                                                                    ),
-                                                          ),
-                                                          Expanded(
-                                                            child: Padding(
-                                                              padding:
-                                                                  const EdgeInsets.symmetric(
-                                                                    vertical: 6,
-                                                                    horizontal:
-                                                                        6,
-                                                                  ),
-                                                              child: Column(
-                                                                mainAxisAlignment:
-                                                                    MainAxisAlignment
-                                                                        .center,
-                                                                children: [
-                                                                  Text(
-                                                                    p['name'],
-                                                                    textAlign:
-                                                                        TextAlign
-                                                                            .center,
-                                                                    maxLines: 1,
-                                                                    overflow:
-                                                                        TextOverflow
-                                                                            .ellipsis,
-                                                                    style: const TextStyle(
-                                                                      fontWeight:
-                                                                          FontWeight
-                                                                              .w700,
-                                                                      fontSize:
-                                                                          16,
-                                                                    ),
-                                                                  ),
-                                                                  const SizedBox(
-                                                                    height: 2,
-                                                                  ),
-                                                                  Text(
-                                                                    'Age: $age',
-                                                                    style: const TextStyle(
-                                                                      color:
-                                                                          Colors
-                                                                              .grey,
-                                                                      fontSize:
-                                                                          14,
-                                                                    ),
-                                                                  ),
-                                                                ],
+                                                              top: Radius.circular(
+                                                                14,
                                                               ),
                                                             ),
+                                                            child: p['image']
+                                                                    .toString()
+                                                                    .startsWith('http')
+                                                                ? Image.network(
+                                                                    p['image'],
+                                                                    height: 60,
+                                                                    width:
+                                                                        double.infinity,
+                                                                    fit: BoxFit.cover,
+                                                                    errorBuilder:
+                                                                        (context,
+                                                                                error,
+                                                                                stackTrace) =>
+                                                                            const Icon(Icons
+                                                                                .error),
+                                                                  )
+                                                                : Image.asset(
+                                                                    p['image'],
+                                                                    height: 60,
+                                                                    width:
+                                                                        double.infinity,
+                                                                    fit: BoxFit.cover,
+                                                                  ),
                                                           ),
-                                                        ],
-                                                      ),
-                                                    );
-                                                  },
-                                                ),
+                                                        ),
+                                                        // Info takes 60% of the card height
+                                                        Expanded(
+                                                          child: Padding(
+                                                            padding: const EdgeInsets
+                                                                .symmetric(
+                                                              vertical: 8,
+                                                              horizontal: 8,
+                                                            ),
+                                                            child: Column(
+                                                              mainAxisAlignment:
+                                                                  MainAxisAlignment
+                                                                      .center,
+                                                              children: [
+                                                                Text(
+                                                                  p['name'],
+                                                                  textAlign:
+                                                                      TextAlign
+                                                                          .center,
+                                                                  maxLines: 1,
+                                                                  overflow:
+                                                                      TextOverflow
+                                                                          .ellipsis,
+                                                                  style:
+                                                                      const TextStyle(
+                                                                    fontWeight:
+                                                                        FontWeight.w700,
+                                                                    fontSize: 15,
+                                                                  ),
+                                                                ),
+                                                                const SizedBox(
+                                                                    height: 2),
+                                                                Text(
+                                                                  p['email'] ?? '',
+                                                                  textAlign:
+                                                                      TextAlign
+                                                                          .center,
+                                                                  maxLines: 1,
+                                                                  overflow:
+                                                                      TextOverflow
+                                                                          .ellipsis,
+                                                                  style: TextStyle(
+                                                                    color: Colors
+                                                                        .grey[600],
+                                                                    fontSize: 12,
+                                                                  ),
+                                                                ),
+                                                                const SizedBox(
+                                                                    height: 4),
+                                                                Row(
+                                                                  mainAxisAlignment:
+                                                                      MainAxisAlignment
+                                                                          .center,
+                                                                  children: [
+                                                                    Icon(Icons.phone,
+                                                                        size: 15,
+                                                                        color: Colors
+                                                                            .green[400]),
+                                                                    const SizedBox(
+                                                                        width: 4),
+                                                                    Text(
+                                                                      p['phone'] ??
+                                                                          'No phone',
+                                                                      style:
+                                                                          const TextStyle(
+                                                                        color:
+                                                                            Colors.grey,
+                                                                        fontSize:
+                                                                            13,
+                                                                      ),
+                                                                    ),
+                                                                  ],
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  );
+                                                },
+                                              ),
                                       ),
                                     ],
                                   ),
@@ -970,21 +984,20 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
                           ],
                         ),
                       ),
-                      // Segunda linha: Today's Tasks (3/4) | Summary (1/4)
+                      // Segunda linha: Today's Tasks (full width, no Summary)
                       Expanded(
                         flex: 1,
                         child: Row(
                           children: [
-                            // Today's Tasks
+                            // Today's Tasks (now full width)
                             Expanded(
-                              flex: 3,
+                              flex: 1,
                               child: Card(
                                 elevation: 2,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16),
                                 ),
                                 margin: const EdgeInsets.only(
-                                  right: 10,
                                   top: 8,
                                 ),
                                 child: Padding(
@@ -1002,322 +1015,278 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
                                       ),
                                       const SizedBox(height: 16),
                                       Expanded(
-                                        child:
-                                            _todayTasks.isEmpty
-                                                ? const Center(
-                                                  child: Text(
-                                                    'No tasks for today.',
-                                                    style: TextStyle(
-                                                      fontSize: 16,
-                                                    ),
+                                        child: _todayTasks.isEmpty
+                                            ? const Center(
+                                                child: Text(
+                                                  'No tasks for today.',
+                                                  style: TextStyle(
+                                                    fontSize: 16,
                                                   ),
-                                                )
-                                                : LayoutBuilder(
-                                                  builder: (
-                                                    context,
-                                                    constraints,
-                                                  ) {
-                                                    return SingleChildScrollView(
-                                                      scrollDirection:
-                                                          Axis.vertical,
-                                                      child: SizedBox(
-                                                        width:
+                                                ),
+                                              )
+                                            : LayoutBuilder(
+                                                builder: (
+                                                  context,
+                                                  constraints,
+                                                ) {
+                                                  return SingleChildScrollView(
+                                                    scrollDirection:
+                                                        Axis.vertical,
+                                                    child: SizedBox(
+                                                      width:
+                                                          constraints.maxWidth,
+                                                      child: DataTable(
+                                                        columnSpacing:
                                                             constraints
-                                                                .maxWidth,
-                                                        child: DataTable(
-                                                          columnSpacing:
-                                                              constraints
-                                                                  .maxWidth *
-                                                              0.06,
-                                                          horizontalMargin: 0,
-                                                          headingRowHeight: 44,
-                                                          dataRowMinHeight: 44,
-                                                          dataRowMaxHeight: 50,
-                                                          columns: const [
-                                                            DataColumn(
-                                                              label: Text(
-                                                                'Task',
-                                                                style:
-                                                                    TextStyle(
-                                                                      fontSize:
-                                                                          18,
-                                                                    ),
-                                                              ),
-                                                              numeric: false,
+                                                                .maxWidth *
+                                                            0.06,
+                                                        horizontalMargin: 0,
+                                                        headingRowHeight: 44,
+                                                        dataRowMinHeight: 44,
+                                                        dataRowMaxHeight: 50,
+                                                        columns: const [
+                                                          DataColumn(
+                                                            label: Text(
+                                                              'Task',
+                                                              style:
+                                                                  TextStyle(
+                                                                    fontSize:
+                                                                        18,
+                                                                  ),
                                                             ),
-                                                            DataColumn(
-                                                              label: Text(
-                                                                'Type',
-                                                                style:
-                                                                    TextStyle(
-                                                                      fontSize:
-                                                                          18,
-                                                                    ),
-                                                              ),
-                                                              numeric: false,
+                                                            numeric: false,
+                                                          ),
+                                                          DataColumn(
+                                                            label: Text(
+                                                              'Type',
+                                                              style:
+                                                                  TextStyle(
+                                                                    fontSize:
+                                                                        18,
+                                                                  ),
                                                             ),
-                                                            DataColumn(
-                                                              label: Text(
-                                                                'Patient',
-                                                                style:
-                                                                    TextStyle(
-                                                                      fontSize:
-                                                                          18,
-                                                                    ),
-                                                              ),
-                                                              numeric: false,
+                                                            numeric: false,
+                                                          ),
+                                                          DataColumn(
+                                                            label: Text(
+                                                              'Patient',
+                                                              style:
+                                                                  TextStyle(
+                                                                    fontSize:
+                                                                        18,
+                                                                  ),
                                                             ),
-                                                            DataColumn(
-                                                              label: Text(
-                                                                'Time',
-                                                                style:
-                                                                    TextStyle(
-                                                                      fontSize:
-                                                                          18,
-                                                                    ),
-                                                              ),
-                                                              numeric: false,
+                                                            numeric: false,
+                                                          ),
+                                                          DataColumn(
+                                                            label: Text(
+                                                              'Time',
+                                                              style:
+                                                                  TextStyle(
+                                                                    fontSize:
+                                                                        18,
+                                                                  ),
                                                             ),
-                                                            DataColumn(
-                                                              label: Text(
-                                                                'Status',
-                                                                style:
-                                                                    TextStyle(
-                                                                      fontSize:
-                                                                          18,
-                                                                    ),
-                                                              ),
-                                                              numeric: false,
+                                                            numeric: false,
+                                                          ),
+                                                          DataColumn(
+                                                            label: Text(
+                                                              'Status',
+                                                              style:
+                                                                  TextStyle(
+                                                                    fontSize:
+                                                                        18,
+                                                                  ),
                                                             ),
-                                                          ],
-                                                          rows:
-                                                              _todayTasks.map((
-                                                                t,
-                                                              ) {
-                                                                IconData icon;
-                                                                Color color;
-                                                                Color rowColor;
-                                                                String
-                                                                statusText;
-                                                                String typeText;
-                                                                switch (t['status']) {
-                                                                  case 'missed':
-                                                                    icon =
-                                                                        Icons
-                                                                            .warning_amber_rounded;
-                                                                    color =
-                                                                        Colors
-                                                                            .red;
-                                                                    statusText =
-                                                                        'Missed';
-                                                                    rowColor = Colors
-                                                                        .red
-                                                                        .withOpacity(
-                                                                          0.07,
-                                                                        );
-                                                                    break;
-                                                                  case 'hydration':
-                                                                    icon =
-                                                                        Icons
-                                                                            .local_drink;
-                                                                    color =
-                                                                        Colors
-                                                                            .blue;
-                                                                    statusText =
-                                                                        'Done';
-                                                                    rowColor = Colors
-                                                                        .blue
-                                                                        .withOpacity(
-                                                                          0.07,
-                                                                        );
-                                                                    break;
-                                                                  case 'nutrition':
-                                                                    icon =
-                                                                        Icons
-                                                                            .restaurant;
-                                                                    color =
-                                                                        Colors
-                                                                            .green;
-                                                                    statusText =
-                                                                        'Done';
-                                                                    rowColor = Colors
-                                                                        .green
-                                                                        .withOpacity(
-                                                                          0.07,
-                                                                        );
-                                                                    break;
-                                                                  case 'confirmed':
-                                                                  case 'done':
-                                                                  case 'completed':
-                                                                    icon =
-                                                                        Icons
-                                                                            .check_circle_outline;
-                                                                    color =
-                                                                        Colors
-                                                                            .green;
-                                                                    statusText =
-                                                                        'Done';
-                                                                    rowColor = Colors
-                                                                        .green
-                                                                        .withOpacity(
-                                                                          0.07,
-                                                                        );
-                                                                    break;
-                                                                  default:
-                                                                    icon =
-                                                                        Icons
-                                                                            .task_alt;
-                                                                    color =
-                                                                        Colors
-                                                                            .orange;
-                                                                    statusText =
-                                                                        'Pending';
-                                                                    rowColor = Colors
-                                                                        .orange
-                                                                        .withOpacity(
-                                                                          0.07,
-                                                                        );
-                                                                }
-                                                                if (t['status'] ==
-                                                                        'hydration' ||
-                                                                    t['name']
-                                                                        .toString()
-                                                                        .toLowerCase()
-                                                                        .contains(
-                                                                          'hydration',
-                                                                        )) {
-                                                                  typeText =
-                                                                      'Hydration';
-                                                                } else if (t['status'] ==
-                                                                        'nutrition' ||
-                                                                    t['name']
-                                                                        .toString()
-                                                                        .toLowerCase()
-                                                                        .contains(
-                                                                          'nutrition',
-                                                                        )) {
-                                                                  typeText =
-                                                                      'Nutrition';
-                                                                } else if (t['name']
-                                                                    .toString()
-                                                                    .toLowerCase()
-                                                                    .contains(
-                                                                      'check-in',
-                                                                    )) {
-                                                                  typeText =
-                                                                      'Check-in';
-                                                                } else {
-                                                                  typeText =
-                                                                      'Other';
-                                                                }
-                                                                return DataRow(
-                                                                  color: MaterialStateProperty.resolveWith<
-                                                                    Color?
-                                                                  >((
-                                                                    Set<
-                                                                      MaterialState
-                                                                    >
-                                                                    states,
-                                                                  ) {
-                                                                    return rowColor;
-                                                                  }),
-                                                                  cells: [
-                                                                    DataCell(
-                                                                      Row(
-                                                                        children: [
-                                                                          Icon(
-                                                                            icon,
-                                                                            color:
-                                                                                color,
-                                                                            size:
-                                                                                22,
-                                                                          ),
-                                                                          const SizedBox(
-                                                                            width:
-                                                                                10,
-                                                                          ),
-                                                                          Expanded(
-                                                                            child: Text(
-                                                                              t['name'] ??
-                                                                                  '',
-                                                                              style: const TextStyle(
-                                                                                fontSize:
-                                                                                    17,
-                                                                              ),
-                                                                            ),
-                                                                          ),
-                                                                        ],
-                                                                      ),
+                                                            numeric: false,
+                                                          ),
+                                                        ],
+                                                        rows: _todayTasks.map((
+                                                          t,
+                                                        ) {
+                                                          IconData icon;
+                                                          Color color;
+                                                          Color rowColor;
+                                                          String statusText;
+                                                          String typeText;
+                                                          switch (t['status']) {
+                                                            case 'missed':
+                                                              icon =
+                                                                  Icons
+                                                                      .warning_amber_rounded;
+                                                              color = Colors.red;
+                                                              statusText = 'Missed';
+                                                              rowColor = Colors
+                                                                  .red
+                                                                  .withOpacity(
+                                                                    0.07,
+                                                                  );
+                                                              break;
+                                                            case 'hydration':
+                                                              icon =
+                                                                  Icons.local_drink;
+                                                              color = Colors.blue;
+                                                              statusText = 'Done';
+                                                              rowColor = Colors
+                                                                  .blue
+                                                                  .withOpacity(
+                                                                    0.07,
+                                                                  );
+                                                              break;
+                                                            case 'nutrition':
+                                                              icon =
+                                                                  Icons.restaurant;
+                                                              color = Colors.green;
+                                                              statusText = 'Done';
+                                                              rowColor = Colors
+                                                                  .green
+                                                                  .withOpacity(
+                                                                    0.07,
+                                                                  );
+                                                              break;
+                                                            case 'confirmed':
+                                                            case 'done':
+                                                            case 'completed':
+                                                              icon =
+                                                                  Icons.check_circle_outline;
+                                                              color = Colors.green;
+                                                              statusText = 'Done';
+                                                              rowColor = Colors
+                                                                  .green
+                                                                  .withOpacity(
+                                                                    0.07,
+                                                                  );
+                                                              break;
+                                                            default:
+                                                              icon = Icons.task_alt;
+                                                              color = Colors.orange;
+                                                              statusText = 'Pending';
+                                                              rowColor = Colors
+                                                                  .orange
+                                                                  .withOpacity(
+                                                                    0.07,
+                                                                  );
+                                                          }
+                                                          if (t['status'] ==
+                                                                  'hydration' ||
+                                                              t['name']
+                                                                  .toString()
+                                                                  .toLowerCase()
+                                                                  .contains(
+                                                                    'hydration',
+                                                                  )) {
+                                                            typeText = 'Hydration';
+                                                          } else if (t['status'] ==
+                                                                  'nutrition' ||
+                                                              t['name']
+                                                                  .toString()
+                                                                  .toLowerCase()
+                                                                  .contains(
+                                                                    'nutrition',
+                                                                  )) {
+                                                            typeText = 'Nutrition';
+                                                          } else if (t['name']
+                                                              .toString()
+                                                              .toLowerCase()
+                                                              .contains(
+                                                                'check-in',
+                                                              )) {
+                                                            typeText = 'Check-in';
+                                                          } else {
+                                                            typeText = 'Other';
+                                                          }
+                                                          return DataRow(
+                                                            color: MaterialStateProperty.resolveWith<Color?>(
+                                                                (Set<MaterialState> states) {
+                                                              return rowColor;
+                                                            }),
+                                                            cells: [
+                                                              DataCell(
+                                                                Row(
+                                                                  children: [
+                                                                    Icon(
+                                                                      icon,
+                                                                      color: color,
+                                                                      size: 22,
                                                                     ),
-                                                                    DataCell(
-                                                                      Text(
-                                                                        typeText,
-                                                                        style: TextStyle(
-                                                                          fontSize:
-                                                                              16,
-                                                                          fontWeight:
-                                                                              FontWeight.w600,
-                                                                          color:
-                                                                              color,
-                                                                        ),
-                                                                      ),
+                                                                    const SizedBox(
+                                                                      width: 10,
                                                                     ),
-                                                                    DataCell(
-                                                                      Text(
-                                                                        t['patient_name'] ??
+                                                                    Expanded(
+                                                                      child: Text(
+                                                                        t['name'] ??
                                                                             '',
                                                                         style: const TextStyle(
                                                                           fontSize:
                                                                               17,
-                                                                        ),
-                                                                      ),
-                                                                    ),
-                                                                    DataCell(
-                                                                      Text(
-                                                                        t['time'] ??
-                                                                            '',
-                                                                        style: const TextStyle(
-                                                                          fontSize:
-                                                                              17,
-                                                                        ),
-                                                                      ),
-                                                                    ),
-                                                                    DataCell(
-                                                                      Container(
-                                                                        padding: const EdgeInsets.symmetric(
-                                                                          horizontal:
-                                                                              12,
-                                                                          vertical:
-                                                                              6,
-                                                                        ),
-                                                                        decoration: BoxDecoration(
-                                                                          color: color.withOpacity(
-                                                                            0.18,
-                                                                          ),
-                                                                          borderRadius:
-                                                                              BorderRadius.circular(
-                                                                                6,
-                                                                              ),
-                                                                        ),
-                                                                        child: Text(
-                                                                          statusText,
-                                                                          style: TextStyle(
-                                                                            color:
-                                                                                color,
-                                                                            fontWeight:
-                                                                                FontWeight.w700,
-                                                                            fontSize:
-                                                                                16,
-                                                                          ),
                                                                         ),
                                                                       ),
                                                                     ),
                                                                   ],
-                                                                );
-                                                              }).toList(),
-                                                        ),
+                                                                ),
+                                                              ),
+                                                              DataCell(
+                                                                Text(
+                                                                  typeText,
+                                                                  style: TextStyle(
+                                                                    fontSize: 16,
+                                                                    fontWeight:
+                                                                        FontWeight.w600,
+                                                                    color: color,
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                              DataCell(
+                                                                Text(
+                                                                  t['patient_name'] ??
+                                                                      '',
+                                                                  style: const TextStyle(
+                                                                    fontSize:
+                                                                        17,
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                              DataCell(
+                                                                Text(
+                                                                  t['time'] ??
+                                                                      '',
+                                                                  style: const TextStyle(
+                                                                    fontSize:
+                                                                        17,
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                              DataCell(
+                                                                Container(
+                                                                  padding: const EdgeInsets.symmetric(
+                                                                    horizontal: 12,
+                                                                    vertical: 6,
+                                                                  ),
+                                                                  decoration: BoxDecoration(
+                                                                    color: color.withOpacity(
+                                                                      0.18,
+                                                                    ),
+                                                                    borderRadius:
+                                                                        BorderRadius.circular(
+                                                                      6,
+                                                                    ),
+                                                                  ),
+                                                                  child: Text(
+                                                                    statusText,
+                                                                    style: TextStyle(
+                                                                      color: color,
+                                                                      fontWeight:
+                                                                          FontWeight.w700,
+                                                                      fontSize: 16,
+                                                                    ),
+                                                                  ),
+                                                                ),
+                                                              ),
+                                                            ],
+                                                          );
+                                                        }).toList(),
                                                       ),
-                                                    );
+                                                  ));
                                                   },
                                                 ),
                                       ),
@@ -1326,91 +1295,7 @@ class _CaregiverDashboardState extends State<CaregiverDashboard> {
                                 ),
                               ),
                             ),
-                            // Summary
-                            Expanded(
-                              flex: 1,
-                              child: Card(
-                                elevation: 2,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                margin: const EdgeInsets.only(left: 10, top: 8),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(24),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'Summary',
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 24,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 16),
-                                      Text(
-                                        'Check-ins Today',
-                                        style: const TextStyle(fontSize: 16),
-                                      ),
-                                      Text(
-                                        '	${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('check-in')).where((t) => t['status'] == 'confirmed' || t['status'] == 'done' || t['status'] == 'completed').length} / ${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('check-in')).length}',
-                                        style: const TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        'Medications',
-                                        style: const TextStyle(fontSize: 16),
-                                      ),
-                                      Text(
-                                        '	${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('medication') || t['name'].toString().toLowerCase().contains('task')).where((t) => t['status'] == 'confirmed' || t['status'] == 'done' || t['status'] == 'completed').length} / ${_todayTasks.where((t) => t['name'].toString().toLowerCase().contains('medication') || t['name'].toString().toLowerCase().contains('task')).length}',
-                                        style: const TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 10),
-                                      Text(
-                                        'SOS',
-                                        style: const TextStyle(fontSize: 16),
-                                      ),
-                                      StreamBuilder<QuerySnapshot>(
-                                        stream:
-                                            FirebaseFirestore.instance
-                                                .collection('notifications')
-                                                .where(
-                                                  'caregiver_id',
-                                                  isEqualTo:
-                                                      FirebaseAuth
-                                                          .instance
-                                                          .currentUser!
-                                                          .uid,
-                                                )
-                                                .where(
-                                                  'type',
-                                                  isEqualTo: 'alert',
-                                                )
-                                                .snapshots(),
-                                        builder: (context, snapshot) {
-                                          final sosCount =
-                                              snapshot.data?.docs.length ?? 0;
-                                          return Text(
-                                            '$sosCount',
-                                            style: const TextStyle(
-                                              fontSize: 18,
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
+                            // Removed the Summary Expanded here
                           ],
                         ),
                       ),
@@ -1481,8 +1366,7 @@ class _NotificationDropdownState extends State<NotificationDropdown> {
                                                       as Map<
                                                         String,
                                                         dynamic
-                                                      >? ??
-                                                  {};
+                                                      >? ?? {};
                                               final message =
                                                   data['message'] ??
                                                   'No message';
@@ -1582,7 +1466,8 @@ class _NotificationDropdownState extends State<NotificationDropdown> {
                 }
               },
             ),
-            if (docs.where((d) => !(d['read'] ?? false)).isNotEmpty)
+            // Fix: Use safe fallback for 'read' field
+            if (docs.where((d) => (d.data() as Map<String, dynamic>?)?['read'] ?? false == false).isNotEmpty)
               Positioned(
                 right: 6,
                 top: 6,
@@ -1593,7 +1478,7 @@ class _NotificationDropdownState extends State<NotificationDropdown> {
                     shape: BoxShape.circle,
                   ),
                   child: Text(
-                    '${docs.where((d) => !(d['read'] ?? false)).length}',
+                    '${docs.where((d) => (d.data() as Map<String, dynamic>?)?['read'] ?? false == false).length}',
                     style: const TextStyle(color: Colors.white, fontSize: 12),
                   ),
                 ),
