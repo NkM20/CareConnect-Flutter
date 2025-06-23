@@ -2055,13 +2055,13 @@ class _FamilyPatientProfileScreenState
                                             Row(
                                               children: const [
                                                 Icon(
-                                                  Icons.favorite,
-                                                  color: Colors.redAccent,
+                                                  Icons.medication,
+                                                  color: Colors.blue,
                                                   size: 26,
                                                 ),
                                                 SizedBox(width: 8),
                                                 Text(
-                                                  'Health Status',
+                                                  'Medications',
                                                   style: TextStyle(
                                                     fontSize: 20,
                                                     fontWeight: FontWeight.bold,
@@ -2070,53 +2070,94 @@ class _FamilyPatientProfileScreenState
                                               ],
                                             ),
                                             const SizedBox(height: 18),
-                                            _buildHealthStatusRow(
-                                              'Last Check-In',
-                                              _getLastCheckin(),
-                                            ),
-                                            _buildHealthStatusRow(
-                                              'Medication',
-                                              _getMedicationStatus(),
-                                            ),
-                                            _buildHealthStatusRow(
-                                              'Last Alert',
-                                              alerts.isNotEmpty
-                                                  ? _formatDate(
-                                                    alerts.first['date'],
-                                                  )
-                                                  : 'No alerts',
-                                            ),
-                                            const Spacer(),
-                                            SizedBox(
-                                              width: double.infinity,
-                                              child: ElevatedButton(
-                                                onPressed:
-                                                    () => Navigator.pushNamed(
-                                                      context,
-                                                      '/reports',
-                                                      arguments: {
-                                                        'uid': patientUid,
-                                                      },
-                                                    ),
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor: Colors.blue,
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          8,
-                                                        ),
-                                                  ),
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        vertical: 12,
+                                            Expanded(
+                                              child: FutureBuilder<QuerySnapshot>(
+                                                future: FirebaseFirestore.instance
+                                                    .collection('medications')
+                                                    .where('patient_id', isEqualTo: patientUid)
+                                                    .get(),
+                                                builder: (context, snapshot) {
+                                                  if (snapshot.connectionState == ConnectionState.waiting) {
+                                                    return const Center(child: CircularProgressIndicator());
+                                                  }
+                                                  if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+                                                    return const Center(
+                                                      child: Text(
+                                                        'No medications assigned.',
+                                                        style: TextStyle(color: Colors.grey, fontSize: 16),
+                                                        textAlign: TextAlign.center,
                                                       ),
-                                                ),
-                                                child: const Text(
-                                                  'View Full Report',
-                                                  style: TextStyle(
-                                                    color: Colors.white,
-                                                  ),
-                                                ),
+                                                    );
+                                                  }
+                                                  final meds = snapshot.data!.docs;
+                                                  return ListView.builder(
+                                                    itemCount: meds.length,
+                                                    itemBuilder: (context, idx) {
+                                                      final med = meds[idx].data() as Map<String, dynamic>;
+                                                      return Container(
+                                                        margin: const EdgeInsets.only(bottom: 14),
+                                                        padding: const EdgeInsets.all(12),
+                                                        decoration: BoxDecoration(
+                                                          color: Colors.blue[50],
+                                                          borderRadius: BorderRadius.circular(10),
+                                                        ),
+                                                        child: Column(
+                                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                                          children: [
+                                                            Text(
+                                                              med['name'] ?? '-',
+                                                              style: const TextStyle(
+                                                                fontWeight: FontWeight.bold,
+                                                                fontSize: 17,
+                                                              ),
+                                                            ),
+                                                            const SizedBox(height: 4),
+                                                            Row(
+                                                              children: [
+                                                                const Icon(Icons.medical_services, size: 16, color: Colors.blue),
+                                                                const SizedBox(width: 4),
+                                                                Text(
+                                                                  'Dosage: ${med['dosage'] ?? '-'}',
+                                                                  style: const TextStyle(fontSize: 14),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                            const SizedBox(height: 2),
+                                                            Row(
+                                                              children: [
+                                                                const Icon(Icons.schedule, size: 16, color: Colors.blue),
+                                                                const SizedBox(width: 4),
+                                                                Text(
+                                                                  'First: ${med['first_hour'] ?? '-'}, Interval: ${med['interval_hours'] ?? '-'}h, Times/day: ${med['times_per_day'] ?? '-'}',
+                                                                  style: const TextStyle(fontSize: 14),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                            if ((med['description'] ?? '').toString().isNotEmpty)
+                                                              Padding(
+                                                                padding: const EdgeInsets.only(top: 2.0),
+                                                                child: Text(
+                                                                  med['description'],
+                                                                  style: const TextStyle(fontSize: 13, color: Colors.black54),
+                                                                ),
+                                                              ),
+                                                            const SizedBox(height: 2),
+                                                            Row(
+                                                              children: [
+                                                                const Icon(Icons.calendar_today, size: 16, color: Colors.blue),
+                                                                const SizedBox(width: 4),
+                                                                Text(
+                                                                  'From ${_formatDate(med['start_date']).split(' ').first} to ${_formatDate(med['end_date']).split(' ').first}',
+                                                                  style: const TextStyle(fontSize: 13, color: Colors.blueGrey),
+                                                                ),
+                                                              ],
+                                                            ),
+                                                          ],
+                                                        ),
+                                                      );
+                                                    },
+                                                  );
+                                                },
                                               ),
                                             ),
                                           ],
