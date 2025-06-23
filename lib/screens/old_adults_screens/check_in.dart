@@ -359,12 +359,14 @@ class _CheckInScreenState extends State<CheckInScreen> {
                                   });
 
                                   final uid = user?.uid ?? '';
-                                  await _firestoreService.addCheckIn(
-                                    olderAdultId: uid,
-                                    timeOfDay: timeOfDay,
-                                  );
+                                  await FirebaseFirestore.instance
+                                      .collection('checkin_logs')
+                                      .add({
+                                    'patient_id': uid,
+                                    'period': timeOfDay,
+                                    'timestamp': FieldValue.serverTimestamp(),
+                                  });
 
-                                  // 🔎 Buscar nome do paciente
                                   final userDoc =
                                       await FirebaseFirestore.instance
                                           .collection('users')
@@ -373,7 +375,6 @@ class _CheckInScreenState extends State<CheckInScreen> {
                                   final patientName =
                                       userDoc.data()?['name'] ?? 'Older adult';
 
-                                  // 🔔 Buscar cuidadores e enviar notificação (sem duplicar)
                                   final caregiversSnapshot =
                                       await FirebaseFirestore.instance
                                           .collection('caregiver_patients')
@@ -383,7 +384,7 @@ class _CheckInScreenState extends State<CheckInScreen> {
                                   final caregiverIds =
                                       caregiversSnapshot.docs
                                           .map((doc) => doc['caregiver_id'])
-                                          .toSet(); // evitar duplicados
+                                          .toSet();
 
                                   for (final caregiverId in caregiverIds) {
                                     await NotificationService().createNotification(

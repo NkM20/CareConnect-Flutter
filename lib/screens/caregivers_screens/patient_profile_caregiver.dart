@@ -1018,7 +1018,9 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
           ),
           IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
-            onPressed: () {},
+            onPressed: () {
+              Navigator.pushNamed(context, '/profile');
+            },
           ),
           IconButton(
             icon: const Icon(Icons.logout, color: Colors.black),
