@@ -1074,12 +1074,12 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                     const SizedBox(height: 18),
                     Row(
                       children: [
-                        const Icon(Icons.email, color: Colors.white70, size: 20),
+                        const Icon(Icons.email, color: Colors.white, size: 20),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             patient!['email'],
-                            style: const TextStyle(color: Colors.white70, fontSize: 15),
+                            style: const TextStyle(color: Colors.white, fontSize: 15),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -1088,12 +1088,12 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Icon(Icons.phone, color: Colors.white70, size: 20),
+                        const Icon(Icons.phone, color: Colors.white, size: 20),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             (patient!['phone'] ?? '').toString().isNotEmpty ? patient!['phone'] : '-',
-                            style: const TextStyle(color: Colors.white70, fontSize: 15),
+                            style: const TextStyle(color: Colors.white, fontSize: 15),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -1102,11 +1102,11 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Icon(Icons.cake, color: Colors.white70, size: 20),
+                        const Icon(Icons.cake, color: Colors.white, size: 20),
                         const SizedBox(width: 8),
                         Text(
                           'Age: ${patient!['age']}',
-                          style: const TextStyle(color: Colors.white70, fontSize: 15),
+                          style: const TextStyle(color: Colors.white, fontSize: 15),
                         ),
                       ],
                     ),
@@ -1203,14 +1203,23 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                                               ],
                                             ),
                                             const SizedBox(height: 18),
-                                            if (tasks.isEmpty)
-                                              const Text('No tasks assigned.', style: TextStyle(color: Colors.grey)),
                                             LayoutBuilder(
                                               builder: (context, constraints) {
                                                 final nameCol = constraints.maxWidth * 0.32;
                                                 final dateCol = constraints.maxWidth * 0.18;
                                                 final hourCol = constraints.maxWidth * 0.18;
                                                 final statusCol = constraints.maxWidth * 0.22;
+                                                if (tasks.isEmpty) {
+                                                  return Container(
+                                                    height: 260,
+                                                    alignment: Alignment.center,
+                                                    child: const Text(
+                                                      'No tasks assigned.',
+                                                      style: TextStyle(color: Colors.grey),
+                                                      textAlign: TextAlign.center,
+                                                    ),
+                                                  );
+                                                }
                                                 return Column(
                                                   children: [
                                                     Row(
@@ -1360,12 +1369,18 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                                               ],
                                             ),
                                             const SizedBox(height: 18),
-                                            if (medications.isEmpty)
-                                              const Text('No medications scheduled.', style: TextStyle(color: Colors.grey)),
                                             Container(
                                               height: 260,
                                               child: medications.isEmpty
-                                                  ? const SizedBox.shrink()
+                                                  ? Container(
+                                                      height: 260,
+                                                      alignment: Alignment.center,
+                                                      child: const Text(
+                                                        'No medications scheduled.',
+                                                        style: TextStyle(color: Colors.grey),
+                                                        textAlign: TextAlign.center,
+                                                      ),
+                                                    )
                                                   : ListView.builder(
                                                       itemCount: medications.length,
                                                       itemBuilder: (context, idx) {
@@ -1431,8 +1446,8 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                                                                 ),
                                                             ],
                                                           ));
-                                                        },
-                                                      ),
+                                                      },
+                                                    ),
                                             ),
                                           ],
                                         ),
@@ -1479,21 +1494,23 @@ class _PatientProfileCaregiverState extends State<PatientProfileCaregiver> {
                                               ],
                                             ),
                                             const SizedBox(height: 18),
-                                            SizedBox(
-                                              height: 180,
+                                            Expanded(
                                               child: caregivers.isEmpty
                                                   ? const Text('No caregivers associated.', style: TextStyle(color: Colors.grey))
-                                                  : ListView.separated(
-                                                      scrollDirection: Axis.horizontal,
+                                                  : GridView.builder(
+                                                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                                                        crossAxisCount: 3,
+                                                        mainAxisSpacing: 16,
+                                                        crossAxisSpacing: 16,
+                                                        childAspectRatio: 0.95,
+                                                      ),
                                                       itemCount: caregivers.length,
-                                                      separatorBuilder: (_, __) => const SizedBox(width: 18),
                                                       itemBuilder: (context, idx) {
                                                         final cg = caregivers[idx];
                                                         return Container(
-                                                          width: 200,
                                                           constraints: const BoxConstraints(
                                                             minHeight: 0,
-                                                            maxHeight: 170, // Limit max height to avoid overflow
+                                                            maxHeight: 170,
                                                           ),
                                                           decoration: BoxDecoration(
                                                             gradient: LinearGradient(
