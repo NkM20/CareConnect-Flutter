@@ -1331,9 +1331,8 @@ class _FamilyPatientProfileScreenState
                     ],
                   ),
                 ),
-              ),
-            );
-          },
+            ));
+            },
         );
       },
     );
@@ -1598,7 +1597,7 @@ class _FamilyPatientProfileScreenState
                       children: [
                         const Icon(
                           Icons.email,
-                          color: Colors.white70,
+                          color: Colors.white,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
@@ -1606,7 +1605,7 @@ class _FamilyPatientProfileScreenState
                           child: Text(
                             patient!['email'],
                             style: const TextStyle(
-                              color: Colors.white70,
+                              color: Colors.white,
                               fontSize: 15,
                             ),
                             overflow: TextOverflow.ellipsis,
@@ -1619,7 +1618,7 @@ class _FamilyPatientProfileScreenState
                       children: [
                         const Icon(
                           Icons.phone,
-                          color: Colors.white70,
+                          color: Colors.white,
                           size: 20,
                         ),
                         const SizedBox(width: 8),
@@ -1629,7 +1628,7 @@ class _FamilyPatientProfileScreenState
                                 ? patient!['phone']
                                 : '-',
                             style: const TextStyle(
-                              color: Colors.white70,
+                              color: Colors.white,
                               fontSize: 15,
                             ),
                             overflow: TextOverflow.ellipsis,
@@ -1640,12 +1639,12 @@ class _FamilyPatientProfileScreenState
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        const Icon(Icons.cake, color: Colors.white70, size: 20),
+                        const Icon(Icons.cake, color: Colors.white, size: 20),
                         const SizedBox(width: 8),
                         Text(
                           'Age: ${patient!['age']}',
                           style: const TextStyle(
-                            color: Colors.white70,
+                            color: Colors.white,
                             fontSize: 15,
                           ),
                         ),
@@ -1772,136 +1771,143 @@ class _FamilyPatientProfileScreenState
                                             ),
                                             const SizedBox(height: 18),
                                             if (tasks.isEmpty)
-                                              const Text(
-                                                'No tasks assigned.',
-                                                style: TextStyle(
-                                                  color: Colors.grey,
-                                                ),
-                                              ),
-                                            LayoutBuilder(
-                                              builder: (context, constraints) {
-                                                final nameCol =
-                                                    constraints.maxWidth * 0.32;
-                                                final dateCol =
-                                                    constraints.maxWidth * 0.18;
-                                                final hourCol =
-                                                    constraints.maxWidth * 0.18;
-                                                final statusCol =
-                                                    constraints.maxWidth * 0.22;
-                                                final sortedTasks = List<
-                                                  Map<String, dynamic>
-                                                >.from(tasks);
-                                                sortedTasks.sort((a, b) {
-                                                  DateTime getDateTime(
-                                                    dynamic date,
-                                                  ) {
-                                                    if (date is Timestamp)
-                                                      return date.toDate();
-                                                    if (date is DateTime)
-                                                      return date;
-                                                    if (date is String &&
-                                                        date.isNotEmpty) {
-                                                      try {
-                                                        return DateTime.parse(
-                                                          date,
-                                                        );
-                                                      } catch (_) {
-                                                        return DateTime(1970);
-                                                      }
-                                                    }
-                                                    return DateTime(1970);
-                                                  }
-
-                                                  final aDt = getDateTime(
-                                                    a['date'],
-                                                  );
-                                                  final bDt = getDateTime(
-                                                    b['date'],
-                                                  );
-                                                  return bDt.compareTo(aDt);
-                                                });
-                                                return Column(
-                                                  children: [
-                                                    Row(
-                                                      children: [
-                                                        SizedBox(
-                                                          width: nameCol,
-                                                          child: const Text(
-                                                            'Task',
-                                                            style: TextStyle(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              color:
-                                                                  Colors
-                                                                      .black54,
-                                                              fontSize: 15,
-                                                            ),
-                                                          ),
-                                                        ),
-                                                        SizedBox(
-                                                          width: dateCol,
-                                                          child: const Text(
-                                                            'Date',
-                                                            style: TextStyle(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              color:
-                                                                  Colors
-                                                                      .black54,
-                                                              fontSize: 15,
-                                                            ),
-                                                            textAlign:
-                                                                TextAlign
-                                                                    .center,
-                                                          ),
-                                                        ),
-                                                        SizedBox(
-                                                          width: hourCol,
-                                                          child: const Text(
-                                                            'Hour',
-                                                            style: TextStyle(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              color:
-                                                                  Colors
-                                                                      .black54,
-                                                              fontSize: 15,
-                                                            ),
-                                                            textAlign:
-                                                                TextAlign
-                                                                    .center,
-                                                          ),
-                                                        ),
-                                                        SizedBox(
-                                                          width: statusCol,
-                                                          child: const Text(
-                                                            'Status',
-                                                            style: TextStyle(
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .bold,
-                                                              color:
-                                                                  Colors
-                                                                      .black54,
-                                                              fontSize: 15,
-                                                            ),
-                                                            textAlign:
-                                                                TextAlign
-                                                                    .center,
-                                                          ),
-                                                        ),
-                                                      ],
+                                              // Centered message when no tasks
+                                              Expanded(
+                                                child: Center(
+                                                  child: Text(
+                                                    'No tasks assigned.',
+                                                    style: TextStyle(
+                                                      color: Colors.grey,
+                                                      fontSize: 18,
                                                     ),
-                                                    const SizedBox(height: 6),
-                                                    Container(
-                                                      height: 260,
-                                                      child:
-                                                          sortedTasks.isEmpty
-                                                              ? const SizedBox.shrink()
-                                                              : ListView.builder(
+                                                    textAlign: TextAlign.center,
+                                                  ),
+                                                ),
+                                              )
+                                            else
+                                              LayoutBuilder(
+                                                builder: (context, constraints) {
+                                                  final nameCol =
+                                                      constraints.maxWidth * 0.32;
+                                                  final dateCol =
+                                                      constraints.maxWidth * 0.18;
+                                                  final hourCol =
+                                                      constraints.maxWidth * 0.18;
+                                                  final statusCol =
+                                                      constraints.maxWidth * 0.22;
+                                                  final sortedTasks = List<
+                                                    Map<String, dynamic>
+                                                  >.from(tasks);
+                                                  sortedTasks.sort((a, b) {
+                                                    DateTime getDateTime(
+                                                      dynamic date,
+                                                    ) {
+                                                      if (date is Timestamp)
+                                                        return date.toDate();
+                                                      if (date is DateTime)
+                                                        return date;
+                                                      if (date is String &&
+                                                          date.isNotEmpty) {
+                                                        try {
+                                                          return DateTime.parse(
+                                                            date,
+                                                          );
+                                                        } catch (_) {
+                                                          return DateTime(1970);
+                                                        }
+                                                      }
+                                                      return DateTime(1970);
+                                                    }
+
+                                                    final aDt = getDateTime(
+                                                      a['date'],
+                                                    );
+                                                    final bDt = getDateTime(
+                                                      b['date'],
+                                                    );
+                                                    return bDt.compareTo(aDt);
+                                                  });
+                                                  return Column(
+                                                    children: [
+                                                      Row(
+                                                        children: [
+                                                          SizedBox(
+                                                            width: nameCol,
+                                                            child: const Text(
+                                                              'Task',
+                                                              style: TextStyle(
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .bold,
+                                                                color:
+                                                                    Colors
+                                                                        .black54,
+                                                                fontSize: 15,
+                                                              ),
+                                                            ),
+                                                          ),
+                                                          SizedBox(
+                                                            width: dateCol,
+                                                            child: const Text(
+                                                              'Date',
+                                                              style: TextStyle(
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .bold,
+                                                                color:
+                                                                    Colors
+                                                                        .black54,
+                                                                fontSize: 15,
+                                                              ),
+                                                              textAlign:
+                                                                  TextAlign
+                                                                      .center,
+                                                            ),
+                                                          ),
+                                                          SizedBox(
+                                                            width: hourCol,
+                                                            child: const Text(
+                                                              'Hour',
+                                                              style: TextStyle(
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .bold,
+                                                                color:
+                                                                    Colors
+                                                                        .black54,
+                                                                fontSize: 15,
+                                                              ),
+                                                              textAlign:
+                                                                  TextAlign
+                                                                      .center,
+                                                            ),
+                                                          ),
+                                                          SizedBox(
+                                                            width: statusCol,
+                                                            child: const Text(
+                                                              'Status',
+                                                              style: TextStyle(
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .bold,
+                                                                color:
+                                                                    Colors
+                                                                        .black54,
+                                                                fontSize: 15,
+                                                              ),
+                                                              textAlign:
+                                                                  TextAlign
+                                                                      .center,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      const SizedBox(height: 6),
+                                                      Container(
+                                                        height: 260,
+                                                        child: sortedTasks.isEmpty
+                                                            ? const SizedBox.shrink()
+                                                            : ListView.builder(
                                                                 itemCount:
                                                                     sortedTasks
                                                                         .length,
@@ -2009,10 +2015,8 @@ class _FamilyPatientProfileScreenState
                                                                                 color: _getTaskStatusColor(
                                                                                   task['status'],
                                                                                 ),
-                                                                                fontWeight:
-                                                                                    FontWeight.bold,
-                                                                                fontSize:
-                                                                                    13,
+                                                                                fontWeight: FontWeight.bold,
+                                                                                fontSize: 13,
                                                                               ),
                                                                               textAlign:
                                                                                   TextAlign.center,
@@ -2025,10 +2029,9 @@ class _FamilyPatientProfileScreenState
                                                                 },
                                                               ),
                                                     ),
-                                                  ],
-                                                );
-                                              },
-                                            ),
+                                                  ]);
+                                                },
+                                              ),
                                           ],
                                         ),
                                       ),
