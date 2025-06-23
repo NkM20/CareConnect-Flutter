@@ -1209,12 +1209,6 @@ class _FamilyPatientProfileScreenState extends State<FamilyPatientProfileScreen>
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications, color: Colors.black),
-            onPressed: () {
-              // Handle notifications
-            },
-          ),
-          IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
             onPressed: () => Navigator.pushNamed(context, '/profile'),
           ),

@@ -376,10 +376,6 @@ class _ManagePatientsFamilyScreenState extends State<ManagePatientsFamilyScreen>
         ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.notifications, color: Colors.black),
-            onPressed: () {},
-          ),
-          IconButton(
             icon: const Icon(Icons.account_circle, color: Colors.black),
             onPressed: () {
               Navigator.pushNamed(context, '/profile');

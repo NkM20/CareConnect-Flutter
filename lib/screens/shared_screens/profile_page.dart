@@ -489,12 +489,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
           actions: [
-            IconButton(
-              icon: const Icon(Icons.notifications, color: Colors.black),
-              onPressed: () {
-                // Handle notifications
-              },
-            ),
+            // Removed: IconButton(
+            //   icon: const Icon(Icons.notifications, color: Colors.black),
+            //   onPressed: () {
+            //     // Handle notifications
+            //   },
+            // ),
             IconButton(
               icon: const Icon(Icons.account_circle, color: Colors.black),
               onPressed: () {
@@ -1429,8 +1429,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ],
             ),
-          ),
-        );
+        ));
       },
     );
   }
